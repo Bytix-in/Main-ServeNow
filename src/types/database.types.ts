@@ -42,6 +42,7 @@ export type Database = {
           last_login_at: string | null
           login_session_token: string | null
           online_ordering_enabled: boolean | null
+          restaurant_is_active: boolean | null
           created_at: string
           updated_at: string
         }
@@ -63,6 +64,7 @@ export type Database = {
           last_login_at?: string | null
           login_session_token?: string | null
           online_ordering_enabled?: boolean | null
+          restaurant_is_active?: boolean | null
           created_at?: string
           updated_at?: string
         }
@@ -84,6 +86,7 @@ export type Database = {
           last_login_at?: string | null
           login_session_token?: string | null
           online_ordering_enabled?: boolean | null
+          restaurant_is_active?: boolean | null
           updated_at?: string
         }
       }
@@ -100,6 +103,8 @@ export type Database = {
           dish_type: string | null
           ingredients: string | null
           tags: string | null
+          is_available: boolean
+          has_quantity_options: boolean
           created_at: string
           updated_at: string
         }
@@ -115,6 +120,8 @@ export type Database = {
           dish_type?: string | null
           ingredients?: string | null
           tags?: string | null
+          is_available?: boolean
+          has_quantity_options?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -130,6 +137,39 @@ export type Database = {
           dish_type?: string | null
           ingredients?: string | null
           tags?: string | null
+          is_available?: boolean
+          has_quantity_options?: boolean
+          updated_at?: string
+        }
+      }
+      quantity_options: {
+        Row: {
+          id: string
+          menu_item_id: string
+          label: string
+          price: number
+          sort_order: number
+          is_default: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          menu_item_id: string
+          label: string
+          price: number
+          sort_order?: number
+          is_default?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          menu_item_id?: string
+          label?: string
+          price?: number
+          sort_order?: number
+          is_default?: boolean
           updated_at?: string
         }
       }

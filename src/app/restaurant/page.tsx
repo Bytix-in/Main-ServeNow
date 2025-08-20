@@ -31,7 +31,8 @@ import {
   ArrowDown,
   Menu,
   RefreshCw,
-  Download
+  Download,
+  Clock
 } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/Button'
@@ -114,6 +115,8 @@ export default function RestaurantDashboard() {
   const [hasNoData, setHasNoData] = useState(false)
   const [onlineOrderingEnabled, setOnlineOrderingEnabled] = useState<boolean>(false)
   const [updatingOnlineOrdering, setUpdatingOnlineOrdering] = useState(false)
+  const [restaurantActive, setRestaurantActive] = useState<boolean>(true)
+  const [updatingRestaurantStatus, setUpdatingRestaurantStatus] = useState(false)
 
   // Generate chart data from orders
   const generateChartData = (orders: RecentOrder[], period: '7days' | '30days' | '90days') => {
@@ -167,24 +170,24 @@ export default function RestaurantDashboard() {
       if (error) throw error
 
       // Check if there are any orders at all in the database
-      
+
       if (!orders || orders.length === 0) {
         console.log('No orders found for restaurant:', user.restaurantId)
-        
+
         // Check if there are any orders in the database at all
         const { data: allOrders } = await supabase
           .from('orders')
           .select('id, restaurant_id, unique_order_id, customer_name, total_amount, created_at')
           .limit(5)
-        
+
         console.log('Sample orders in database:', allOrders)
-        
+
         // Check if there are any restaurants in the database
         const { data: restaurants } = await supabase
           .from('restaurants')
           .select('id, name, slug')
           .limit(3)
-        
+
         console.log('Sample restaurants in database:', restaurants)
       }
 
@@ -240,6 +243,7 @@ export default function RestaurantDashboard() {
     // Initial fetch
     fetchDashboardStats()
     fetchOnlineOrderingStatus()
+    fetchRestaurantStatus()
 
     // Set up real-time subscription
     const subscription = supabase
@@ -324,7 +328,7 @@ export default function RestaurantDashboard() {
   const downloadInvoice = async (order: RecentOrder) => {
     try {
       setDownloadingInvoice(order.id)
-      
+
       // Generate invoice dynamically using the new system
       const response = await fetch('/api/dynamic-invoice', {
         method: 'POST',
@@ -348,12 +352,12 @@ export default function RestaurantDashboard() {
       const link = document.createElement('a')
       link.href = url
       link.download = `invoice-${order.unique_order_id || order.id.slice(-8)}.pdf`
-      
+
       document.body.appendChild(link)
       link.click()
       document.body.removeChild(link)
       window.URL.revokeObjectURL(url)
-      
+
     } catch (error) {
       console.error('Error downloading invoice:', error)
       alert('Failed to download invoice. Please try again.')
@@ -365,7 +369,7 @@ export default function RestaurantDashboard() {
   // Fix restaurant data - refresh and validate data
   const fixRestaurantData = async () => {
     if (!user?.restaurantId) return
-    
+
     try {
       setLoading(true)
       // Refresh dashboard stats
@@ -395,6 +399,24 @@ export default function RestaurantDashboard() {
     }
   }
 
+  // Fetch restaurant status
+  const fetchRestaurantStatus = async () => {
+    if (!user?.restaurantId) return
+
+    try {
+      const response = await fetch(`/api/restaurant/status?restaurant_id=${user.restaurantId}`)
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to fetch restaurant status')
+      }
+
+      setRestaurantActive(data.is_active ?? true)
+    } catch (error) {
+      console.error('Error fetching restaurant status:', error)
+    }
+  }
+
   // Toggle online ordering
   const toggleOnlineOrdering = async () => {
     if (!user?.restaurantId) {
@@ -407,10 +429,10 @@ export default function RestaurantDashboard() {
       setUpdatingOnlineOrdering(true)
       const newStatus = !onlineOrderingEnabled
 
-      console.log('Toggling online ordering:', { 
-        restaurantId: user.restaurantId, 
-        currentStatus: onlineOrderingEnabled, 
-        newStatus 
+      console.log('Toggling online ordering:', {
+        restaurantId: user.restaurantId,
+        currentStatus: onlineOrderingEnabled,
+        newStatus
       })
 
       const response = await fetch('/api/restaurant/online-ordering', {
@@ -432,7 +454,7 @@ export default function RestaurantDashboard() {
       }
 
       setOnlineOrderingEnabled(newStatus)
-      
+
       // Show success message
       alert(data.message)
     } catch (error) {
@@ -440,6 +462,59 @@ export default function RestaurantDashboard() {
       alert(`Failed to update online ordering status: ${error instanceof Error ? error.message : 'Unknown error'}`)
     } finally {
       setUpdatingOnlineOrdering(false)
+    }
+  }
+
+  // Toggle restaurant status
+  const toggleRestaurantStatus = async () => {
+    if (!user?.restaurantId) {
+      console.error('No restaurant ID found in user context:', user)
+      alert('Restaurant ID not found. Please refresh the page and try again.')
+      return
+    }
+
+    try {
+      setUpdatingRestaurantStatus(true)
+      const newStatus = !restaurantActive
+
+      console.log('Toggling restaurant status:', {
+        restaurantId: user.restaurantId,
+        currentStatus: restaurantActive,
+        newStatus
+      })
+
+      const response = await fetch('/api/restaurant/status', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          restaurant_id: user.restaurantId,
+          is_active: newStatus
+        })
+      })
+
+      const data = await response.json()
+      console.log('API response:', { status: response.status, data })
+
+      if (!response.ok) {
+        // Check if it's a database migration issue
+        if (data.error?.includes('migration') || data.details?.includes('column')) {
+          alert(`Database Setup Required:\n\nPlease run this SQL in your Supabase SQL Editor:\n\nALTER TABLE restaurants ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT true;\nUPDATE restaurants SET is_active = true WHERE is_active IS NULL;\n\nThen refresh this page.`)
+          return
+        }
+        throw new Error(data.error || 'Failed to update restaurant status')
+      }
+
+      setRestaurantActive(newStatus)
+
+      // Show success message
+      alert(data.message)
+    } catch (error) {
+      console.error('Error updating restaurant status:', error)
+      alert(`Failed to update restaurant status: ${error instanceof Error ? error.message : 'Unknown error'}`)
+    } finally {
+      setUpdatingRestaurantStatus(false)
     }
   }
 
@@ -534,6 +609,28 @@ export default function RestaurantDashboard() {
             </p>
           </div>
           <div className="flex items-center gap-4">
+            {/* Restaurant Status Toggle */}
+            <div className="flex items-center gap-3 px-4 py-2 bg-gray-50 rounded-lg border">
+              <div className="flex items-center gap-2">
+                <Store className="w-4 h-4 text-gray-600" />
+                <span className="text-sm font-medium text-gray-700">Restaurant</span>
+              </div>
+              <button
+                onClick={toggleRestaurantStatus}
+                disabled={updatingRestaurantStatus}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${restaurantActive ? 'bg-green-600' : 'bg-red-500'
+                  } ${updatingRestaurantStatus ? 'opacity-50 cursor-not-allowed' : ''}`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${restaurantActive ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                />
+              </button>
+              <span className={`text-xs font-medium ${restaurantActive ? 'text-green-600' : 'text-red-600'}`}>
+                {restaurantActive ? 'OPEN' : 'CLOSED'}
+              </span>
+            </div>
+
             {/* Online Ordering Toggle */}
             <div className="flex items-center gap-3 px-4 py-2 bg-gray-50 rounded-lg border">
               <div className="flex items-center gap-2">
@@ -543,21 +640,19 @@ export default function RestaurantDashboard() {
               <button
                 onClick={toggleOnlineOrdering}
                 disabled={updatingOnlineOrdering}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 ${
-                  onlineOrderingEnabled ? 'bg-purple-600' : 'bg-gray-300'
-                } ${updatingOnlineOrdering ? 'opacity-50 cursor-not-allowed' : ''}`}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 ${onlineOrderingEnabled ? 'bg-purple-600' : 'bg-gray-300'
+                  } ${updatingOnlineOrdering ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
                 <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                    onlineOrderingEnabled ? 'translate-x-6' : 'translate-x-1'
-                  }`}
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${onlineOrderingEnabled ? 'translate-x-6' : 'translate-x-1'
+                    }`}
                 />
               </button>
               <span className={`text-xs font-medium ${onlineOrderingEnabled ? 'text-green-600' : 'text-gray-500'}`}>
                 {onlineOrderingEnabled ? 'ON' : 'OFF'}
               </span>
             </div>
-            
+
             <div className="flex items-center gap-2 text-sm text-gray-500">
               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
               <span>Live Data</span>
@@ -764,7 +859,7 @@ export default function RestaurantDashboard() {
                 <p className="text-xs text-blue-600">orders</p>
               </div>
             </div>
-            
+
             <div className="flex items-center justify-between p-4 bg-purple-50 rounded-xl border border-purple-200">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center">
@@ -783,7 +878,7 @@ export default function RestaurantDashboard() {
               </div>
             </div>
           </div>
-          
+
           <div className="mt-4 p-3 bg-gray-50 rounded-lg">
             <div className="flex items-center justify-between text-sm">
               <span className="text-gray-600">Online Ordering Status:</span>
@@ -1105,7 +1200,7 @@ export default function RestaurantDashboard() {
                             <Bike className="w-3 h-3 text-purple-600" />
                             <span className="text-xs font-medium text-purple-600">Online Order</span>
                           </div>
-                          <span className="text-sm text-gray-900 line-clamp-2" title={order.customer_address}>
+                          <span className="text-sm text-gray-900 line-clamp-2" title={order.customer_address || undefined}>
                             {order.customer_address}
                           </span>
                         </div>
@@ -1115,7 +1210,7 @@ export default function RestaurantDashboard() {
                             <Utensils className="w-3 h-3 text-blue-600" />
                             <span className="text-xs font-medium text-blue-600">Dine In</span>
                           </div>
-                          <span className="text-sm text-gray-900">Table {order.table_number}</span>
+                          <span className="text-sm text-gray-900">Table {order.table_number || 'N/A'}</span>
                         </div>
                       )}
                     </div>

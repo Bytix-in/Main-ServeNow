@@ -30,6 +30,7 @@ type Restaurant = {
   name: string
   slug: string
   online_ordering_enabled: boolean | null
+  restaurant_is_active: boolean | null
 }
 
 type CartItem = {
@@ -60,6 +61,13 @@ export default function PublicMenuPage() {
   const [selectedCategory, setSelectedCategory] = useState('all')
   const [orderType, setOrderType] = useState<'dine_in' | 'online'>('dine_in')
   
+  // Modal state
+  const [selectedDish, setSelectedDish] = useState<MenuItem | null>(null)
+  const [showDishDetails, setShowDishDetails] = useState(false)
+  const [showQuantityModal, setShowQuantityModal] = useState(false)
+  const [dishForQuantitySelection, setDishForQuantitySelection] = useState<MenuItem | null>(null)
+  const [selectedQuantityOption, setSelectedQuantityOption] = useState<any>(null)
+  
   // Cart state
   const [cart, setCart] = useState<CartItem[]>([])
   const [showCart, setShowCart] = useState(false)
@@ -72,8 +80,6 @@ export default function PublicMenuPage() {
     note: ''
   })
   const [orderLoading, setOrderLoading] = useState(false)
-  const [selectedDish, setSelectedDish] = useState<MenuItem | null>(null)
-  const [showDishDetails, setShowDishDetails] = useState(false)
   const [cashPaymentEnabled, setCashPaymentEnabled] = useState(false)
   const [paymentMethod, setPaymentMethod] = useState<'online' | 'cash'>('online')
   
@@ -97,11 +103,33 @@ export default function PublicMenuPage() {
         console.log('Looking for restaurant with slug:', restaurantSlug)
 
         // First, fetch the restaurant by slug
-        const { data: restaurantData, error: restaurantError } = await supabase
-          .from('restaurants')
-          .select('id, name, slug, online_ordering_enabled')
-          .eq('slug', restaurantSlug)
-          .single()
+        // Try with restaurant_is_active column first, fallback if column doesn't exist
+        let restaurantData, restaurantError
+        
+        try {
+          const result = await supabase
+            .from('restaurants')
+            .select('id, name, slug, online_ordering_enabled, restaurant_is_active')
+            .eq('slug', restaurantSlug)
+            .single()
+          
+          restaurantData = result.data
+          restaurantError = result.error
+        } catch (error) {
+          // If restaurant_is_active column doesn't exist, try without it
+          console.log('Trying without restaurant_is_active column...')
+          const fallbackResult = await supabase
+            .from('restaurants')
+            .select('id, name, slug, online_ordering_enabled')
+            .eq('slug', restaurantSlug)
+            .single()
+          
+          restaurantData = fallbackResult.data ? {
+            ...fallbackResult.data,
+            restaurant_is_active: true // Default to active when column doesn't exist
+          } : null
+          restaurantError = fallbackResult.error
+        }
 
         console.log('Restaurant query result:', { restaurantData, restaurantError })
 
@@ -115,17 +143,55 @@ export default function PublicMenuPage() {
 
         setRestaurant(restaurantData)
 
+        // Check if restaurant is active (open)
+        console.log('Restaurant status check:', {
+          restaurant_is_active: restaurantData.restaurant_is_active,
+          type: typeof restaurantData.restaurant_is_active,
+          condition: restaurantData.restaurant_is_active === false
+        })
+        
+        if (restaurantData.restaurant_is_active === false) {
+          // Restaurant is closed, but we still set the restaurant data
+          // The UI will handle showing the closed message
+          console.log('Restaurant is closed, showing closed screen')
+          setDishes([])
+          setFilteredDishes([])
+          setLoading(false)
+          return
+        }
+
         // Then, fetch the menu items for this restaurant
+        console.log('Fetching menu items for restaurant:', restaurantData.id)
+        
         const { data: menuData, error: menuError } = await supabase
           .from('menu_items')
-          .select('*')
+          .select(`
+            *,
+            quantity_options (
+              id,
+              label,
+              price,
+              sort_order,
+              is_default
+            )
+          `)
           .eq('restaurant_id', restaurantData.id)
           .order('name')
 
         console.log('Menu items query result:', { menuData, menuError })
 
         if (menuError) {
+          console.error('Menu error details:', menuError)
           throw new Error('Failed to load menu items')
+        }
+
+        // Debug: Log the structure of menu items
+        if (menuData && menuData.length > 0) {
+          console.log('First menu item structure:', menuData[0])
+          console.log('Menu items count:', menuData.length)
+          console.log('All menu items:', menuData)
+        } else {
+          console.log('No menu data found')
         }
 
         setDishes(menuData || [])
@@ -311,6 +377,70 @@ export default function PublicMenuPage() {
       }
       return [...prevCart, { dish, quantity: 1 }]
     })
+  }
+
+  const handleAddToCartClick = (dish: MenuItem) => {
+    // Debug logging
+    console.log('handleAddToCartClick called with dish:', dish)
+    console.log('has_quantity_options:', dish.has_quantity_options)
+    console.log('quantity_options:', dish.quantity_options)
+    
+    // If dish has quantity options, show selection modal
+    if (dish.has_quantity_options && dish.quantity_options && dish.quantity_options.length > 0) {
+      console.log('Showing quantity modal')
+      setDishForQuantitySelection(dish)
+      setShowQuantityModal(true)
+    } else {
+      console.log('Adding regular dish to cart')
+      // For dishes that should have quantity options but don't have them loaded,
+      // create a dish with the default price instead of 0.01
+      const dishToAdd = {
+        ...dish,
+        price: getDefaultPrice(dish)
+      }
+      addToCart(dishToAdd)
+    }
+  }
+
+  const addToCartWithQuantity = (dish: MenuItem, selectedOption: any) => {
+    console.log('addToCartWithQuantity called with:', dish.name, selectedOption)
+    
+    // Create a modified dish object with the selected option
+    const dishWithOption = {
+      ...dish,
+      price: selectedOption.price,
+      selectedOption: selectedOption,
+      displayName: `${dish.name} (${selectedOption.label})`,
+      // Use a unique ID that includes the option to treat different quantities as separate items
+      id: `${dish.id}_${selectedOption.id || selectedOption.label}`
+    }
+    
+    addToCart(dishWithOption)
+    setShowQuantityModal(false)
+    setDishForQuantitySelection(null)
+  }
+
+
+
+  const getDefaultPrice = (dish: MenuItem) => {
+    console.log('getDefaultPrice called for dish:', dish.name, 'has_quantity_options:', dish.has_quantity_options, 'quantity_options:', dish.quantity_options)
+    
+    if (dish.has_quantity_options && dish.quantity_options && dish.quantity_options.length > 0) {
+      const defaultOption = dish.quantity_options.find((opt: any) => opt.is_default)
+      const price = defaultOption ? defaultOption.price : dish.quantity_options[0].price
+      console.log('Using quantity option price:', price)
+      return price
+    }
+    
+    // For dishes without quantity options or if quantity options failed to load, use the base price
+    // But if the base price is 0.01 (our placeholder), we need to handle this differently
+    if (dish.price === 0.01 && dish.has_quantity_options) {
+      console.log('Dish has placeholder price but no quantity options loaded, returning fallback')
+      return 100 // Fallback price - you might want to handle this differently
+    }
+    
+    console.log('Using base price:', dish.price)
+    return dish.price
   }
 
   const removeFromCart = (dishId: string) => {
@@ -611,6 +741,41 @@ export default function PublicMenuPage() {
     )
   }
 
+  // Restaurant closed state
+  console.log('Checking restaurant closed state:', {
+    restaurant: !!restaurant,
+    restaurant_is_active: restaurant?.restaurant_is_active,
+    condition: restaurant && restaurant.restaurant_is_active === false
+  })
+  
+  if (restaurant && restaurant.restaurant_is_active === false) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-red-900 via-orange-900 to-yellow-900 flex items-center justify-center relative">
+        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-red-900/30"></div>
+        <div className="text-center relative z-10 max-w-md mx-auto px-6">
+          <div className="text-8xl mb-6">🔒</div>
+          <h1 className="text-3xl font-bold text-white mb-4 drop-shadow-lg">Restaurant Closed</h1>
+          <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
+            <h2 className="text-xl font-semibold text-white mb-2">{restaurant.name}</h2>
+            <p className="text-white/90 mb-4">
+              We're currently closed and not accepting orders at the moment.
+            </p>
+            <p className="text-white/80 text-sm mb-4">
+              Please check back later or contact us directly for more information.
+            </p>
+            <div className="flex items-center justify-center gap-2 text-red-300">
+              <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
+              <span className="text-sm font-medium">Currently Closed</span>
+            </div>
+          </div>
+          <p className="text-white/60 text-sm mt-6">
+            Thank you for your understanding
+          </p>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-white relative pb-20">
       {/* Modern Header Section */}
@@ -852,11 +1017,19 @@ export default function PublicMenuPage() {
                     scale: 1.02,
                     transition: { duration: 0.2 }
                   }}
-                  className="bg-white rounded-2xl p-4 relative overflow-hidden border border-gray-200 shadow-md cursor-pointer hover:shadow-lg hover:border-purple-200 transition-all duration-200"
+                  className={`rounded-2xl p-4 relative overflow-hidden border shadow-md transition-all duration-200 ${
+                    (dish.is_available !== false) // Default to available if field doesn't exist
+                      ? 'bg-white border-gray-200 cursor-pointer hover:shadow-lg hover:border-purple-200' 
+                      : 'bg-gray-50 border-gray-300 cursor-not-allowed opacity-75'
+                  }`}
                   onClick={() => {
-                    setSelectedDish(dish)
-                    setShowDishDetails(true)
+                    if (dish.is_available !== false) {
+                      setSelectedDish(dish)
+                      setSelectedQuantityOption(null) // Reset selected option when opening modal
+                      setShowDishDetails(true)
+                    }
                   }}
+
                 >
                   {/* Dish Image */}
                   <div className="w-full h-32 mb-3 relative">
@@ -864,62 +1037,90 @@ export default function PublicMenuPage() {
                       <img
                         src={dish.image_url}
                         alt={dish.name}
-                        className="w-full h-full object-cover rounded-xl"
+                        className={`w-full h-full object-cover rounded-xl ${dish.is_available === false ? 'grayscale' : ''}`}
                       />
                     ) : (
                       <div className="w-full h-full bg-gray-100 rounded-xl flex items-center justify-center border border-gray-200">
-                        <Utensils className="w-8 h-8 text-gray-400" />
+                        <Utensils className={`w-8 h-8 ${dish.is_available !== false ? 'text-gray-400' : 'text-gray-300'}`} />
+                      </div>
+                    )}
+                    
+                    {/* Not Available Overlay */}
+                    {dish.is_available === false && (
+                      <div className="absolute inset-0 bg-black/50 rounded-xl flex items-center justify-center">
+                        <span className="bg-red-500 text-white px-3 py-1 rounded-full text-sm font-medium">
+                          Not Available
+                        </span>
                       </div>
                     )}
                   </div>
 
                   {/* Dish Info */}
                   <div className="flex-1">
-                    <h3 className="font-bold text-gray-900 text-lg mb-1 leading-tight">
+                    <h3 className={`font-bold text-lg mb-1 leading-tight ${
+                      dish.is_available !== false ? 'text-gray-900' : 'text-gray-500'
+                    }`}>
                       {dish.name}
                     </h3>
+                    {/* Price Display */}
                     <div className="flex items-center justify-between">
-                      <span className="text-purple-600 font-bold text-lg">
-                        ₹{dish.price}
-                      </span>
-                      
-                      {/* Add Button */}
-                      {getCartItemQuantity(dish.id) === 0 ? (
-                        <motion.button
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            addToCart(dish)
-                          }}
-                          className="w-8 h-8 bg-purple-600 rounded-full shadow-md flex items-center justify-center"
-                          whileTap={{ scale: 0.95 }}
-                        >
-                          <Plus className="w-4 h-4 text-white" />
-                        </motion.button>
-                      ) : (
-                        <div className="flex items-center gap-2">
-                          <motion.button
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              removeFromCart(dish.id)
-                            }}
-                            className="w-6 h-6 bg-purple-600 rounded-full shadow-md flex items-center justify-center"
-                            whileTap={{ scale: 0.9 }}
-                          >
-                            <Minus className="w-3 h-3 text-white" />
-                          </motion.button>
-                          <span className="font-bold text-sm min-w-[1.5rem] text-center text-gray-900">
-                            {getCartItemQuantity(dish.id)}
+                      <div>
+                        <span className={`font-bold text-lg ${
+                          dish.is_available !== false ? 'text-purple-600' : 'text-gray-400'
+                        }`}>
+                          ₹{getDefaultPrice(dish)}
+                        </span>
+                        {dish.has_quantity_options && dish.quantity_options && dish.quantity_options.length > 0 && (
+                          <span className="text-xs text-gray-500 ml-1">
+                            (Multiple sizes available)
                           </span>
+                        )}
+                      </div>
+                    
+                      {/* Add Button */}
+                      {dish.is_available !== false ? (
+                        getCartItemQuantity(dish.id) === 0 ? (
                           <motion.button
                             onClick={(e) => {
                               e.stopPropagation()
-                              addToCart(dish)
+                              handleAddToCartClick(dish)
                             }}
-                            className="w-6 h-6 bg-purple-600 rounded-full shadow-md flex items-center justify-center"
-                            whileTap={{ scale: 0.9 }}
+                            className="w-8 h-8 bg-purple-600 rounded-full shadow-md flex items-center justify-center"
+                            whileTap={{ scale: 0.95 }}
                           >
-                            <Plus className="w-3 h-3 text-white" />
+                            <Plus className="w-4 h-4 text-white" />
                           </motion.button>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <motion.button
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                removeFromCart(dish.id)
+                              }}
+                              className="w-6 h-6 bg-purple-600 rounded-full shadow-md flex items-center justify-center"
+                              whileTap={{ scale: 0.9 }}
+                            >
+                              <Minus className="w-3 h-3 text-white" />
+                            </motion.button>
+                            <span className="font-bold text-sm min-w-[1.5rem] text-center text-gray-900">
+                              {getCartItemQuantity(dish.id)}
+                            </span>
+                            <motion.button
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                handleAddToCartClick(dish)
+                              }}
+                              className="w-6 h-6 bg-purple-600 rounded-full shadow-md flex items-center justify-center"
+                              whileTap={{ scale: 0.9 }}
+                            >
+                              <Plus className="w-3 h-3 text-white" />
+                            </motion.button>
+                          </div>
+                        )
+                      ) : (
+                        // Unavailable dish - show disabled state
+                        <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center cursor-not-allowed">
+                          <X className="w-4 h-4 text-gray-500" />
                         </div>
                       )}
                     </div>
@@ -1445,107 +1646,7 @@ export default function PublicMenuPage() {
         </div>
       )}
 
-      {/* Dish Details Modal */}
-      {showDishDetails && selectedDish && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            className="bg-white rounded-xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto"
-          >
-            {/* Modal Header */}
-            <div className="flex items-center justify-between p-4 border-b">
-              <h2 className="text-xl font-semibold text-gray-900">Dish Details</h2>
-              <Button
-                onClick={() => setShowDishDetails(false)}
-                variant="outline"
-                size="sm"
-                className="p-1"
-              >
-                <X className="w-4 h-4" />
-              </Button>
-            </div>
 
-            {/* Dish Image */}
-            <div className="relative w-full h-48 overflow-hidden">
-              {selectedDish.image_url ? (
-                <img
-                  src={selectedDish.image_url}
-                  alt={selectedDish.name}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="w-full h-full bg-gradient-to-br from-orange-100 to-red-100 flex items-center justify-center">
-                  <Utensils className="w-16 h-16 text-orange-600" />
-                </div>
-              )}
-              <div className="absolute top-2 right-2">
-                <span className="inline-block px-3 py-1 bg-gradient-to-r from-purple-500 to-purple-600 text-white font-bold rounded-full shadow-md">
-                  <IndianRupee className="w-3 h-3 inline-block mr-1" />
-                  {selectedDish.price.toFixed(2)}
-                </span>
-              </div>
-            </div>
-
-            {/* Dish Content */}
-            <div className="p-6 space-y-4">
-              <div>
-                <h3 className="text-2xl font-bold text-gray-900 mb-1">{selectedDish.name}</h3>
-                {selectedDish.dish_type && (
-                  <span className="inline-block px-2 py-1 bg-orange-100 text-orange-700 text-xs font-medium rounded-full">
-                    {selectedDish.dish_type}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center space-x-4">
-                <div className="flex items-center text-gray-500">
-                  <Clock className="w-4 h-4 mr-1" />
-                  <span>{selectedDish.preparation_time} min</span>
-                </div>
-                <div className="flex items-center text-yellow-500">
-                  <Star className="w-4 h-4 mr-1 fill-current" />
-                  <span>4.5</span>
-                </div>
-              </div>
-
-              <div className="border-t border-b py-4">
-                <h4 className="text-sm font-medium text-gray-500 mb-2">Description</h4>
-                <p className="text-gray-800">{selectedDish.description}</p>
-              </div>
-
-              {selectedDish.ingredients && (
-                <div>
-                  <h4 className="text-sm font-medium text-gray-500 mb-2">Ingredients</h4>
-                  <p className="text-gray-800">{selectedDish.ingredients}</p>
-                </div>
-              )}
-
-              {/* Action Buttons */}
-              <div className="flex gap-3 pt-2">
-                <Button
-                  onClick={() => setShowDishDetails(false)}
-                  variant="outline"
-                  className="flex-1 border-orange-300 text-orange-700"
-                >
-                  Close
-                </Button>
-                <Button
-                  onClick={() => {
-                    addToCart(selectedDish)
-                    setShowDishDetails(false)
-                  }}
-                  className="flex-1 bg-gradient-to-r from-orange-500 to-red-500 text-white"
-                >
-                  <Plus className="w-4 h-4 mr-1" />
-                  Add to Cart
-                </Button>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      )}
 
       {/* Call Waiter Modal */}
       {showWaiterCallModal && (
@@ -1667,6 +1768,412 @@ export default function PublicMenuPage() {
                   )}
                 </Button>
               </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Quantity Selection Modal */}
+      {showQuantityModal && dishForQuantitySelection && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.9 }}
+            className="bg-white rounded-2xl p-6 w-full max-w-md max-h-[80vh] overflow-y-auto"
+          >
+            {/* Modal Header */}
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-bold text-gray-900">Choose Size</h3>
+              <button
+                onClick={() => {
+                  setShowQuantityModal(false)
+                  setDishForQuantitySelection(null)
+                }}
+                className="p-2 hover:bg-gray-100 rounded-full"
+              >
+                <X className="w-5 h-5 text-gray-500" />
+              </button>
+            </div>
+
+            {/* Dish Info */}
+            <div className="mb-6">
+              <div className="flex items-center gap-4 mb-4">
+                {dishForQuantitySelection.image_url && (
+                  <img
+                    src={dishForQuantitySelection.image_url}
+                    alt={dishForQuantitySelection.name}
+                    className="w-16 h-16 object-cover rounded-lg"
+                  />
+                )}
+                <div>
+                  <h4 className="font-semibold text-gray-900">{dishForQuantitySelection.name}</h4>
+                  <p className="text-sm text-gray-600">Select your preferred size</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Quantity Options */}
+            <div className="space-y-3">
+              {dishForQuantitySelection.quantity_options
+                ?.sort((a: any, b: any) => a.sort_order - b.sort_order)
+                .map((option: any, idx: number) => (
+                <motion.button
+                  key={idx}
+                  onClick={() => addToCartWithQuantity(dishForQuantitySelection, option)}
+                  className="w-full flex items-center justify-between p-4 border-2 border-gray-200 rounded-xl hover:border-purple-300 hover:bg-purple-50 transition-all"
+                  whileTap={{ scale: 0.98 }}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-3 h-3 border-2 border-purple-600 rounded-full flex items-center justify-center">
+                      {option.is_default && (
+                        <div className="w-1.5 h-1.5 bg-purple-600 rounded-full"></div>
+                      )}
+                    </div>
+                    <div className="text-left">
+                      <span className="font-medium text-gray-900">{option.label}</span>
+                      {option.is_default && (
+                        <span className="text-xs text-purple-600 ml-2 bg-purple-100 px-2 py-0.5 rounded-full">
+                          Popular
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <span className="font-bold text-lg text-purple-600">₹{option.price}</span>
+                </motion.button>
+              ))}
+            </div>
+
+            {/* Cancel Button */}
+            <button
+              onClick={() => {
+                setShowQuantityModal(false)
+                setDishForQuantitySelection(null)
+              }}
+              className="w-full mt-6 py-3 text-gray-600 hover:text-gray-800 font-medium"
+            >
+              Cancel
+            </button>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Enhanced Dish Details Modal */}
+      {showDishDetails && selectedDish && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.9 }}
+            className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto"
+          >
+            {/* Modal Header with Close Button */}
+            <div className="sticky top-0 bg-white rounded-t-2xl border-b border-gray-200 p-4 flex items-center justify-between z-10">
+              <h2 className="text-xl font-bold text-gray-900">Dish Details</h2>
+              <button
+                onClick={() => {
+                  setShowDishDetails(false)
+                  setSelectedQuantityOption(null) // Reset selected option when closing modal
+                }}
+                className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+              >
+                <X className="w-5 h-5 text-gray-500" />
+              </button>
+            </div>
+
+            {/* Dish Image */}
+            <div className="relative w-full h-64 overflow-hidden">
+              {selectedDish.image_url ? (
+                <img
+                  src={selectedDish.image_url}
+                  alt={selectedDish.name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full bg-gradient-to-br from-purple-100 to-purple-200 flex items-center justify-center">
+                  <Utensils className="w-16 h-16 text-purple-400" />
+                </div>
+              )}
+              
+              {/* Availability Badge */}
+              {selectedDish.is_available === false && (
+                <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                  <span className="bg-red-500 text-white px-4 py-2 rounded-full font-medium">
+                    Not Available
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Dish Content */}
+            <div className="p-6 space-y-6">
+              {/* Dish Header */}
+              <div>
+                <h3 className="text-2xl font-bold text-gray-900 mb-2">{selectedDish.name}</h3>
+                <div className="flex items-center gap-3 mb-3">
+                  {selectedDish.dish_type && (
+                    <span className="px-3 py-1 bg-purple-100 text-purple-800 text-sm font-medium rounded-full">
+                      {selectedDish.dish_type}
+                    </span>
+                  )}
+                  <div className="flex items-center text-gray-500">
+                    <Clock className="w-4 h-4 mr-1" />
+                    <span className="text-sm">{selectedDish.preparation_time} min</span>
+                  </div>
+                  <div className="flex items-center text-yellow-500">
+                    <Star className="w-4 h-4 mr-1 fill-current" />
+                    <span className="text-sm">4.5</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Description */}
+              {selectedDish.description && (
+                <div>
+                  <h4 className="text-lg font-semibold text-gray-900 mb-2">Description</h4>
+                  <p className="text-gray-700 leading-relaxed">{selectedDish.description}</p>
+                </div>
+              )}
+
+              {/* Ingredients */}
+              {selectedDish.ingredients && (
+                <div>
+                  <h4 className="text-lg font-semibold text-gray-900 mb-2">Ingredients</h4>
+                  <p className="text-gray-700 leading-relaxed">{selectedDish.ingredients}</p>
+                </div>
+              )}
+
+              {/* Tags */}
+              {selectedDish.tags && (
+                <div>
+                  <h4 className="text-lg font-semibold text-gray-900 mb-2">Tags</h4>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedDish.tags.split(',').map((tag: string, index: number) => (
+                      <span key={index} className="px-3 py-1 bg-gray-100 text-gray-700 text-sm rounded-full">
+                        {tag.trim()}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Pricing Section */}
+              <div className="border-t pt-6">
+                <h4 className="text-lg font-semibold text-gray-900 mb-4">Pricing & Options</h4>
+                
+                {selectedDish.has_quantity_options && selectedDish.quantity_options && selectedDish.quantity_options.length > 0 ? (
+                  <div className="space-y-3">
+                    <p className="text-sm text-gray-600 mb-3">Choose your preferred size:</p>
+                    {selectedDish.quantity_options
+                      .sort((a: any, b: any) => a.sort_order - b.sort_order)
+                      .map((option: any, idx: number) => {
+                        const isSelected = selectedQuantityOption?.id === option.id || 
+                                         (!selectedQuantityOption && option.is_default)
+                        return (
+                          <motion.div 
+                            key={idx} 
+                            className={`flex items-center justify-between p-4 border-2 rounded-xl transition-all cursor-pointer ${
+                              isSelected 
+                                ? 'border-purple-600 bg-purple-50' 
+                                : 'border-gray-200 hover:border-purple-300'
+                            }`}
+                            whileTap={{ scale: 0.98 }}
+                            onClick={() => setSelectedQuantityOption(option)}
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className={`w-4 h-4 rounded-full border-2 transition-colors ${
+                                isSelected 
+                                  ? 'border-purple-600 bg-purple-600' 
+                                  : 'border-gray-300'
+                              }`}>
+                                {isSelected && (
+                                  <div className="w-2 h-2 bg-white rounded-full m-0.5"></div>
+                                )}
+                              </div>
+                              <div>
+                                <span className="font-medium text-gray-900">{option.label}</span>
+                                {option.is_default && (
+                                  <span className="ml-2 text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">
+                                    Popular
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <span className="font-bold text-lg text-purple-600">₹{option.price}</span>
+                              {selectedDish.is_available !== false && (
+                                <motion.button
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    addToCartWithQuantity(selectedDish, option)
+                                    setShowDishDetails(false)
+                                  }}
+                                  className="w-8 h-8 bg-purple-600 rounded-full shadow-md flex items-center justify-center hover:bg-purple-700 transition-colors"
+                                  whileTap={{ scale: 0.95 }}
+                                >
+                                  <Plus className="w-4 h-4 text-white" />
+                                </motion.button>
+                              )}
+                            </div>
+                          </motion.div>
+                        )
+                      })}
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between p-4 border-2 border-gray-200 rounded-xl">
+                    <div>
+                      <span className="text-lg font-medium text-gray-900">Standard Price</span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="font-bold text-xl text-purple-600">₹{getDefaultPrice(selectedDish)}</span>
+                      {selectedDish.is_available !== false && (
+                        <motion.button
+                          onClick={() => {
+                            const dishToAdd = {
+                              ...selectedDish,
+                              price: getDefaultPrice(selectedDish)
+                            }
+                            addToCart(dishToAdd)
+                            setShowDishDetails(false)
+                          }}
+                          className="w-10 h-10 bg-purple-600 rounded-full shadow-md flex items-center justify-center hover:bg-purple-700 transition-colors"
+                          whileTap={{ scale: 0.95 }}
+                        >
+                          <Plus className="w-5 h-5 text-white" />
+                        </motion.button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex gap-3 pt-4">
+                <Button
+                  onClick={() => {
+                    setShowDishDetails(false)
+                    setSelectedQuantityOption(null) // Reset selected option when closing modal
+                  }}
+                  variant="outline"
+                  className="flex-1 border-gray-300 text-gray-700 hover:bg-gray-50"
+                >
+                  Close
+                </Button>
+                {selectedDish.is_available !== false && (
+                  <Button
+                    onClick={() => {
+                      if (selectedDish.has_quantity_options && selectedDish.quantity_options && selectedDish.quantity_options.length > 0) {
+                        // Use the selected option or default to the first/default option
+                        const optionToAdd = selectedQuantityOption || 
+                                          selectedDish.quantity_options.find((opt: any) => opt.is_default) || 
+                                          selectedDish.quantity_options[0]
+                        addToCartWithQuantity(selectedDish, optionToAdd)
+                      } else {
+                        // For regular dishes
+                        const dishToAdd = {
+                          ...selectedDish,
+                          price: getDefaultPrice(selectedDish)
+                        }
+                        addToCart(dishToAdd)
+                      }
+                      setShowDishDetails(false)
+                      setSelectedQuantityOption(null) // Reset selected option after adding to cart
+                    }}
+                    className="flex-1 bg-purple-600 hover:bg-purple-700 text-white"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add to Cart
+                  </Button>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Quantity Selection Modal */}
+      {showQuantityModal && dishForQuantitySelection && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.9 }}
+            className="bg-white rounded-2xl shadow-xl max-w-md w-full max-h-[90vh] overflow-hidden"
+          >
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-4 border-b">
+              <h2 className="text-xl font-semibold text-gray-900">Choose Size</h2>
+              <button
+                onClick={() => {
+                  setShowQuantityModal(false)
+                  setDishForQuantitySelection(null)
+                }}
+                className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+              >
+                <X className="w-5 h-5 text-gray-500" />
+              </button>
+            </div>
+
+            {/* Dish Info */}
+            <div className="p-4 border-b bg-gray-50">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center">
+                  <Utensils className="w-6 h-6 text-purple-600" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-gray-900">{dishForQuantitySelection.name}</h3>
+                  <p className="text-sm text-gray-600">{dishForQuantitySelection.dish_type}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Quantity Options */}
+            <div className="p-4 space-y-3 max-h-96 overflow-y-auto">
+              <p className="text-sm text-gray-600 mb-4">Choose your preferred size:</p>
+              {dishForQuantitySelection.quantity_options
+                ?.sort((a: any, b: any) => a.sort_order - b.sort_order)
+                .map((option: any, idx: number) => (
+                <motion.button
+                  key={idx}
+                  onClick={() => addToCartWithQuantity(dishForQuantitySelection, option)}
+                  className="w-full flex items-center justify-between p-4 border-2 border-gray-200 rounded-xl hover:border-purple-300 hover:bg-purple-50 transition-all group"
+                  whileTap={{ scale: 0.98 }}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-5 h-5 rounded-full border-2 border-gray-300 group-hover:border-purple-600 transition-colors">
+                      <div className="w-3 h-3 bg-purple-600 rounded-full m-0.5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    </div>
+                    <div className="text-left">
+                      <span className="font-medium text-gray-900 block">{option.label}</span>
+                      {option.is_default && (
+                        <span className="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">
+                          Popular
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-bold text-lg text-purple-600">₹{option.price}</span>
+                    <div className="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center group-hover:bg-purple-700 transition-colors">
+                      <Plus className="w-4 h-4 text-white" />
+                    </div>
+                  </div>
+                </motion.button>
+              ))}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 border-t bg-gray-50">
+              <Button
+                onClick={() => {
+                  setShowQuantityModal(false)
+                  setDishForQuantitySelection(null)
+                }}
+                variant="outline"
+                className="w-full"
+              >
+                Cancel
+              </Button>
             </div>
           </motion.div>
         </div>

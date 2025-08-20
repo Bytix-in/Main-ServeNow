@@ -62,7 +62,7 @@ export class OrderNotificationManager {
         
         this.serviceWorkerRegistration = await navigator.serviceWorker.register(swUrl);
       } catch (error) {
-        console.log('Service worker registration failed, using fallback notifications');
+        // Silently fall back if service worker registration fails
       }
     }
   }
@@ -73,7 +73,6 @@ export class OrderNotificationManager {
 
     // Check for Notification API support
     if (!('Notification' in window)) {
-      console.log('Browser does not support notifications');
       return 'denied';
     }
 
@@ -179,7 +178,6 @@ export class OrderNotificationManager {
             onshow: null
           } as Notification;
         } catch (swError) {
-          console.log('Service worker notification failed, using standard API');
         }
       }
 
@@ -341,7 +339,6 @@ export class OrderNotificationManager {
         await method();
         break; // If one method succeeds, stop trying others
       } catch (error) {
-        console.log('Audio method failed, trying next...');
         continue;
       }
     }

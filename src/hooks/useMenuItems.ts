@@ -28,14 +28,59 @@ export function useMenuItems(restaurantId?: string) {
         
         const { data, error: menuError } = await supabase
           .from('menu_items')
-          .select('*')
+          .select(`
+            *,
+            quantity_options (
+              id,
+              label,
+              price,
+              sort_order,
+              is_default
+            )
+          `)
           .eq('restaurant_id', restaurantId)
           .order('created_at', { ascending: false })
         
         if (menuError) {
           throw new Error(menuError.message)
         }
-        setMenuItems(data || [])
+        let items = data || []
+
+        // If relation is not configured in PostgREST, ensure quantity options are populated
+        const itemsNeedingOptions = (items || [])
+          .filter((it: any) => it.has_quantity_options && (!it.quantity_options || it.quantity_options.length === 0))
+          .map((it: any) => it.id)
+
+        if (itemsNeedingOptions.length > 0) {
+          const { data: optionsData } = await supabase
+            .from('quantity_options')
+            .select('id, menu_item_id, label, price, sort_order, is_default')
+            .in('menu_item_id', itemsNeedingOptions)
+            .order('sort_order', { ascending: true })
+
+          if (optionsData) {
+            const byMenuId: Record<string, any[]> = {}
+            for (const opt of optionsData) {
+              if (!byMenuId[opt.menu_item_id]) byMenuId[opt.menu_item_id] = []
+              byMenuId[opt.menu_item_id].push({
+                id: opt.id,
+                label: opt.label,
+                price: opt.price,
+                sort_order: opt.sort_order,
+                is_default: opt.is_default
+              })
+            }
+
+            items = items.map((it: any) => ({
+              ...it,
+              quantity_options: (it.quantity_options && it.quantity_options.length > 0)
+                ? it.quantity_options
+                : (byMenuId[it.id] || [])
+            }))
+          }
+        }
+
+        setMenuItems(items)
       } catch (err) {
         setError(err instanceof Error ? err.message : 'An unknown error occurred')
       } finally {
@@ -56,7 +101,14 @@ export function useMenuItems(restaurantId?: string) {
     cloudinary_public_id?: string | null,
     dish_type?: string, 
     ingredients?: string, 
-    tags?: string 
+    tags?: string,
+    has_quantity_options?: boolean,
+    quantity_options?: Array<{
+      label: string,
+      price: number,
+      sort_order: number,
+      is_default: boolean
+    }>
   }) => {
     if (!restaurantId) {
       setError('Restaurant ID is required')
@@ -74,7 +126,9 @@ export function useMenuItems(restaurantId?: string) {
         cloudinary_public_id: values.cloudinary_public_id || null,
         dish_type: values.dish_type || 'Main Course',
         ingredients: values.ingredients || '',
-        tags: values.tags || ''
+        tags: values.tags || '',
+        is_available: true, // Default to available when creating new items
+        has_quantity_options: values.has_quantity_options || false
       }
       
       const { data, error: insertError } = await supabase
@@ -88,8 +142,60 @@ export function useMenuItems(restaurantId?: string) {
       
       // Update the local state with the new menu item
       if (data && data.length > 0) {
-        setMenuItems(prev => [data[0], ...prev])
-        return data[0]
+        const newMenuItem = data[0]
+        
+        // If the dish has quantity options, insert them
+        if (values.has_quantity_options && values.quantity_options && values.quantity_options.length > 0) {
+          const quantityOptionsData = values.quantity_options.map(option => ({
+            menu_item_id: newMenuItem.id,
+            label: option.label,
+            price: option.price,
+            sort_order: option.sort_order,
+            is_default: option.is_default
+          }))
+          
+          const { error: optionsError } = await supabase
+            .from('quantity_options')
+            .insert(quantityOptionsData)
+          
+          if (optionsError) {
+            console.error('Error inserting quantity options:', optionsError)
+            // Don't fail the whole operation, just log the error
+          }
+        }
+
+        // Fetch the just-created item with its quantity options to ensure UI renders them
+        const { data: withOptions } = await supabase
+          .from('menu_items')
+          .select(`
+            *,
+            quantity_options (
+              id,
+              label,
+              price,
+              sort_order,
+              is_default
+            )
+          `)
+          .eq('id', newMenuItem.id)
+          .single()
+
+        const finalized = withOptions || newMenuItem
+
+        // If relation not present, fetch options manually
+        if (finalized && finalized.has_quantity_options && (!finalized.quantity_options || finalized.quantity_options.length === 0)) {
+          const { data: opts } = await supabase
+            .from('quantity_options')
+            .select('id, menu_item_id, label, price, sort_order, is_default')
+            .eq('menu_item_id', newMenuItem.id)
+            .order('sort_order', { ascending: true })
+          if (opts) {
+            ;(finalized as any).quantity_options = opts
+          }
+        }
+
+        setMenuItems(prev => [finalized as any, ...prev])
+        return finalized
       }
       
       return null
@@ -100,22 +206,77 @@ export function useMenuItems(restaurantId?: string) {
     }
   }
 
-  const updateMenuItem = async (id: string, values: Partial<MenuItemFormValues>) => {
+  const updateMenuItem = async (
+    id: string,
+    values: Partial<MenuItemFormValues> & {
+      dish_type?: string
+      ingredients?: string
+      tags?: string
+      has_quantity_options?: boolean
+      quantity_options?: Array<{
+        id?: string
+        label: string
+        price: number
+        sort_order?: number
+        is_default?: boolean
+      }>
+    }
+  ) => {
     try {
+      // Exclude nested quantity_options from base table update
+      const { quantity_options, ...rest } = values as any
+      const baseUpdate: any = { ...rest, updated_at: new Date().toISOString() }
       const { data, error: updateError } = await supabase
         .from('menu_items')
-        .update(values)
+        .update(baseUpdate)
         .eq('id', id)
-        .select()
+        .select('*')
       
       if (updateError) throw new Error(updateError.message)
       
       // Update the local state with the updated menu item
       if (data && data.length > 0) {
-        setMenuItems(prev => 
-          prev.map(item => item.id === id ? data[0] : item)
-        )
-        return data[0]
+        let updated = data[0]
+
+        // If quantity options are included in the payload, upsert them
+        if (rest.has_quantity_options && quantity_options) {
+          for (let i = 0; i < quantity_options.length; i++) {
+            const opt = quantity_options[i]
+            const row: any = {
+              menu_item_id: id,
+              label: opt.label,
+              price: opt.price,
+              sort_order: opt.sort_order ?? i,
+              is_default: opt.is_default ?? false
+            }
+
+            if (opt.id) {
+              await supabase.from('quantity_options').update(row).eq('id', opt.id)
+            } else {
+              await supabase.from('quantity_options').insert([row])
+            }
+          }
+        }
+
+        // Re-fetch with options so UI is accurate
+        const { data: withOptions } = await supabase
+          .from('menu_items')
+          .select(`
+            *,
+            quantity_options (
+              id,
+              label,
+              price,
+              sort_order,
+              is_default
+            )
+          `)
+          .eq('id', id)
+          .single()
+        updated = withOptions || updated
+
+        setMenuItems(prev => prev.map(item => item.id === id ? (updated as any) : item))
+        return updated
       }
       
       return null
@@ -143,12 +304,38 @@ export function useMenuItems(restaurantId?: string) {
     }
   }
 
+  const toggleAvailability = async (id: string, isAvailable: boolean) => {
+    try {
+      const { data, error: updateError } = await supabase
+        .from('menu_items')
+        .update({ is_available: isAvailable, updated_at: new Date().toISOString() })
+        .eq('id', id)
+        .select()
+      
+      if (updateError) throw new Error(updateError.message)
+      
+      // Update the local state with the updated availability
+      if (data && data.length > 0) {
+        setMenuItems(prev => 
+          prev.map(item => item.id === id ? { ...item, is_available: isAvailable } : item)
+        )
+        return true
+      }
+      
+      return false
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unknown error occurred')
+      return false
+    }
+  }
+
   return { 
     menuItems, 
     loading, 
     error, 
     addMenuItem, 
     updateMenuItem, 
-    deleteMenuItem 
+    deleteMenuItem,
+    toggleAvailability
   }
 }
