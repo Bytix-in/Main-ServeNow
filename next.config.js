@@ -3,6 +3,10 @@ const nextConfig = {
   experimental: {
     missingSuspenseWithCSRBailout: false,
   },
+  // Strip console.* in production builds (keep errors)
+  compiler: {
+    removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error'] } : false,
+  },
   // Disable linting and type checking during build for faster deployment
   eslint: {
     ignoreDuringBuilds: true,

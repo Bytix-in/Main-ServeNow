@@ -48,3 +48,6 @@ update-order-workflow.sql
 
 # database migrations
 database_migrations/
+
+/Main-database
+/Optional-database

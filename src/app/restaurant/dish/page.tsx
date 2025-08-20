@@ -1,9 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { Pencil, Trash2, Clock, IndianRupee, Utensils, Check, ChevronDown } from 'lucide-react'
+import { Pencil, Trash2, Clock, IndianRupee, Utensils, Check, ChevronDown, Eye, EyeOff, Plus, X } from 'lucide-react'
 import { Combobox } from '@headlessui/react'
 import { Button } from '@/components/ui/Button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/Dialog'
 import { ImageUpload } from '@/components/ui/ImageUpload'
 import { useRestaurant } from '@/hooks/useRestaurant'
 import { useMenuItems } from '@/hooks/useMenuItems'
@@ -40,10 +41,14 @@ export default function DishManagementPage() {
     price: '',
     ingredients: '',
     prepTime: '',
-    tags: ''
+    tags: '',
+    hasQuantityOptions: false,
+    quantityOptions: [{ label: '', price: '', isDefault: false }]
   })
   
   const [query, setQuery] = useState('')
+  const [isEditOpen, setIsEditOpen] = useState(false)
+  const [editingDish, setEditingDish] = useState<any | null>(null)
 
   // Use the custom hooks
   const { restaurant, loading: restaurantLoading, error: restaurantError } = useRestaurant()
@@ -52,7 +57,8 @@ export default function DishManagementPage() {
     loading: menuLoading, 
     error: menuError,
     addMenuItem, 
-    deleteMenuItem 
+    deleteMenuItem,
+    toggleAvailability
   } = useMenuItems(restaurant?.id)
 
   const filteredDishTypes =
@@ -82,28 +88,97 @@ export default function DishManagementPage() {
     })
   }
 
+  const handleQuantityOptionsToggle = (enabled: boolean) => {
+    setForm({
+      ...form,
+      hasQuantityOptions: enabled,
+      quantityOptions: enabled ? [{ label: '', price: '', isDefault: true }] : []
+    })
+  }
+
+  const addQuantityOption = () => {
+    setForm({
+      ...form,
+      quantityOptions: [...form.quantityOptions, { label: '', price: '', isDefault: false }]
+    })
+  }
+
+  const removeQuantityOption = (index: number) => {
+    const newOptions = form.quantityOptions.filter((_, i) => i !== index)
+    setForm({
+      ...form,
+      quantityOptions: newOptions.length > 0 ? newOptions : [{ label: '', price: '', isDefault: true }]
+    })
+  }
+
+  const updateQuantityOption = (index: number, field: string, value: string | boolean) => {
+    const newOptions = [...form.quantityOptions]
+    if (field === 'isDefault' && value === true) {
+      // Only one option can be default
+      newOptions.forEach((option, i) => {
+        option.isDefault = i === index
+      })
+    } else {
+      newOptions[index] = { ...newOptions[index], [field]: value }
+    }
+    setForm({
+      ...form,
+      quantityOptions: newOptions
+    })
+  }
+
   const handleAddDish = async () => {
     if (!restaurant) {
       alert('Restaurant not found. Please try again.')
       return
     }
 
-    if (!form.name || !form.type || !form.price || !form.prepTime) {
+    // Validate required fields
+    if (!form.name || !form.type || !form.prepTime) {
       alert('Please fill in all required fields.')
       return
+    }
+
+    // Validate pricing based on quantity options
+    if (form.hasQuantityOptions) {
+      const validOptions = form.quantityOptions.filter(opt => opt.label && opt.price)
+      if (validOptions.length === 0) {
+        alert('Please add at least one quantity option with label and price.')
+        return
+      }
+      
+      const hasDefault = validOptions.some(opt => opt.isDefault)
+      if (!hasDefault) {
+        alert('Please mark one quantity option as default.')
+        return
+      }
+    } else {
+      if (!form.price) {
+        alert('Please enter a price for the dish.')
+        return
+      }
     }
 
     try {
       const dishData = {
         name: form.name,
-        price: parseFloat(form.price),
+        price: form.hasQuantityOptions ? 0.01 : parseFloat(form.price), // Use minimal price for dishes with quantity options
         description: form.ingredients || 'No description provided',
         preparation_time: parseInt(form.prepTime),
         image_url: form.image || undefined,
         cloudinary_public_id: form.imagePublicId || undefined,
         dish_type: form.type || undefined,
         ingredients: form.ingredients || undefined,
-        tags: form.tags || undefined
+        tags: form.tags || undefined,
+        has_quantity_options: form.hasQuantityOptions,
+        quantity_options: form.hasQuantityOptions ? form.quantityOptions
+          .filter(opt => opt.label && opt.price)
+          .map((opt, index) => ({
+            label: opt.label,
+            price: parseFloat(opt.price),
+            sort_order: index,
+            is_default: opt.isDefault
+          })) : undefined
       }
 
       const result = await addMenuItem(dishData)
@@ -117,7 +192,9 @@ export default function DishManagementPage() {
           price: '',
           ingredients: '',
           prepTime: '',
-          tags: ''
+          tags: '',
+          hasQuantityOptions: false,
+          quantityOptions: [{ label: '', price: '', isDefault: false }]
         })
         setQuery('') // Clear the search query when form is reset
         alert('Dish added successfully!')
@@ -131,8 +208,65 @@ export default function DishManagementPage() {
   }
 
   const handleEdit = (dish: any) => {
-    // Edit functionality to be implemented
-    alert('Edit functionality coming soon!')
+    setEditingDish(dish)
+    setIsEditOpen(true)
+  }
+
+  const [editForm, setEditForm] = useState({
+    name: '',
+    type: '',
+    price: '',
+    ingredients: '',
+    prepTime: '',
+    tags: '',
+    hasQuantityOptions: false,
+    quantityOptions: [] as Array<{ id?: string; label: string; price: string; isDefault?: boolean }>
+  })
+
+  const openWithDish = (dish: any) => {
+    setEditForm({
+      name: dish.name || '',
+      type: dish.dish_type || '',
+      price: dish.price ? String(dish.price) : '',
+      ingredients: dish.ingredients || '',
+      prepTime: dish.preparation_time ? String(dish.preparation_time) : '',
+      tags: dish.tags || '',
+      hasQuantityOptions: !!dish.has_quantity_options,
+      quantityOptions: (dish.quantity_options || []).map((o: any) => ({ id: o.id, label: o.label, price: String(o.price), isDefault: o.is_default }))
+    })
+  }
+
+  const { updateMenuItem } = useMenuItems(restaurant?.id)
+
+  const saveEdit = async () => {
+    if (!editingDish) return
+    const payload: any = {
+      name: editForm.name,
+      dish_type: editForm.type,
+      ingredients: editForm.ingredients,
+      tags: editForm.tags,
+      preparation_time: editForm.prepTime ? parseInt(editForm.prepTime) : undefined,
+      has_quantity_options: editForm.hasQuantityOptions,
+    }
+    if (!editForm.hasQuantityOptions) {
+      payload.price = editForm.price ? parseFloat(editForm.price) : undefined
+    }
+    if (editForm.hasQuantityOptions) {
+      payload.quantity_options = editForm.quantityOptions.filter(o => o.label && o.price).map((o, idx) => ({
+        id: o.id,
+        label: o.label,
+        price: parseFloat(o.price),
+        sort_order: idx,
+        is_default: !!o.isDefault
+      }))
+    }
+    const updated = await updateMenuItem(editingDish.id, payload)
+    if (updated) {
+      setIsEditOpen(false)
+      setEditingDish(null)
+    } else {
+      alert('Failed to update dish. Please check required fields and try again.')
+    }
   }
 
   const handleDelete = async (dishId: string) => {
@@ -151,6 +285,22 @@ export default function DishManagementPage() {
     } catch (error) {
       console.error('Error deleting dish:', error)
       alert('Failed to delete dish. Please try again.')
+    }
+  }
+
+  const handleToggleAvailability = async (dishId: string, currentAvailability: boolean) => {
+    try {
+      const success = await toggleAvailability(dishId, !currentAvailability)
+      
+      if (success) {
+        const status = !currentAvailability ? 'available' : 'unavailable'
+        alert(`Dish marked as ${status} successfully!`)
+      } else {
+        alert('Failed to update dish availability. Please try again.')
+      }
+    } catch (error) {
+      console.error('Error updating availability:', error)
+      alert('Failed to update dish availability. Please try again.')
     }
   }
 
@@ -238,9 +388,6 @@ export default function DishManagementPage() {
                   alert(`Upload failed: ${error}`);
                 }}
               />
-              <p className="text-xs text-green-600 mt-1">
-                ✨ Images are now uploaded directly to Cloudinary for optimal performance
-              </p>
             </div>
             
             <div className="mb-4">
@@ -307,24 +454,111 @@ export default function DishManagementPage() {
               </Combobox>
             </div>
             
+            {/* Quantity Options Toggle */}
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-1">
-                Price (₹) <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">₹</span>
+              <div className="flex items-center gap-3">
                 <input
-                  name="price"
-                  value={form.price}
-                  onChange={handleChange}
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  className="w-full border rounded px-3 py-2 pl-8 focus:outline-none focus:ring-2 focus:ring-black"
-                  placeholder="0.00"
+                  type="checkbox"
+                  id="hasQuantityOptions"
+                  checked={form.hasQuantityOptions}
+                  onChange={(e) => handleQuantityOptionsToggle(e.target.checked)}
+                  className="w-4 h-4 text-black bg-gray-100 border-gray-300 rounded focus:ring-black focus:ring-2"
                 />
+                <label htmlFor="hasQuantityOptions" className="text-sm font-medium text-gray-700">
+                  This dish has multiple quantity options
+                </label>
               </div>
+              <p className="text-xs text-gray-500 mt-1">
+                Enable this to offer different portion sizes (e.g., Half/Full, 500gm/1kg)
+              </p>
             </div>
+
+            {/* Conditional Price or Quantity Options */}
+            {!form.hasQuantityOptions ? (
+              <div className="mb-4">
+                <label className="block text-sm font-medium mb-1">
+                  Price (₹) <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">₹</span>
+                  <input
+                    name="price"
+                    value={form.price}
+                    onChange={handleChange}
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    className="w-full border rounded px-3 py-2 pl-8 focus:outline-none focus:ring-2 focus:ring-black"
+                    placeholder="0.00"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="mb-4">
+                <label className="block text-sm font-medium mb-3">
+                  Quantity Options <span className="text-red-500">*</span>
+                </label>
+                <div className="space-y-3">
+                  {form.quantityOptions.map((option, index) => (
+                    <div key={index} className="flex items-center gap-3 p-3 border rounded-lg bg-gray-50">
+                      <div className="flex-1">
+                        <input
+                          type="text"
+                          placeholder="e.g., Half, Full, 500gm, 1kg"
+                          value={option.label}
+                          onChange={(e) => updateQuantityOption(index, 'label', e.target.value)}
+                          className="w-full border rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+                        />
+                      </div>
+                      <div className="flex-1">
+                        <div className="relative">
+                          <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">₹</span>
+                          <input
+                            type="number"
+                            placeholder="0.00"
+                            value={option.price}
+                            onChange={(e) => updateQuantityOption(index, 'price', e.target.value)}
+                            min="0"
+                            step="0.01"
+                            className="w-full border rounded px-3 py-2 pl-8 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name="defaultOption"
+                          checked={option.isDefault}
+                          onChange={() => updateQuantityOption(index, 'isDefault', true)}
+                          className="w-4 h-4 text-black bg-gray-100 border-gray-300 focus:ring-black focus:ring-2"
+                        />
+                        <span className="text-xs text-gray-600">Default</span>
+                      </div>
+                      {form.quantityOptions.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removeQuantityOption(index)}
+                          className="p-2 text-red-600 hover:text-red-700 hover:bg-red-50 rounded"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={addQuantityOption}
+                  className="mt-3 flex items-center gap-2 text-sm text-black hover:text-gray-700 font-medium"
+                >
+                  <Plus className="w-4 h-4" />
+                  Add Another Option
+                </button>
+                <p className="text-xs text-gray-500 mt-2">
+                  Add different quantity options with their respective prices. Mark one as default.
+                </p>
+              </div>
+            )}
             
             <div className="mb-4">
               <label className="block text-sm font-medium mb-1">Ingredients (optional)</label>
@@ -411,13 +645,34 @@ export default function DishManagementPage() {
                               {dish.dish_type}
                             </span>
                           )}
+                          <span className={`px-2 py-1 text-xs rounded-full ${
+                            dish.is_available 
+                              ? 'bg-green-100 text-green-800' 
+                              : 'bg-red-100 text-red-800'
+                          }`}>
+                            {dish.is_available ? 'Available' : 'Not Available'}
+                          </span>
                         </div>
                         
                         <div className="flex items-center gap-4 mt-2">
-                          <div className="flex items-center text-green-600 font-medium">
-                            <IndianRupee className="w-4 h-4" />
-                            <span>{dish.price.toFixed(2)}</span>
-                          </div>
+                          {dish.has_quantity_options ? (
+                            <div className="flex flex-col">
+                              <span className="text-sm text-gray-600 mb-1">Multiple options:</span>
+                              <div className="flex flex-wrap gap-1">
+                                {dish.quantity_options?.map((option: any, idx: number) => (
+                                  <span key={idx} className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
+                                    {option.label}: ₹{option.price.toFixed(2)}
+                                    {option.is_default && ' (Default)'}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex items-center text-green-600 font-medium">
+                              <IndianRupee className="w-4 h-4" />
+                              <span>{dish.price.toFixed(2)}</span>
+                            </div>
+                          )}
                           
                           <div className="flex items-center text-gray-500 text-sm">
                             <Clock className="w-4 h-4 mr-1" />
@@ -445,7 +700,21 @@ export default function DishManagementPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => handleEdit(dish)}
+                          onClick={() => handleToggleAvailability(dish.id, dish.is_available)}
+                          className={`p-2 ${
+                            dish.is_available 
+                              ? 'text-orange-600 hover:text-orange-700 hover:border-orange-300' 
+                              : 'text-green-600 hover:text-green-700 hover:border-green-300'
+                          }`}
+                          title={dish.is_available ? 'Mark as unavailable' : 'Mark as available'}
+                        >
+                          {dish.is_available ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </Button>
+                        
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => { handleEdit(dish); openWithDish(dish) }}
                           className="p-2"
                         >
                           <Pencil className="w-4 h-4" />
@@ -468,6 +737,72 @@ export default function DishManagementPage() {
           </div>
         </div>
       </div>
+
+      {/* Edit Dish Dialog */}
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Dish</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <label className="block text-sm font-medium mb-1">Name</label>
+              <input className="w-full border rounded px-3 py-2" value={editForm.name} onChange={(e)=>setEditForm({...editForm,name:e.target.value})} />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Type</label>
+              <input className="w-full border rounded px-3 py-2" value={editForm.type} onChange={(e)=>setEditForm({...editForm,type:e.target.value})} />
+            </div>
+            <div className="flex items-center gap-2">
+              <input type="checkbox" checked={editForm.hasQuantityOptions} onChange={(e)=>setEditForm({...editForm,hasQuantityOptions:e.target.checked})} />
+              <span className="text-sm">Has quantity options</span>
+            </div>
+            {!editForm.hasQuantityOptions && (
+              <div>
+                <label className="block text-sm font-medium mb-1">Price (₹)</label>
+                <input type="number" className="w-full border rounded px-3 py-2" value={editForm.price} onChange={(e)=>setEditForm({...editForm,price:e.target.value})} />
+              </div>
+            )}
+            {editForm.hasQuantityOptions && (
+              <div className="space-y-2">
+                <label className="block text-sm font-medium">Quantity options</label>
+                {editForm.quantityOptions.map((o, idx)=> (
+                  <div key={o.id || idx} className="flex gap-2">
+                    <input className="flex-1 border rounded px-2 py-1" placeholder="Label" value={o.label} onChange={(e)=>{
+                      const arr=[...editForm.quantityOptions]; arr[idx]={...o,label:e.target.value}; setEditForm({...editForm,quantityOptions:arr})
+                    }} />
+                    <input type="number" className="w-32 border rounded px-2 py-1" placeholder="Price" value={o.price} onChange={(e)=>{
+                      const arr=[...editForm.quantityOptions]; arr[idx]={...o,price:e.target.value}; setEditForm({...editForm,quantityOptions:arr})
+                    }} />
+                    <label className="flex items-center gap-1 text-xs"><input type="radio" name="defaultQty" checked={!!o.isDefault} onChange={()=>{
+                      const arr=editForm.quantityOptions.map((q,i)=>({...q,isDefault:i===idx})); setEditForm({...editForm,quantityOptions:arr})
+                    }} /> Default</label>
+                  </div>
+                ))}
+                <button className="text-sm text-black" onClick={()=> setEditForm({...editForm, quantityOptions:[...editForm.quantityOptions, { label:'', price:'', isDefault:false }]})}>+ Add option</button>
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-sm font-medium mb-1">Prep Time (min)</label>
+                <input type="number" className="w-full border rounded px-3 py-2" value={editForm.prepTime} onChange={(e)=>setEditForm({...editForm,prepTime:e.target.value})} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Tags</label>
+                <input className="w-full border rounded px-3 py-2" value={editForm.tags} onChange={(e)=>setEditForm({...editForm,tags:e.target.value})} />
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Ingredients</label>
+              <input className="w-full border rounded px-3 py-2" value={editForm.ingredients} onChange={(e)=>setEditForm({...editForm,ingredients:e.target.value})} />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={()=>setIsEditOpen(false)}>Cancel</Button>
+              <Button onClick={saveEdit}>Save</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 } 

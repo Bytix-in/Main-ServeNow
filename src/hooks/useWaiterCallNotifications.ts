@@ -32,11 +32,9 @@ export function useWaiterCallNotifications({
   // Fetch initial waiter calls
   const fetchCalls = async () => {
     if (!restaurantId || !enabled) {
-      console.log('🚫 Waiter calls fetch skipped:', { restaurantId, enabled });
       return;
     }
 
-    console.log('🔍 Fetching waiter calls for restaurant:', restaurantId);
 
     try {
       const { data, error } = await supabase
@@ -51,7 +49,6 @@ export function useWaiterCallNotifications({
         return;
       }
 
-      console.log('✅ Waiter calls fetched:', data);
       setCalls(data || []);
     } catch (error) {
       console.error('❌ Error fetching waiter calls:', error);
@@ -63,12 +60,9 @@ export function useWaiterCallNotifications({
   // Show waiter call notification
   const showWaiterCallNotification = async (call: WaiterCall) => {
     try {
-      console.log('🔔 Playing waiter call notification sound...');
       
       // Play notification sound (same as order notifications)
       await notificationManager.playNotificationSound();
-      
-      console.log('🔔 Showing waiter call notification popup...');
       
       // Show notification popup
       await notificationManager.showNotification({
@@ -80,8 +74,6 @@ export function useWaiterCallNotifications({
         icon: '/favicon.ico',
         badge: '/favicon.ico'
       });
-      
-      console.log('✅ Waiter call notification completed');
     } catch (error) {
       console.error('❌ Error showing waiter call notification:', error);
       
@@ -105,7 +97,6 @@ export function useWaiterCallNotifications({
     fetchCalls();
 
     // Set up real-time subscription
-    console.log('🔗 Setting up real-time subscription for restaurant:', restaurantId);
     
     const channel = supabase
       .channel(`waiter_calls_${restaurantId}`)
@@ -118,11 +109,9 @@ export function useWaiterCallNotifications({
           filter: `restaurant_id=eq.${restaurantId}`
         },
         async (payload) => {
-          console.log('🔔 REAL-TIME WAITER CALL RECEIVED:', payload);
           const newCall = payload.new as WaiterCall;
           
           // IMMEDIATELY play sound - don't wait for anything
-          console.log('🔊 PLAYING SOUND IMMEDIATELY...');
           try {
             notificationManager.playNotificationSound().catch(e => console.error('Sound failed:', e));
           } catch (e) {
@@ -131,7 +120,6 @@ export function useWaiterCallNotifications({
           
           // Add to calls list FIRST
           setCalls(prev => {
-            console.log('📝 Adding new call to list:', newCall);
             return [newCall, ...prev];
           });
           
@@ -201,8 +189,6 @@ export function useWaiterCallNotifications({
               console.error('Callback error:', callbackError);
             }
           }
-          
-          console.log('✅ WAITER CALL PROCESSING COMPLETE');
         }
       )
       .on(
@@ -225,7 +211,6 @@ export function useWaiterCallNotifications({
         }
       )
       .subscribe((status) => {
-        console.log('📡 Waiter calls subscription status:', status);
         setIsConnected(status === 'SUBSCRIBED');
       });
 

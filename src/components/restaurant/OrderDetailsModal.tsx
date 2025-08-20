@@ -123,7 +123,7 @@ export default function OrderDetailsModal({ isOpen, onClose, orderId }: OrderDet
 
   const getPaymentStatusLabel = (status: string, paymentMethod?: string) => {
     switch (status) {
-      case 'completed': 
+      case 'completed':
         return `Paid${paymentMethod ? ` (${paymentMethod === 'cash' ? 'Cash' : 'Online'})` : ''}`;
       case 'pending': return 'Payment Pending';
       case 'verifying': return 'Verifying Payment';
@@ -196,7 +196,7 @@ export default function OrderDetailsModal({ isOpen, onClose, orderId }: OrderDet
                 <p className="text-red-600 font-semibold mb-2">Error Loading Order</p>
                 <p className="text-gray-600 text-center">{error}</p>
                 <button
-                  onClick={fetchOrderDetails}
+                  onClick={() => fetchOrderDetails()}
                   className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
                 >
                   Try Again
@@ -220,7 +220,7 @@ export default function OrderDetailsModal({ isOpen, onClose, orderId }: OrderDet
                       </span>
                     </div>
                   </div>
-                  
+
                   {/* Order Type Badge */}
                   <div className="mb-6 flex justify-center">
                     {order.order_type === 'online' ? (
@@ -246,7 +246,7 @@ export default function OrderDetailsModal({ isOpen, onClose, orderId }: OrderDet
                       <p className="font-medium text-gray-900">{order.customer_name}</p>
                       <p className="text-gray-600">{order.customer_phone}</p>
                     </div>
-                    
+
                     <div className="bg-white rounded-lg p-4 border border-gray-100">
                       {order.order_type === 'online' ? (
                         <>
@@ -270,7 +270,7 @@ export default function OrderDetailsModal({ isOpen, onClose, orderId }: OrderDet
                         </>
                       )}
                     </div>
-                    
+
                     <div className="bg-white rounded-lg p-4 border border-gray-100">
                       <h4 className="font-semibold text-gray-700 mb-2">Order Total</h4>
                       <p className="font-bold text-2xl text-green-600">{formatCurrency(order.total_amount)}</p>
@@ -319,7 +319,7 @@ export default function OrderDetailsModal({ isOpen, onClose, orderId }: OrderDet
                         </div>
                       )}
                     </div>
-                    
+
                     <div className="mt-6 pt-4 border-t border-gray-200">
                       <div className="flex justify-between items-center">
                         <span className="text-lg font-semibold text-gray-900">Total Amount:</span>
@@ -345,20 +345,19 @@ export default function OrderDetailsModal({ isOpen, onClose, orderId }: OrderDet
                               {getPaymentStatusLabel(order.payment_status, order.payment_method)}
                             </span>
                           </div>
-                          
+
                           {order.payment_method && (
                             <div className="flex justify-between items-center">
                               <span className="text-gray-600">Payment Method:</span>
-                              <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                                order.payment_method === 'cash' 
-                                  ? 'bg-green-100 text-green-800 border-green-200' 
+                              <span className={`px-3 py-1 rounded-full text-sm font-medium ${order.payment_method === 'cash'
+                                  ? 'bg-green-100 text-green-800 border-green-200'
                                   : 'bg-blue-100 text-blue-800 border-blue-200'
-                              }`}>
+                                }`}>
                                 {order.payment_method === 'cash' ? '💵 Cash Payment' : '💳 Online Payment'}
                               </span>
                             </div>
                           )}
-                          
+
                           {order.payment_status === 'completed' && (
                             <div className="bg-green-50 border border-green-200 rounded-lg p-3">
                               <div className="flex items-center gap-2">
@@ -370,7 +369,7 @@ export default function OrderDetailsModal({ isOpen, onClose, orderId }: OrderDet
                               </p>
                             </div>
                           )}
-                          
+
                           {order.payment_id && (
                             <div className="flex justify-between">
                               <span className="text-gray-600">Payment ID:</span>
@@ -381,16 +380,16 @@ export default function OrderDetailsModal({ isOpen, onClose, orderId }: OrderDet
                           )}
                         </div>
                       </div>
-                      
+
                       <div>
                         <h4 className="font-medium text-gray-700 mb-3">Amount Breakdown</h4>
                         <div className="space-y-3">
                           <div className="bg-gray-50 rounded-lg p-4">
                             <div className="space-y-2">
                               <div className="flex justify-between font-semibold text-lg pt-2 border-t border-gray-300">
-                                      <span className="text-gray-900">Final Amount:</span>
-                                      <span className="text-green-600">{formatCurrency(order.total_amount)}</span>
-                                    </div>
+                                <span className="text-gray-900">Final Amount:</span>
+                                <span className="text-green-600">{formatCurrency(order.total_amount)}</span>
+                              </div>
                             </div>
                           </div>
                         </div>

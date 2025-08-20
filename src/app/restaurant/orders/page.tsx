@@ -69,7 +69,6 @@ export default function OrdersManagementPage() {
     restaurantId: user?.restaurantId || '',
     enabled: !!user?.restaurantId,
     onNewCall: (call) => {
-      console.log('🔔 New waiter call received:', call);
       // Add to activity feed
       if ((window as any).addOrderActivity) {
         (window as any).addOrderActivity({
@@ -83,14 +82,7 @@ export default function OrdersManagementPage() {
     }
   });
 
-  // Debug logging
-  console.log('🏪 Restaurant Dashboard Debug:', {
-    restaurantId: user?.restaurantId,
-    waiterCalls: waiterCalls,
-    waiterCallsLoading,
-    waiterCallsConnected,
-    userInfo: user
-  });
+  
 
   // Print state management
   const [isPrintingInvoice, setIsPrintingInvoice] = useState(false);

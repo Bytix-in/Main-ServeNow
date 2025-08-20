@@ -233,7 +233,11 @@ export default function MenuDisplayPage() {
             {menuItems.map((dish) => (
                 <div 
                   key={dish.id} 
-                  className="border border-gray-200 rounded-lg overflow-hidden hover:shadow-md transition-shadow bg-white"
+                  className={`border rounded-lg overflow-hidden hover:shadow-md transition-shadow ${
+                    dish.is_available 
+                      ? 'border-gray-200 bg-white' 
+                      : 'border-red-200 bg-red-50 opacity-75'
+                  }`}
                 >
                   <div className="flex flex-col h-full">
                     {/* Dish Image */}
@@ -258,19 +262,39 @@ export default function MenuDisplayPage() {
                     {/* Dish Info */}
                     <div className="p-6 flex flex-col flex-grow">
                       <div className="flex items-center gap-2 mb-2">
-                        <h3 className="text-lg font-semibold text-gray-900">{dish.name}</h3>
+                        <h3 className={`text-lg font-semibold ${dish.is_available ? 'text-gray-900' : 'text-gray-500'}`}>
+                          {dish.name}
+                        </h3>
                         {dish.dish_type && (
                           <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">
                             {dish.dish_type}
                           </span>
                         )}
+                        {!dish.is_available && (
+                          <span className="px-2 py-1 bg-red-100 text-red-800 text-xs rounded-full font-medium">
+                            Not Available
+                          </span>
+                        )}
                       </div>
                       
                       <div className="flex items-center gap-4 mb-3">
-                        <div className="flex items-center text-green-600 font-medium">
-                          <IndianRupee className="w-4 h-4" />
-                          <span>{dish.price.toFixed(2)}</span>
-                        </div>
+                        {dish.has_quantity_options ? (
+                          <div className="flex flex-col">
+                            <span className="text-sm text-gray-600 mb-1">Available options:</span>
+                            <div className="flex flex-wrap gap-1">
+                              {dish.quantity_options?.map((option: any, idx: number) => (
+                                <span key={idx} className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
+                                  {option.label}: ₹{option.price.toFixed(2)}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex items-center text-green-600 font-medium">
+                            <IndianRupee className="w-4 h-4" />
+                            <span>{dish.price.toFixed(2)}</span>
+                          </div>
+                        )}
                         
                         <div className="flex items-center text-gray-500 text-sm">
                           <Clock className="w-4 h-4 mr-1" />
