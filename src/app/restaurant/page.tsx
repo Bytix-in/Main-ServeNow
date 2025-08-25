@@ -598,31 +598,31 @@ export default function RestaurantDashboard() {
   return (
     <div className="flex flex-col gap-6 font-sans">
       {/* Welcome Header with Real-time Indicator */}
-      <div className="bg-white p-6 rounded-3xl shadow border border-gray-200">
-        <div className="flex items-center justify-between">
+      <div className="bg-white p-4 lg:p-6 rounded-3xl shadow border border-gray-200">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 mb-2">
+            <h1 className="text-xl lg:text-2xl font-bold text-gray-900 mb-2">
               Welcome back, {user.name}!
             </h1>
-            <p className="text-gray-600">
+            <p className="text-gray-600 text-sm lg:text-base">
               Here's your restaurant dashboard overview for today.
             </p>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 lg:gap-4">
             {/* Restaurant Status Toggle */}
-            <div className="flex items-center gap-3 px-4 py-2 bg-gray-50 rounded-lg border">
-              <div className="flex items-center gap-2">
-                <Store className="w-4 h-4 text-gray-600" />
-                <span className="text-sm font-medium text-gray-700">Restaurant</span>
+            <div className="flex items-center gap-2 lg:gap-3 px-3 lg:px-4 py-2 bg-gray-50 rounded-lg border">
+              <div className="flex items-center gap-1 lg:gap-2">
+                <Store className="w-3 h-3 lg:w-4 lg:h-4 text-gray-600" />
+                <span className="text-xs lg:text-sm font-medium text-gray-700 hidden sm:inline">Restaurant</span>
               </div>
               <button
                 onClick={toggleRestaurantStatus}
                 disabled={updatingRestaurantStatus}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${restaurantActive ? 'bg-green-600' : 'bg-red-500'
+                className={`relative inline-flex h-5 w-9 lg:h-6 lg:w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${restaurantActive ? 'bg-green-600' : 'bg-red-500'
                   } ${updatingRestaurantStatus ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
                 <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${restaurantActive ? 'translate-x-6' : 'translate-x-1'
+                  className={`inline-block h-3 w-3 lg:h-4 lg:w-4 transform rounded-full bg-white transition-transform ${restaurantActive ? 'translate-x-5 lg:translate-x-6' : 'translate-x-1'
                     }`}
                 />
               </button>
@@ -632,19 +632,19 @@ export default function RestaurantDashboard() {
             </div>
 
             {/* Online Ordering Toggle */}
-            <div className="flex items-center gap-3 px-4 py-2 bg-gray-50 rounded-lg border">
-              <div className="flex items-center gap-2">
-                <Bike className="w-4 h-4 text-gray-600" />
-                <span className="text-sm font-medium text-gray-700">Online Orders</span>
+            <div className="flex items-center gap-2 lg:gap-3 px-3 lg:px-4 py-2 bg-gray-50 rounded-lg border">
+              <div className="flex items-center gap-1 lg:gap-2">
+                <Bike className="w-3 h-3 lg:w-4 lg:h-4 text-gray-600" />
+                <span className="text-xs lg:text-sm font-medium text-gray-700 hidden sm:inline">Online Orders</span>
               </div>
               <button
                 onClick={toggleOnlineOrdering}
                 disabled={updatingOnlineOrdering}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 ${onlineOrderingEnabled ? 'bg-purple-600' : 'bg-gray-300'
+                className={`relative inline-flex h-5 w-9 lg:h-6 lg:w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 ${onlineOrderingEnabled ? 'bg-purple-600' : 'bg-gray-300'
                   } ${updatingOnlineOrdering ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
                 <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${onlineOrderingEnabled ? 'translate-x-6' : 'translate-x-1'
+                  className={`inline-block h-3 w-3 lg:h-4 lg:w-4 transform rounded-full bg-white transition-transform ${onlineOrderingEnabled ? 'translate-x-5 lg:translate-x-6' : 'translate-x-1'
                     }`}
                 />
               </button>
@@ -653,17 +653,17 @@ export default function RestaurantDashboard() {
               </span>
             </div>
 
-            <div className="flex items-center gap-2 text-sm text-gray-500">
+            <div className="hidden lg:flex items-center gap-2 text-sm text-gray-500">
               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
               <span>Live Data</span>
             </div>
             <button
               onClick={fetchDashboardStats}
               disabled={loading}
-              className="flex items-center gap-2 px-3 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition disabled:opacity-50"
+              className="flex items-center gap-1 lg:gap-2 px-2 lg:px-3 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition disabled:opacity-50"
             >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-              <span className="text-sm">Refresh</span>
+              <RefreshCw className={`w-3 h-3 lg:w-4 lg:h-4 ${loading ? 'animate-spin' : ''}`} />
+              <span className="text-xs lg:text-sm">Refresh</span>
             </button>
           </div>
         </div>
@@ -716,75 +716,75 @@ export default function RestaurantDashboard() {
       )}
 
       {/* Real-time Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
         <motion.div
-          className="bg-white p-6 rounded-3xl shadow border border-gray-200"
+          className="bg-white p-4 lg:p-6 rounded-3xl shadow border border-gray-200"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
         >
-          <h3 className="text-sm font-medium text-gray-500 mb-2">Total Orders</h3>
+          <h3 className="text-xs lg:text-sm font-medium text-gray-500 mb-2">Total Orders</h3>
           <div className="flex items-center justify-between">
-            <p className="text-2xl font-bold text-gray-900">
+            <p className="text-lg lg:text-2xl font-bold text-gray-900">
               {loading ? '...' : dashboardStats.totalOrders}
             </p>
             <div className="flex items-center text-xs text-blue-500">
               <ShoppingBag className="w-3 h-3 mr-1" />
-              <span>All time</span>
+              <span className="hidden sm:inline">All time</span>
             </div>
           </div>
         </motion.div>
 
         <motion.div
-          className="bg-white p-6 rounded-3xl shadow border border-gray-200"
+          className="bg-white p-4 lg:p-6 rounded-3xl shadow border border-gray-200"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
         >
-          <h3 className="text-sm font-medium text-gray-500 mb-2">Total Revenue</h3>
+          <h3 className="text-xs lg:text-sm font-medium text-gray-500 mb-2">Total Revenue</h3>
           <div className="flex items-center justify-between">
-            <p className="text-2xl font-bold text-gray-900">
+            <p className="text-lg lg:text-2xl font-bold text-gray-900">
               {loading ? '...' : formatCurrency(dashboardStats.totalRevenue)}
             </p>
             <div className="flex items-center text-xs text-green-500">
               <TrendingUp className="w-3 h-3 mr-1" />
-              <span>Paid orders</span>
+              <span className="hidden sm:inline">Paid orders</span>
             </div>
           </div>
         </motion.div>
 
         <motion.div
-          className="bg-white p-6 rounded-3xl shadow border border-gray-200"
+          className="bg-white p-4 lg:p-6 rounded-3xl shadow border border-gray-200"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
         >
-          <h3 className="text-sm font-medium text-gray-500 mb-2">Today's Orders</h3>
+          <h3 className="text-xs lg:text-sm font-medium text-gray-500 mb-2">Today's Orders</h3>
           <div className="flex items-center justify-between">
-            <p className="text-2xl font-bold text-gray-900">
+            <p className="text-lg lg:text-2xl font-bold text-gray-900">
               {loading ? '...' : dashboardStats.todayOrders}
             </p>
             <div className="flex items-center text-xs text-orange-500">
               <Bell className="w-3 h-3 mr-1" />
-              <span>Today</span>
+              <span className="hidden sm:inline">Today</span>
             </div>
           </div>
         </motion.div>
 
         <motion.div
-          className="bg-white p-6 rounded-3xl shadow border border-gray-200"
+          className="bg-white p-4 lg:p-6 rounded-3xl shadow border border-gray-200"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
         >
-          <h3 className="text-sm font-medium text-gray-500 mb-2">Unique Customers</h3>
+          <h3 className="text-xs lg:text-sm font-medium text-gray-500 mb-2">Unique Customers</h3>
           <div className="flex items-center justify-between">
-            <p className="text-2xl font-bold text-gray-900">
+            <p className="text-lg lg:text-2xl font-bold text-gray-900">
               {loading ? '...' : dashboardStats.newCustomers}
             </p>
             <div className="flex items-center text-xs text-purple-500">
               <Users className="w-3 h-3 mr-1" />
-              <span>Total</span>
+              <span className="hidden sm:inline">Total</span>
             </div>
           </div>
         </motion.div>
@@ -793,8 +793,8 @@ export default function RestaurantDashboard() {
 
 
       {/* Quick Stats Row */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-gradient-to-r from-orange-50 to-orange-100 p-6 rounded-3xl border border-orange-200">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6">
+        <div className="bg-gradient-to-r from-orange-50 to-orange-100 p-4 lg:p-6 rounded-3xl border border-orange-200">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-medium text-orange-700 mb-1">Pending Orders</h3>
@@ -935,9 +935,9 @@ export default function RestaurantDashboard() {
       <MenuPerformanceRanking />
 
       {/* Charts Section */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
         {/* Order Analytics */}
-        <div className="bg-white p-6 rounded-3xl shadow border border-gray-200">
+        <div className="bg-white p-4 lg:p-6 rounded-3xl shadow border border-gray-200">
           <div className="flex items-center justify-between mb-2">
             <h2 className="font-semibold text-gray-900">Order Analytics - Period View</h2>
             <div className="flex items-center gap-4">

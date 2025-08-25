@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
@@ -11,7 +11,8 @@ import {
   HelpCircle,
   CreditCard,
   Menu,
-  BarChart3
+  BarChart3,
+  X
 } from 'lucide-react'
 import { RestaurantProtectedRoute } from '@/components/auth/RestaurantProtectedRoute'
 import { useAuth } from '@/contexts/AuthContext'
@@ -38,126 +39,181 @@ function RestaurantLayoutContent({
   const pathname = usePathname()
   const { user, signOut } = useAuth()
   const [collapsed, setCollapsed] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+
+  // Initialize sidebar state based on screen size
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth >= 768) {
+        setMobileMenuOpen(false)
+        // Keep sidebar expanded by default on desktop
+      } else {
+        setCollapsed(false) // Reset collapsed state on mobile
+      }
+    }
+
+    // Set initial state
+    handleResize()
+    
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
+  // Close mobile menu when route changes
+  useEffect(() => {
+    setMobileMenuOpen(false)
+  }, [pathname])
+
+
 
   return (
     <div className="flex min-h-screen bg-gray-100 font-sans">
+      {/* Mobile Menu Button */}
+      <button
+        className="md:hidden fixed top-4 left-4 z-50 p-2 bg-white rounded-lg shadow-lg border"
+        onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+        aria-label="Toggle mobile menu"
+      >
+        {mobileMenuOpen ? (
+          <X className="w-6 h-6 text-gray-600" />
+        ) : (
+          <Menu className="w-6 h-6 text-gray-600" />
+        )}
+      </button>
+
+      {/* Mobile Overlay */}
+      {mobileMenuOpen && (
+        <div 
+          className="md:hidden fixed inset-0 bg-black bg-opacity-50 z-40"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
       {/* Sidebar */}
-      <aside className={`fixed left-0 top-0 h-full transition-all duration-300 bg-white shadow-lg border-r flex flex-col ${collapsed ? 'w-16' : 'w-56'} rounded-r-3xl ml-0 z-40`}>
+      <aside className={`
+        fixed left-0 top-0 h-full transition-all duration-300 bg-white shadow-lg border-r flex flex-col z-40 rounded-r-3xl
+        ${collapsed ? 'md:w-16' : 'md:w-56'}
+        ${mobileMenuOpen ? 'w-64 translate-x-0' : 'w-64 -translate-x-full md:translate-x-0'}
+      `}>
         <div className="p-6 border-b flex items-center gap-3">
           <button
-            className="p-1 rounded-full hover:bg-gray-100 transition cursor-pointer"
+            className="hidden md:block p-1 rounded-full hover:bg-gray-100 transition cursor-pointer"
             onClick={() => setCollapsed(!collapsed)}
             aria-label="Toggle sidebar"
             type="button"
           >
             <Menu className="w-6 h-6 text-gray-500" />
           </button>
-          {!collapsed && (
+          {(!collapsed || mobileMenuOpen) && (
             <img 
               src="/Logo-White2.png" 
               alt="ServeNow Logo" 
-              className="w-12 h-12 ml-2"
+              className="w-12 h-12"
             />
           )}
         </div>
         {/* User Profile */}
-        <div className={`p-4 border-b flex items-center gap-2 ${collapsed ? 'justify-center' : ''}`}>
+        <div className={`p-4 border-b flex items-center gap-2 ${collapsed && !mobileMenuOpen ? 'justify-center' : ''}`}>
           <div className="w-8 h-8 rounded-full bg-gray-200 overflow-hidden flex items-center justify-center">
             <span className="text-xs text-gray-600">RM</span>
           </div>
-          {!collapsed && (
+          {(!collapsed || mobileMenuOpen) && (
             <div className="flex-1">
               <p className="text-sm font-medium">{user?.name || 'Restaurant Owner'}</p>
               <p className="text-xs text-gray-500">Restaurant</p>
             </div>
           )}
-
         </div>
         {/* Navigation */}
         <nav className="flex-1 py-4">
           <div className="space-y-1 px-2">
             <Link
               href="/restaurant"
-              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'}`}
+              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
             >
-              <Home className="w-5 h-5" />
-              {!collapsed && <span className="text-sm font-medium">Dashboard</span>}
+              <Home className="w-5 h-5 flex-shrink-0" />
+              {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Dashboard</span>}
             </Link>
 
             <Link
               href="/restaurant/orders"
-              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/orders' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'}`}
+              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/orders' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
             >
-              <ShoppingBag className="w-5 h-5" />
-              {!collapsed && <span className="text-sm font-medium">Orders</span>}
+              <ShoppingBag className="w-5 h-5 flex-shrink-0" />
+              {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Orders</span>}
             </Link>
             <Link
               href="/restaurant/menu"
-              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/menu' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'}`}
+              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/menu' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
             >
-              <Utensils className="w-5 h-5" />
-              {!collapsed && <span className="text-sm font-medium">Food Menu</span>}
+              <Utensils className="w-5 h-5 flex-shrink-0" />
+              {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Food Menu</span>}
             </Link>
             <Link
               href="/restaurant/payments"
-              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/payments' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'}`}
+              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/payments' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
             >
-              <CreditCard className="w-5 h-5" />
-              {!collapsed && <span className="text-sm font-medium">Payments</span>}
+              <CreditCard className="w-5 h-5 flex-shrink-0" />
+              {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Payments</span>}
             </Link>
 
             <Link
               href="/restaurant/analytics"
-              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/analytics' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'}`}
+              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/analytics' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
             >
-              <BarChart3 className="w-5 h-5" />
-              {!collapsed && <span className="text-sm font-medium">Analytics</span>}
+              <BarChart3 className="w-5 h-5 flex-shrink-0" />
+              {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Analytics</span>}
             </Link>
 
             <Link
               href="/restaurant/dish"
-              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/dish' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'}`}
+              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/dish' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
             >
-              <Utensils className="w-5 h-5" />
-              {!collapsed && <span className="text-sm font-medium">Dish</span>}
+              <Utensils className="w-5 h-5 flex-shrink-0" />
+              {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Dish</span>}
             </Link>
             <Link
               href="/restaurant/feedback"
-              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/feedback' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'}`}
+              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/feedback' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
             >
-              <MessageSquare className="w-5 h-5" />
-              {!collapsed && <span className="text-sm font-medium">Feedback</span>}
+              <MessageSquare className="w-5 h-5 flex-shrink-0" />
+              {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Feedback</span>}
             </Link>
 
           </div>
-          <div className={`mt-6 px-4 ${collapsed ? 'hidden' : ''}`}>
-            <p className="text-xs font-medium text-gray-500 mb-2">Others</p>
+          <div className={`mt-6 px-4 ${collapsed && !mobileMenuOpen ? 'hidden' : ''}`}>
+            {(!collapsed || mobileMenuOpen) && (
+              <p className="text-xs font-medium text-gray-500 mb-2">Others</p>
+            )}
             <div className="space-y-1">
               <Link
                 href="/restaurant/support"
-                className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/support' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'}`}
+                className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/support' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
               >
-                <HelpCircle className="w-5 h-5" />
-                <span className="text-sm font-medium">Support</span>
+                <HelpCircle className="w-5 h-5 flex-shrink-0" />
+                {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Support</span>}
               </Link>
 
               <button
                 onClick={signOut}
-                className="flex items-center gap-3 px-2 py-2 rounded-xl text-red-600 hover:bg-red-50 transition cursor-pointer w-full text-left"
+                className={`flex items-center gap-3 px-2 py-2 rounded-xl text-red-600 hover:bg-red-50 transition cursor-pointer w-full text-left ${collapsed ? 'md:justify-center' : ''}`}
               >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                 </svg>
-                <span className="text-sm font-medium">Logout</span>
+                {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Logout</span>}
               </button>
             </div>
           </div>
         </nav>
       </aside>
       {/* Main Content */}
-      <main className={`flex-1 flex flex-col transition-all duration-300 ${collapsed ? 'ml-16' : 'ml-56'}`}>
+      <main className={`
+        flex-1 flex flex-col transition-all duration-300 ml-0
+        ${collapsed ? 'md:ml-16' : 'md:ml-56'}
+      `}>
         {/* Page Content */}
-        <section className="flex-1 p-4">
+        <section className="flex-1 p-4 pt-16 md:pt-4">
           {children}
         </section>
       </main>

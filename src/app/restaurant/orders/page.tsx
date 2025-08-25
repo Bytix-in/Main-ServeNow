@@ -1170,17 +1170,17 @@ export default function OrdersManagementPage() {
   };
 
   return (
-    <div className="p-8">
+    <div className="p-4 lg:p-8">
       {/* Notification Setup */}
       <div className="mb-6">
         <NotificationSetup />
       </div>
 
       {/* Header with Real-time Status */}
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-8 gap-4">
         <div>
-          <h1 className="text-2xl font-bold mb-1 flex items-center gap-2">
-            <span className="text-3xl">📋</span> Orders Management
+          <h1 className="text-xl lg:text-2xl font-bold mb-1 flex items-center gap-2">
+            <span className="text-2xl lg:text-3xl">📋</span> Orders Management
             {newOrdersCount > 0 && (
               <motion.span 
                 className="bg-red-500 text-white text-xs px-2 py-1 rounded-full"
@@ -1191,8 +1191,8 @@ export default function OrdersManagementPage() {
               </motion.span>
             )}
           </h1>
-          <p className="text-gray-500 flex items-center gap-2">
-            Track and manage customer orders from your menu
+          <p className="text-gray-500 flex flex-col lg:flex-row lg:items-center gap-2 text-sm lg:text-base">
+            <span>Track and manage customer orders from your menu</span>
             <span className="text-xs text-gray-400">
               • Last updated: {formatTime(lastUpdate.toISOString())}
             </span>
@@ -1200,7 +1200,7 @@ export default function OrdersManagementPage() {
         </div> 
        
         {/* Real-time Status & Controls */}
-        <div className="flex items-center gap-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4">
 
 
           {/* Manual Refresh Button */}
@@ -1218,7 +1218,7 @@ export default function OrdersManagementPage() {
 
           {/* Notification Status */}
           {notificationPermission === 'granted' ? (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
               <div className="flex items-center gap-2 bg-green-50 text-green-700 px-3 py-2 rounded-lg border border-green-200">
                 <motion.div 
                   className="w-2 h-2 bg-green-500 rounded-full"
@@ -1250,9 +1250,9 @@ export default function OrdersManagementPage() {
           ) : (
             <button
               onClick={requestNotificationPermission}
-              className="flex items-center gap-2 bg-blue-50 text-blue-700 px-3 py-2 rounded-lg border border-blue-200 hover:bg-blue-100 transition"
+              className="flex items-center gap-2 bg-blue-50 text-blue-700 px-3 py-2 rounded-lg border border-blue-200 hover:bg-blue-100 transition text-sm"
             >
-              <span className="text-sm font-medium">🔔 Enable Notifications</span>
+              <span className="font-medium">🔔 Enable Notifications</span>
             </button>
           )}
         </div>
@@ -1276,7 +1276,7 @@ export default function OrdersManagementPage() {
       )}
   
       {/* Real-time Status Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 mb-8">
         {statusCards.map((card, index) => (
           <motion.div
             key={card.label}
@@ -1311,148 +1311,36 @@ export default function OrdersManagementPage() {
         ))}
       </div>
 
-      {/* Waiter Calls Section - Always show when connected */}
-      {(waiterCalls.length > 0 || waiterCallsConnected) && (
-        <div className="mb-8">
-          <div className="bg-gradient-to-r from-orange-50 to-red-50 border border-orange-200 rounded-xl p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center">
-                  <span className="text-xl">🙋‍♂️</span>
-                </div>
-                <div>
-                  <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                    🔔 Waiter Calls ({waiterCalls.length})
-                    <motion.div 
-                      className="w-2 h-2 bg-orange-500 rounded-full"
-                      animate={{ scale: [1, 1.3, 1], opacity: [1, 0.7, 1] }}
-                      transition={{ duration: 1, repeat: Infinity }}
-                    />
-                  </h2>
-                  <p className="text-sm text-gray-600">Customers requesting assistance</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                {/* Test Sound Button */}
-                <button
-                  onClick={async () => {
-                    try {
-                      await notificationManager.playNotificationSound();
-                      await notificationManager.showNotification({
-                        title: '🔔 Test Waiter Call',
-                        body: 'This is how waiter call notifications will sound and look!',
-                        tag: 'test-waiter-call',
-                        requireInteraction: false,
-                        icon: '/favicon.ico'
-                      });
-                    } catch (error) {
-                      console.error('Test notification failed:', error);
-                    }
-                  }}
-                  className="px-3 py-1 bg-orange-500 hover:bg-orange-600 text-white text-xs rounded-full transition-colors"
-                >
-                  🔊 Test Sound
-                </button>
-                <div className="text-sm text-gray-500">
-                  {waiterCallsConnected ? '🟢 Live' : '🔴 Offline'}
-                  <div className="text-xs mt-1">
-                    Calls: {waiterCalls.length} | Loading: {waiterCallsLoading ? 'Yes' : 'No'}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {waiterCalls.length === 0 ? (
-                <div className="col-span-full text-center py-8">
-                  <div className="text-4xl mb-2">👂</div>
-                  <p className="text-gray-500">Listening for waiter calls...</p>
-                  <p className="text-xs text-gray-400 mt-1">
-                    Status: {waiterCallsConnected ? 'Connected' : 'Connecting...'}
-                  </p>
-                </div>
-              ) : (
-                waiterCalls.map((call) => (
-                <motion.div
-                  key={call.id}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="bg-white border border-orange-200 rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow"
-                >
-                  <div className="flex items-start justify-between mb-3">
-                    <div>
-                      <h3 className="font-semibold text-gray-900">{call.customer_name}</h3>
-                      <p className="text-sm text-gray-600">Table {call.table_number}</p>
-                      {call.customer_phone && (
-                        <p className="text-xs text-gray-500">📞 {call.customer_phone}</p>
-                      )}
-                    </div>
-                    <span className="text-xs text-gray-500">
-                      {new Date(call.created_at).toLocaleTimeString('en-US', {
-                        hour: '2-digit',
-                        minute: '2-digit'
-                      })}
-                    </span>
-                  </div>
-
-                  <div className="mb-4">
-                    <p className="text-sm text-gray-700 bg-gray-50 p-2 rounded italic">
-                      "{call.message}"
-                    </p>
-                  </div>
-
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => updateCallStatus(call.id, 'acknowledged')}
-                      className="flex-1 bg-blue-500 hover:bg-blue-600 text-white text-xs py-2 px-3 rounded transition-colors"
-                    >
-                      ✓ Acknowledge
-                    </button>
-                    <button
-                      onClick={() => updateCallStatus(call.id, 'completed')}
-                      className="flex-1 bg-green-500 hover:bg-green-600 text-white text-xs py-2 px-3 rounded transition-colors"
-                    >
-                      ✅ Complete
-                    </button>
-                  </div>
-                </motion.div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
       
       <button 
         onClick={() => setShowAddOrderModal(true)}
-        className="mb-6 bg-black text-white px-6 py-2 rounded font-semibold hover:bg-gray-900 transition shadow"
+        className="mb-6 bg-black text-white px-4 lg:px-6 py-2 rounded font-semibold hover:bg-gray-900 transition shadow text-sm lg:text-base"
       >
         + Add Order
       </button>     
- {/* Dine-In Orders Section */}
-      {/* Orders Sections - Side by Side Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+
+      {/* Orders Sections - Mobile: Stack vertically, Desktop: Side by side */}
+      <div className="space-y-6 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-6 mb-8">
         {/* Dine-In Orders Section */}
-        <div className="bg-white rounded-xl shadow p-6 border">
-          <div className="flex items-center justify-between mb-6">
+        <div className="bg-white rounded-xl shadow p-4 lg:p-6 border">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 lg:mb-6 gap-2">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="w-8 h-8 lg:w-10 lg:h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                <svg className="w-4 h-4 lg:w-5 lg:h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                 </svg>
               </div>
               <div>
-                <h2 className="text-lg font-semibold text-gray-900">
+                <h2 className="text-base lg:text-lg font-semibold text-gray-900">
                   🍽️ Dine-In Orders ({orders.filter(order => order.order_type === 'dine_in' || !order.order_type).length})
                 </h2>
-                <p className="text-sm text-gray-500">Restaurant table orders</p>
+                <p className="text-xs lg:text-sm text-gray-500">Restaurant table orders</p>
               </div>
             </div>
             
             <div className="flex items-center gap-2">
               {isConnected && (
-                <span className="flex items-center gap-1 text-sm text-blue-600 bg-blue-50 px-2 py-1 rounded-full">
+                <span className="flex items-center gap-1 text-xs lg:text-sm text-blue-600 bg-blue-50 px-2 py-1 rounded-full">
                   <motion.div 
                     className="w-2 h-2 bg-blue-500 rounded-full"
                     animate={{ opacity: [1, 0.5, 1] }}
@@ -1520,7 +1408,7 @@ export default function OrdersManagementPage() {
                     borderColor: isNewOrder ? '#f59e0b' : '#e5e7eb'
                   }}
                   transition={{ delay: index * 0.05 }}
-                  className={`border rounded-lg p-4 hover:shadow-md transition-all duration-300 relative ${
+                  className={`border rounded-lg p-3 lg:p-4 hover:shadow-md transition-all duration-300 relative ${
                     isNewOrder ? 'border-orange-300 bg-orange-50' : 'border-gray-200'
                   } ${isRecentOrder ? 'ring-2 ring-blue-200 ring-opacity-50' : ''}`}
                 >
@@ -1562,19 +1450,19 @@ export default function OrdersManagementPage() {
                     </div>
                   </div>  
                 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4 mb-3">
                     <div>
-                      <p className="text-sm text-gray-600">Customer</p>
-                      <p className="font-medium">{order.customer_name}</p>
-                      <p className="text-sm text-gray-500">{order.customer_phone}</p>
+                      <p className="text-xs lg:text-sm text-gray-600">Customer</p>
+                      <p className="font-medium text-sm lg:text-base">{order.customer_name}</p>
+                      <p className="text-xs lg:text-sm text-gray-500">{order.customer_phone}</p>
                     </div>
                     <div>
-                      <p className="text-sm text-gray-600">Table</p>
-                      <p className="font-medium">Table {order.table_number}</p>
+                      <p className="text-xs lg:text-sm text-gray-600">Table</p>
+                      <p className="font-medium text-sm lg:text-base">Table {order.table_number}</p>
                     </div>
                     <div>
-                      <p className="text-sm text-gray-600">Total Amount</p>
-                      <p className="font-bold text-green-600">{formatCurrency(order.total_amount)}</p>
+                      <p className="text-xs lg:text-sm text-gray-600">Total Amount</p>
+                      <p className="font-bold text-green-600 text-sm lg:text-base">{formatCurrency(order.total_amount)}</p>
                     </div>
                   </div>
 
@@ -1594,17 +1482,18 @@ export default function OrdersManagementPage() {
                     <div className="text-sm text-gray-500">
                       Order ID: #{order.unique_order_id}
                     </div>
-                    <div className="flex items-center space-x-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {/* View Details Button */}
                       <button
                         onClick={() => {
                           setSelectedOrderId(order.id);
                           setShowOrderDetails(true);
                         }}
-                        className="px-3 py-1 bg-blue-50 text-blue-700 text-xs rounded hover:bg-blue-100 transition border border-blue-200 flex items-center gap-1"
+                        className="px-2 lg:px-3 py-1 bg-blue-50 text-blue-700 text-xs rounded hover:bg-blue-100 transition border border-blue-200 flex items-center gap-1"
                       >
                         <span>👁️</span>
-                        View Details
+                        <span className="hidden sm:inline">View Details</span>
+                        <span className="sm:hidden">View</span>
                       </button>
 
                       {/* Print Invoice Button - Only for completed payments */}
@@ -1612,11 +1501,12 @@ export default function OrdersManagementPage() {
                         <button
                           onClick={() => printInvoice(order.id, order.customer_phone)}
                           disabled={isPrintingInvoice}
-                          className="px-3 py-1 bg-green-50 text-green-700 text-xs rounded hover:bg-green-100 transition border border-green-200 flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="px-2 lg:px-3 py-1 bg-green-50 text-green-700 text-xs rounded hover:bg-green-100 transition border border-green-200 flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                           title="Print Invoice"
                         >
                           <span>{isPrintingInvoice ? '⏳' : '🖨️'}</span>
-                          {isPrintingInvoice ? 'Printing...' : 'Print Invoice'}
+                          <span className="hidden sm:inline">{isPrintingInvoice ? 'Printing...' : 'Print Invoice'}</span>
+                          <span className="sm:hidden">{isPrintingInvoice ? 'Print...' : 'Print'}</span>
                         </button>
                       )}
                       
@@ -1627,7 +1517,7 @@ export default function OrdersManagementPage() {
                             <button
                               onClick={() => updateOrderStatus(order.id, 'in_progress')}
                               disabled={updatingOrders.has(order.id)}
-                              className={`px-3 py-1 text-xs rounded transition flex items-center gap-1 ${
+                              className={`px-2 lg:px-3 py-1 text-xs rounded transition flex items-center gap-1 ${
                                 updatingOrders.has(order.id)
                                   ? 'bg-gray-400 text-white cursor-not-allowed'
                                   : 'bg-green-600 text-white hover:bg-green-700'
@@ -1636,10 +1526,13 @@ export default function OrdersManagementPage() {
                               {updatingOrders.has(order.id) ? (
                                 <>
                                   <div className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin"></div>
-                                  Updating...
+                                  <span className="hidden sm:inline">Updating...</span>
                                 </>
                               ) : (
-                                'Accept Order'
+                                <>
+                                  <span className="hidden sm:inline">Accept Order</span>
+                                  <span className="sm:hidden">Accept</span>
+                                </>
                               )}
                             </button>
                           )}
@@ -1647,7 +1540,7 @@ export default function OrdersManagementPage() {
                             <button
                               onClick={() => updateOrderStatus(order.id, 'completed')}
                               disabled={updatingOrders.has(order.id)}
-                              className={`px-3 py-1 text-xs rounded transition flex items-center gap-1 ${
+                              className={`px-2 lg:px-3 py-1 text-xs rounded transition flex items-center gap-1 ${
                                 updatingOrders.has(order.id)
                                   ? 'bg-gray-400 text-white cursor-not-allowed'
                                   : 'bg-blue-600 text-white hover:bg-blue-700'
@@ -1656,10 +1549,13 @@ export default function OrdersManagementPage() {
                               {updatingOrders.has(order.id) ? (
                                 <>
                                   <div className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin"></div>
-                                  Updating...
+                                  <span className="hidden sm:inline">Updating...</span>
                                 </>
                               ) : (
-                                'Mark Ready'
+                                <>
+                                  <span className="hidden sm:inline">Mark Ready</span>
+                                  <span className="sm:hidden">Ready</span>
+                                </>
                               )}
                             </button>
                           )}
@@ -1667,7 +1563,7 @@ export default function OrdersManagementPage() {
                             <button
                               onClick={() => updateOrderStatus(order.id, 'served')}
                               disabled={updatingOrders.has(order.id)}
-                              className={`px-3 py-1 text-xs rounded transition flex items-center gap-1 ${
+                              className={`px-2 lg:px-3 py-1 text-xs rounded transition flex items-center gap-1 ${
                                 updatingOrders.has(order.id)
                                   ? 'bg-gray-400 text-white cursor-not-allowed'
                                   : 'bg-gray-600 text-white hover:bg-gray-700'
@@ -1676,10 +1572,13 @@ export default function OrdersManagementPage() {
                               {updatingOrders.has(order.id) ? (
                                 <>
                                   <div className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin"></div>
-                                  Updating...
+                                  <span className="hidden sm:inline">Updating...</span>
                                 </>
                               ) : (
-                                'Mark Served'
+                                <>
+                                  <span className="hidden sm:inline">Mark Served</span>
+                                  <span className="sm:hidden">Served</span>
+                                </>
                               )}
                             </button>
                           )}
@@ -1716,25 +1615,25 @@ export default function OrdersManagementPage() {
         </div>
 
         {/* Online Orders Section */}
-        <div className="bg-white rounded-xl shadow p-6 border">
-          <div className="flex items-center justify-between mb-6">
+        <div className="bg-white rounded-xl shadow p-4 lg:p-6 border">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 lg:mb-6 gap-2">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center">
-                <svg className="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="w-8 h-8 lg:w-10 lg:h-10 bg-purple-100 rounded-full flex items-center justify-center">
+                <svg className="w-4 h-4 lg:w-5 lg:h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
               <div>
-                <h2 className="text-lg font-semibold text-gray-900">
+                <h2 className="text-base lg:text-lg font-semibold text-gray-900">
                   🚚 Online Orders ({orders.filter(order => order.order_type === 'online').length})
                 </h2>
-                <p className="text-sm text-gray-500">Delivery orders</p>
+                <p className="text-xs lg:text-sm text-gray-500">Delivery orders</p>
               </div>
             </div>
             
             <div className="flex items-center gap-2">
               {isConnected && (
-                <span className="flex items-center gap-1 text-sm text-purple-600 bg-purple-50 px-2 py-1 rounded-full">
+                <span className="flex items-center gap-1 text-xs lg:text-sm text-purple-600 bg-purple-50 px-2 py-1 rounded-full">
                   <motion.div 
                     className="w-2 h-2 bg-purple-500 rounded-full"
                     animate={{ opacity: [1, 0.5, 1] }}
@@ -1760,7 +1659,7 @@ export default function OrdersManagementPage() {
             <p className="text-gray-600">Delivery orders will appear here when customers place them</p>
           </div>
         ) : (
-          <div className="max-h-96 overflow-y-auto pr-2 space-y-4">
+          <div className="max-h-80 lg:max-h-96 overflow-y-auto pr-2 space-y-3 lg:space-y-4">
             {orders
               .filter(order => order.order_type === 'online')
               .map((order, index) => {
@@ -1828,21 +1727,21 @@ export default function OrdersManagementPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4 mb-4">
                       <div>
-                        <p className="text-sm text-gray-500">Customer</p>
-                        <p className="font-medium">{order.customer_name}</p>
-                        <p className="text-sm text-gray-600">{order.customer_phone}</p>
+                        <p className="text-xs lg:text-sm text-gray-500">Customer</p>
+                        <p className="font-medium text-sm lg:text-base">{order.customer_name}</p>
+                        <p className="text-xs lg:text-sm text-gray-600">{order.customer_phone}</p>
                       </div>
                       <div>
-                        <p className="text-sm text-gray-500">Delivery Address</p>
-                        <div className="bg-purple-100 px-3 py-2 rounded-lg">
-                          <p className="font-medium text-purple-900 text-sm">📍 {order.customer_address}</p>
+                        <p className="text-xs lg:text-sm text-gray-500">Delivery Address</p>
+                        <div className="bg-purple-100 px-2 lg:px-3 py-2 rounded-lg">
+                          <p className="font-medium text-purple-900 text-xs lg:text-sm">📍 {order.customer_address}</p>
                         </div>
                       </div>
                       <div>
-                        <p className="text-sm text-gray-500">Total</p>
-                        <p className="font-bold text-lg text-green-600">₹{order.total_amount.toFixed(2)}</p>
+                        <p className="text-xs lg:text-sm text-gray-500">Total</p>
+                        <p className="font-bold text-base lg:text-lg text-green-600">₹{order.total_amount.toFixed(2)}</p>
                       </div>
                     </div>
 
@@ -1872,7 +1771,7 @@ export default function OrdersManagementPage() {
                               <button
                                 onClick={() => updateOrderStatus(order.id, 'in_progress')}
                                 disabled={updatingOrders.has(order.id)}
-                                className={`px-3 py-1 text-xs rounded transition flex items-center gap-1 ${
+                                className={`px-2 lg:px-3 py-1 text-xs rounded transition flex items-center gap-1 ${
                                   updatingOrders.has(order.id)
                                     ? 'bg-gray-400 text-white cursor-not-allowed'
                                     : 'bg-purple-600 text-white hover:bg-purple-700'
@@ -1881,10 +1780,13 @@ export default function OrdersManagementPage() {
                                 {updatingOrders.has(order.id) ? (
                                   <>
                                     <div className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin"></div>
-                                    Updating...
+                                    <span className="hidden sm:inline">Updating...</span>
                                   </>
                                 ) : (
-                                  'Start Preparing'
+                                  <>
+                                    <span className="hidden sm:inline">Start Preparing</span>
+                                    <span className="sm:hidden">Start</span>
+                                  </>
                                 )}
                               </button>
                             )}
@@ -1893,7 +1795,7 @@ export default function OrdersManagementPage() {
                               <button
                                 onClick={() => updateOrderStatus(order.id, 'completed')}
                                 disabled={updatingOrders.has(order.id)}
-                                className={`px-3 py-1 text-xs rounded transition flex items-center gap-1 ${
+                                className={`px-2 lg:px-3 py-1 text-xs rounded transition flex items-center gap-1 ${
                                   updatingOrders.has(order.id)
                                     ? 'bg-gray-400 text-white cursor-not-allowed'
                                     : 'bg-green-600 text-white hover:bg-green-700'
@@ -1961,6 +1863,118 @@ export default function OrdersManagementPage() {
         )}
         </div>
       </div>
+
+      {/* Waiter Calls Section - Always show when connected */}
+      {(waiterCalls.length > 0 || waiterCallsConnected) && (
+        <div className="mb-8">
+          <div className="bg-gradient-to-r from-orange-50 to-red-50 border border-orange-200 rounded-xl p-4 lg:p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-2">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 lg:w-10 lg:h-10 bg-orange-100 rounded-full flex items-center justify-center">
+                  <span className="text-lg lg:text-xl">🙋‍♂️</span>
+                </div>
+                <div>
+                  <h2 className="text-base lg:text-lg font-semibold text-gray-900 flex items-center gap-2">
+                    🔔 Waiter Calls ({waiterCalls.length})
+                    <motion.div 
+                      className="w-2 h-2 bg-orange-500 rounded-full"
+                      animate={{ scale: [1, 1.3, 1], opacity: [1, 0.7, 1] }}
+                      transition={{ duration: 1, repeat: Infinity }}
+                    />
+                  </h2>
+                  <p className="text-xs lg:text-sm text-gray-600">Customers requesting assistance</p>
+                </div>
+              </div>
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+                {/* Test Sound Button */}
+                <button
+                  onClick={async () => {
+                    try {
+                      await notificationManager.playNotificationSound();
+                      await notificationManager.showNotification({
+                        title: '🔔 Test Waiter Call',
+                        body: 'This is how waiter call notifications will sound and look!',
+                        tag: 'test-waiter-call',
+                        requireInteraction: false,
+                        icon: '/favicon.ico'
+                      });
+                    } catch (error) {
+                      console.error('Test notification failed:', error);
+                    }
+                  }}
+                  className="px-3 py-1 bg-orange-500 hover:bg-orange-600 text-white text-xs rounded-full transition-colors"
+                >
+                  🔊 Test Sound
+                </button>
+                <div className="text-xs lg:text-sm text-gray-500">
+                  {waiterCallsConnected ? '🟢 Live' : '🔴 Offline'}
+                  <div className="text-xs mt-1">
+                    Calls: {waiterCalls.length} | Loading: {waiterCallsLoading ? 'Yes' : 'No'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-4">
+              {waiterCalls.length === 0 ? (
+                <div className="col-span-full text-center py-6 lg:py-8">
+                  <div className="text-3xl lg:text-4xl mb-2">👂</div>
+                  <p className="text-gray-500 text-sm lg:text-base">Listening for waiter calls...</p>
+                  <p className="text-xs text-gray-400 mt-1">
+                    Status: {waiterCallsConnected ? 'Connected' : 'Connecting...'}
+                  </p>
+                </div>
+              ) : (
+                waiterCalls.map((call) => (
+                <motion.div
+                  key={call.id}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="bg-white border border-orange-200 rounded-lg p-3 lg:p-4 shadow-sm hover:shadow-md transition-shadow"
+                >
+                  <div className="flex items-start justify-between mb-3">
+                    <div>
+                      <h3 className="font-semibold text-gray-900 text-sm lg:text-base">{call.customer_name}</h3>
+                      <p className="text-xs lg:text-sm text-gray-600">Table {call.table_number}</p>
+                      {call.customer_phone && (
+                        <p className="text-xs text-gray-500">📞 {call.customer_phone}</p>
+                      )}
+                    </div>
+                    <span className="text-xs text-gray-500">
+                      {new Date(call.created_at).toLocaleTimeString('en-US', {
+                        hour: '2-digit',
+                        minute: '2-digit'
+                      })}
+                    </span>
+                  </div>
+
+                  <div className="mb-3 lg:mb-4">
+                    <p className="text-xs lg:text-sm text-gray-700 bg-gray-50 p-2 rounded italic">
+                      "{call.message}"
+                    </p>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => updateCallStatus(call.id, 'acknowledged')}
+                      className="flex-1 bg-blue-500 hover:bg-blue-600 text-white text-xs py-2 px-2 lg:px-3 rounded transition-colors"
+                    >
+                      ✓ Acknowledge
+                    </button>
+                    <button
+                      onClick={() => updateCallStatus(call.id, 'completed')}
+                      className="flex-1 bg-green-500 hover:bg-green-600 text-white text-xs py-2 px-2 lg:px-3 rounded transition-colors"
+                    >
+                      ✅ Complete
+                    </button>
+                  </div>
+                </motion.div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Order Details Modal */}
       {showOrderDetails && selectedOrderId && (
