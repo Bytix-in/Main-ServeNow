@@ -1,5 +1,3 @@
-import { motion } from 'framer-motion';
-
 // This is the separate sections implementation for orders
 // Replace the orders display section in page.tsx with this code
 

@@ -82,9 +82,8 @@ export function useMobileNotifications() {
     ]);
 
     return audioInitialized && notificationGranted;
-  }, [initializeAudioContext, requestNotificationPermission]);
-
-  // Play notification sound with mobile compatibility
+  }, [initializeAudioContext, requestNotificationPermission]);  // Pla
+y notification sound with mobile compatibility
   const playNotificationSound = useCallback(async (): Promise<boolean> => {
     if (!audioContextRef.current.userInteracted) {
       console.warn('Cannot play sound without user interaction');
