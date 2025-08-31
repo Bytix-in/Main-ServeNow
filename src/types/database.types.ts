@@ -184,6 +184,9 @@ export type Database = {
           order_type: string
           items: any
           total_amount: number
+          subtotal: number | null
+          discount_amount: number | null
+          applied_offer_id: string | null
           status: string
           payment_status: string
           payment_id: string | null
@@ -202,6 +205,9 @@ export type Database = {
           order_type?: string
           items: any
           total_amount: number
+          subtotal?: number | null
+          discount_amount?: number | null
+          applied_offer_id?: string | null
           status?: string
           payment_status?: string
           payment_id?: string | null
@@ -220,6 +226,9 @@ export type Database = {
           order_type?: string
           items?: any
           total_amount?: number
+          subtotal?: number | null
+          discount_amount?: number | null
+          applied_offer_id?: string | null
           status?: string
           payment_status?: string
           payment_id?: string | null
@@ -300,6 +309,111 @@ export type Database = {
           status?: string
           gateway_response?: any | null
           updated_at?: string
+        }
+      }
+      offers: {
+        Row: {
+          id: string
+          restaurant_id: string
+          type: 'coupon' | 'offer'
+          code: string | null
+          title: string
+          description: string | null
+          discount_type: 'percentage' | 'fixed_amount' | 'bogo' | 'combo'
+          discount_value: number
+          minimum_order_value: number
+          start_date: string
+          end_date: string
+          usage_limit: number | null
+          per_user_limit: number
+          current_usage: number
+          status: 'active' | 'inactive' | 'expired' | 'exhausted'
+          applies_to: 'order' | 'items'
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          restaurant_id: string
+          type: 'coupon' | 'offer'
+          code?: string | null
+          title: string
+          description?: string | null
+          discount_type: 'percentage' | 'fixed_amount' | 'bogo' | 'combo'
+          discount_value?: number
+          minimum_order_value?: number
+          start_date: string
+          end_date: string
+          usage_limit?: number | null
+          per_user_limit?: number
+          current_usage?: number
+          status?: 'active' | 'inactive' | 'expired' | 'exhausted'
+          applies_to?: 'order' | 'items'
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          restaurant_id?: string
+          type?: 'coupon' | 'offer'
+          code?: string | null
+          title?: string
+          description?: string | null
+          discount_type?: 'percentage' | 'fixed_amount' | 'bogo' | 'combo'
+          discount_value?: number
+          minimum_order_value?: number
+          start_date?: string
+          end_date?: string
+          usage_limit?: number | null
+          per_user_limit?: number
+          current_usage?: number
+          status?: 'active' | 'inactive' | 'expired' | 'exhausted'
+          applies_to?: 'order' | 'items'
+          updated_at?: string
+        }
+      }
+      offer_items: {
+        Row: {
+          id: string
+          offer_id: string
+          menu_item_id: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          offer_id: string
+          menu_item_id: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          offer_id?: string
+          menu_item_id?: string
+        }
+      }
+      offer_usage: {
+        Row: {
+          id: string
+          offer_id: string
+          order_id: string
+          customer_phone: string
+          discount_amount: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          offer_id: string
+          order_id: string
+          customer_phone: string
+          discount_amount: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          offer_id?: string
+          order_id?: string
+          customer_phone?: string
+          discount_amount?: number
         }
       }
 
