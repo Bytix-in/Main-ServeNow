@@ -151,6 +151,70 @@ export const subscriptionSchema = z.object({
   interval: z.enum(['month', 'year']),
 })
 
+// Base offer schema without refinements
+const baseOfferSchema = z.object({
+  type: z.enum(['coupon', 'offer']),
+  code: z.string().min(3).max(50).optional(),
+  title: z.string().min(3, 'Title must be at least 3 characters'),
+  description: z.string().optional(),
+  discount_type: z.enum(['percentage', 'fixed_amount', 'bogo', 'combo']),
+  discount_value: z.number().min(0, 'Discount value must be positive'),
+  minimum_order_value: z.number().min(0, 'Minimum order value must be positive').default(0),
+  start_date: z.string(),
+  end_date: z.string(),
+  usage_limit: z.number().min(1).optional(),
+  per_user_limit: z.number().min(1).default(1),
+  applies_to: z.enum(['order', 'items']),
+  applicable_item_ids: z.array(z.string()).optional()
+})
+
+// Offer schemas with refinements
+export const createOfferSchema = baseOfferSchema.refine((data) => {
+  // If type is coupon, code is required
+  if (data.type === 'coupon' && !data.code) {
+    return false
+  }
+  // If applies_to is items, applicable_item_ids is required
+  if (data.applies_to === 'items' && (!data.applicable_item_ids || data.applicable_item_ids.length === 0)) {
+    return false
+  }
+  // Validate discount value based on type
+  if (data.discount_type === 'percentage' && data.discount_value > 100) {
+    return false
+  }
+  // Validate date range
+  if (new Date(data.start_date) >= new Date(data.end_date)) {
+    return false
+  }
+  return true
+}, {
+  message: "Invalid offer configuration"
+})
+
+export const updateOfferSchema = baseOfferSchema.partial().extend({
+  id: z.string(),
+  status: z.enum(['active', 'inactive']).optional()
+})
+
+export const applyOfferSchema = z.object({
+  offer_id: z.string().optional(),
+  coupon_code: z.string().optional(),
+  customer_phone: z.string().min(10),
+  cart_items: z.array(z.object({
+    menu_item_id: z.string(),
+    name: z.string(),
+    price: z.number().positive(),
+    quantity: z.number().positive(),
+    total: z.number().positive()
+  })),
+  subtotal: z.number().positive()
+}).refine((data) => {
+  // Either offer_id or coupon_code must be provided
+  return data.offer_id || data.coupon_code
+}, {
+  message: "Either offer_id or coupon_code must be provided"
+})
+
 // Type exports
 export type User = z.infer<typeof userSchema>
 export type CreateUserInput = z.infer<typeof createUserSchema>
@@ -163,6 +227,9 @@ export type Order = z.infer<typeof orderSchema>
 export type CreateOrderInput = z.infer<typeof createOrderSchema>
 export type Table = z.infer<typeof tableSchema>
 export type CreateTableInput = z.infer<typeof createTableSchema>
+export type CreateOfferInput = z.infer<typeof createOfferSchema>
+export type UpdateOfferInput = z.infer<typeof updateOfferSchema>
+export type ApplyOfferInput = z.infer<typeof applyOfferSchema>
 
 export type ContactInput = z.infer<typeof contactSchema>
 export type Subscription = z.infer<typeof subscriptionSchema>

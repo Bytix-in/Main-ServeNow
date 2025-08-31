@@ -12,7 +12,8 @@ import {
   CreditCard,
   Menu,
   BarChart3,
-  X
+  X,
+  Gift
 } from 'lucide-react'
 import { RestaurantProtectedRoute } from '@/components/auth/RestaurantProtectedRoute'
 import { useAuth } from '@/contexts/AuthContext'
@@ -155,6 +156,14 @@ function RestaurantLayoutContent({
             >
               <CreditCard className="w-5 h-5 flex-shrink-0" />
               {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Payments</span>}
+            </Link>
+
+            <Link
+              href="/restaurant/offers"
+              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/offers' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
+            >
+              <Gift className="w-5 h-5 flex-shrink-0" />
+              {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Offers & Coupons</span>}
             </Link>
 
             <Link

@@ -3,7 +3,10 @@
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
-import WelcomeScreen from '@/components/customer/WelcomeScreen'
+import PromotionsSection from '@/components/customer/PromotionsSection'
+import OfferBadge from '@/components/customer/OfferBadge'
+import CouponInput from '@/components/customer/CouponInput'
+import OfferSuggestions from '@/components/customer/OfferSuggestions'
 import { 
   Clock, 
   IndianRupee, 
@@ -17,7 +20,8 @@ import {
   Search,
   Home,
   Bell,
-  CreditCard
+  CreditCard,
+  Gift
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -51,7 +55,6 @@ export default function PublicMenuPage() {
   const router = useRouter()
   const restaurantSlug = params.restaurant as string
   
-  const [showWelcome, setShowWelcome] = useState(true)
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null)
   const [dishes, setDishes] = useState<MenuItem[]>([])
   const [filteredDishes, setFilteredDishes] = useState<MenuItem[]>([])
@@ -82,6 +85,7 @@ export default function PublicMenuPage() {
   const [orderLoading, setOrderLoading] = useState(false)
   const [cashPaymentEnabled, setCashPaymentEnabled] = useState(false)
   const [paymentMethod, setPaymentMethod] = useState<'online' | 'cash'>('online')
+  const [appliedDiscount, setAppliedDiscount] = useState<any>(null)
   
   // Waiter call state
   const [isCallingWaiter, setIsCallingWaiter] = useState(false)
@@ -470,12 +474,20 @@ export default function PublicMenuPage() {
     return cart.reduce((total, item) => total + (item.dish.price * item.quantity), 0)
   }
 
+  const getDiscountAmount = () => {
+    return appliedDiscount ? appliedDiscount.discount_amount : 0
+  }
+
+  const getSubtotalAfterDiscount = () => {
+    return getCartSubtotal() - getDiscountAmount()
+  }
+
   const getPaymentGatewayCharge = () => {
-    return getCartSubtotal() * 0.02
+    return getSubtotalAfterDiscount() * 0.02
   }
 
   const getFinalTotal = () => {
-    return getCartSubtotal() + getPaymentGatewayCharge()
+    return getSubtotalAfterDiscount() + getPaymentGatewayCharge()
   }
 
   const getCartItemCount = () => {
@@ -486,6 +498,7 @@ export default function PublicMenuPage() {
     setCart([])
     setShowCart(false)
     setShowCheckout(false)
+    setAppliedDiscount(null)
   }
 
   // Call waiter function
@@ -540,9 +553,7 @@ export default function PublicMenuPage() {
 
 
 
-  const handleGetStarted = () => {
-    setShowWelcome(false)
-  }
+
 
   // Order placement function with payment integration
   const placeOrder = async () => {
@@ -574,7 +585,10 @@ export default function PublicMenuPage() {
               price: item.dish.price,
               total: item.dish.price * item.quantity
             })),
-            total_amount: getCartSubtotal() // No gateway charges for cash
+            total_amount: getSubtotalAfterDiscount(), // No gateway charges for cash
+            subtotal: getCartSubtotal(),
+            discount_amount: getDiscountAmount(),
+            applied_offer_id: appliedDiscount?.offer_id || null
           })
         })
 
@@ -616,7 +630,10 @@ export default function PublicMenuPage() {
             price: item.dish.price,
             total: item.dish.price * item.quantity
           })),
-          total_amount: getFinalTotal()
+          total_amount: getFinalTotal(),
+          subtotal: getCartSubtotal(),
+          discount_amount: getDiscountAmount(),
+          applied_offer_id: appliedDiscount?.offer_id || null
         })
       })
 
@@ -711,16 +728,7 @@ export default function PublicMenuPage() {
     )
   }
 
-  // Show welcome screen first
-  if (showWelcome && restaurant) {
-    return (
-      <WelcomeScreen
-        restaurantName={restaurant.name}
-        restaurantSlug={restaurantSlug}
-        onGetStarted={handleGetStarted}
-      />
-    )
-  }
+
 
   // Error state
   if (error || !restaurant) {
@@ -817,6 +825,8 @@ export default function PublicMenuPage() {
           />
         </div>
 
+
+
         {/* Dynamic Category Icons */}
         <div className="flex gap-4 overflow-x-auto pb-2 mb-6" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
           {/* All Category */}
@@ -860,82 +870,19 @@ export default function PublicMenuPage() {
       {/* Menu Content */}
       <div className="px-4 pb-8 relative z-10">
         {/* Promotions Section */}
-        <div className="mb-8">
-          <h2 className="text-xl font-bold text-gray-900 mb-4">Promotions</h2>
-          <div className="flex gap-4 overflow-x-auto pb-2" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-            {/* Offer 1 - Free Fries */}
-            <motion.div
-              className="bg-purple-600 rounded-2xl p-6 relative overflow-hidden shadow-lg border border-purple-200 flex-shrink-0 w-80"
-              whileHover={{ scale: 1.02 }}
-              transition={{ duration: 0.2 }}
-            >
-              <div className="flex justify-between items-center">
-                <div className="flex-1">
-                  <p className="text-white/90 text-sm mb-1">Today's Offer</p>
-                  <h3 className="text-white font-bold text-lg mb-1">Free box of fries</h3>
-                  <p className="text-white/90 text-sm">on all orders above ₹350</p>
-                </div>
-                <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center">
-                  <span className="text-2xl">🍟</span>
-                </div>
-              </div>
-            </motion.div>
-
-            {/* Offer 2 - Discount */}
-            <motion.div
-              className="bg-purple-600 rounded-2xl p-6 relative overflow-hidden shadow-lg border border-purple-200 flex-shrink-0 w-80"
-              whileHover={{ scale: 1.02 }}
-              transition={{ duration: 0.2 }}
-            >
-              <div className="flex justify-between items-center">
-                <div className="flex-1">
-                  <p className="text-white/90 text-sm mb-1">Weekend Special</p>
-                  <h3 className="text-white font-bold text-lg mb-1">20% OFF</h3>
-                  <p className="text-white/90 text-sm">on all beverages</p>
-                </div>
-                <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center">
-                  <span className="text-2xl">🥤</span>
-                </div>
-              </div>
-            </motion.div>
-
-            {/* Offer 3 - Combo Deal */}
-            <motion.div
-              className="bg-purple-600 rounded-2xl p-6 relative overflow-hidden shadow-lg border border-purple-200 flex-shrink-0 w-80"
-              whileHover={{ scale: 1.02 }}
-              transition={{ duration: 0.2 }}
-            >
-              <div className="flex justify-between items-center">
-                <div className="flex-1">
-                  <p className="text-white/90 text-sm mb-1">Combo Deal</p>
-                  <h3 className="text-white font-bold text-lg mb-1">Buy 2 Get 1</h3>
-                  <p className="text-white/90 text-sm">on selected desserts</p>
-                </div>
-                <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center">
-                  <span className="text-2xl">🍰</span>
-                </div>
-              </div>
-            </motion.div>
-
-            {/* Offer 4 - Happy Hour */}
-            <motion.div
-              className="bg-purple-600 rounded-2xl p-6 relative overflow-hidden shadow-lg border border-purple-200 flex-shrink-0 w-80"
-              whileHover={{ scale: 1.02 }}
-              transition={{ duration: 0.2 }}
-            >
-              <div className="flex justify-between items-center">
-                <div className="flex-1">
-                  <p className="text-white/90 text-sm mb-1">Happy Hour</p>
-                  <h3 className="text-white font-bold text-lg mb-1">50% OFF</h3>
-                  <p className="text-white/90 text-sm">4PM - 6PM daily</p>
-                </div>
-                <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center">
-                  <span className="text-2xl">⏰</span>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        </div>
+        {restaurant && (
+          <PromotionsSection 
+            restaurantId={restaurant.id}
+            cartItems={cart.map(item => ({
+              menu_item_id: item.dish.id,
+              name: item.dish.name,
+              price: item.dish.price,
+              quantity: item.quantity,
+              total: item.dish.price * item.quantity
+            }))}
+            subtotal={getCartSubtotal()}
+          />
+        )}
 
         {/* Popular Section */}
         <div className="mb-8">
@@ -1042,6 +989,16 @@ export default function PublicMenuPage() {
                     ) : (
                       <div className="w-full h-full bg-gray-100 rounded-xl flex items-center justify-center border border-gray-200">
                         <Utensils className={`w-8 h-8 ${dish.is_available !== false ? 'text-gray-400' : 'text-gray-300'}`} />
+                      </div>
+                    )}
+                    
+                    {/* Offer Badge */}
+                    {restaurant && dish.is_available !== false && (
+                      <div className="absolute top-2 left-2">
+                        <OfferBadge 
+                          restaurantId={restaurant.id}
+                          menuItemId={dish.id}
+                        />
                       </div>
                     )}
                     
@@ -1573,6 +1530,55 @@ export default function PublicMenuPage() {
                 </div>
               )}
 
+              {/* Offer Suggestions */}
+              {restaurant && cart.length > 0 && customerInfo.phone && (
+                <OfferSuggestions
+                  restaurantId={restaurant.id}
+                  customerPhone={customerInfo.phone}
+                  cartItems={cart.map(item => ({
+                    menu_item_id: item.dish.id,
+                    name: item.dish.name,
+                    price: item.dish.price,
+                    quantity: item.quantity,
+                    total: item.dish.price * item.quantity
+                  }))}
+                  subtotal={getCartSubtotal()}
+                  appliedDiscount={appliedDiscount}
+                  onDiscountApplied={setAppliedDiscount}
+                />
+              )}
+
+              {/* Show message when offers are available but phone not entered */}
+              {restaurant && cart.length > 0 && !customerInfo.phone && (
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+                  <div className="flex items-center space-x-2">
+                    <Gift className="w-4 h-4 text-blue-600" />
+                    <h3 className="text-sm font-medium text-blue-900">Available Offers</h3>
+                  </div>
+                  <p className="text-sm text-blue-700 mt-1">
+                    Fill in your phone number above to see available coupons and discounts for your order!
+                  </p>
+                </div>
+              )}
+
+              {/* Coupon Input */}
+              {restaurant && cart.length > 0 && customerInfo.phone && (
+                <CouponInput
+                  restaurantId={restaurant.id}
+                  customerPhone={customerInfo.phone}
+                  cartItems={cart.map(item => ({
+                    menu_item_id: item.dish.id,
+                    name: item.dish.name,
+                    price: item.dish.price,
+                    quantity: item.quantity,
+                    total: item.dish.price * item.quantity
+                  }))}
+                  subtotal={getCartSubtotal()}
+                  appliedDiscount={appliedDiscount}
+                  onDiscountApplied={setAppliedDiscount}
+                />
+              )}
+
               {/* Order Summary */}
               <div className="bg-gray-50 p-3 rounded-lg">
                 <h3 className="font-medium mb-2">Order Summary</h3>
@@ -1593,6 +1599,16 @@ export default function PublicMenuPage() {
                       <span>{getCartSubtotal().toFixed(2)}</span>
                     </div>
                   </div>
+                  {appliedDiscount && (
+                    <div className="flex justify-between text-sm text-green-600">
+                      <span>Discount ({appliedDiscount.offer_title}):</span>
+                      <div className="flex items-center">
+                        <span>-</span>
+                        <IndianRupee className="w-3 h-3" />
+                        <span>{getDiscountAmount().toFixed(2)}</span>
+                      </div>
+                    </div>
+                  )}
                   {paymentMethod === 'online' && (
                     <div className="flex justify-between text-sm">
                       <span>Payment Gateway Charge (2%):</span>
@@ -1606,9 +1622,14 @@ export default function PublicMenuPage() {
                     <span>Total:</span>
                     <div className="flex items-center text-purple-600">
                       <IndianRupee className="w-4 h-4" />
-                      <span>{paymentMethod === 'cash' ? getCartSubtotal().toFixed(2) : getFinalTotal().toFixed(2)}</span>
+                      <span>{paymentMethod === 'cash' ? getSubtotalAfterDiscount().toFixed(2) : getFinalTotal().toFixed(2)}</span>
                     </div>
                   </div>
+                  {appliedDiscount && (
+                    <div className="text-xs text-green-600 text-center pt-1">
+                      🎉 You saved ₹{getDiscountAmount().toFixed(2)} with this offer!
+                    </div>
+                  )}
                 </div>
                 </div>
               </div>
