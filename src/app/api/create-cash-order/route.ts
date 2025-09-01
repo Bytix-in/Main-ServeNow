@@ -14,7 +14,11 @@ export async function POST(request: NextRequest) {
       order_type,
       payment_method,
       items,
-      total_amount
+      total_amount,
+      subtotal,
+      discount_amount,
+      discount_code,
+      offer_id
     } = body
 
     // Validate required fields
@@ -37,6 +41,10 @@ export async function POST(request: NextRequest) {
       payment_method,
       items,
       total_amount,
+      subtotal,
+      discount_amount: discount_amount || 0,
+      discount_code: discount_code || null,
+      offer_id: offer_id || null,
       status: 'pending',
       payment_status: 'completed' // Cash orders are considered paid
     })

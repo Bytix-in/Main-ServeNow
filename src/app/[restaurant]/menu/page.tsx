@@ -17,13 +17,15 @@ import {
   Search,
   Home,
   Bell,
-  CreditCard
+  CreditCard,
+  ChevronDown
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Label } from '@/components/ui/Label'
 import { supabase } from '@/lib/supabase'
 import type { MenuItem } from '@/schemas/menu'
+import type { Offer } from '@/types/offers'
 
 type Restaurant = {
   id: string
@@ -51,7 +53,7 @@ export default function PublicMenuPage() {
   const router = useRouter()
   const restaurantSlug = params.restaurant as string
   
-  const [showWelcome, setShowWelcome] = useState(true)
+  const [showWelcome, setShowWelcome] = useState(false)
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null)
   const [dishes, setDishes] = useState<MenuItem[]>([])
   const [filteredDishes, setFilteredDishes] = useState<MenuItem[]>([])
@@ -92,6 +94,173 @@ export default function PublicMenuPage() {
     customerPhone: '',
     message: 'Customer is requesting assistance'
   })
+  
+  // Offers state
+  const [offers, setOffers] = useState<Offer[]>([])
+  const [offersLoading, setOffersLoading] = useState(false)
+  const [showOffers, setShowOffers] = useState(false)
+  const [promoCode, setPromoCode] = useState('')
+  const [appliedCoupon, setAppliedCoupon] = useState<any>(null)
+  const [couponLoading, setCouponLoading] = useState(false)
+  const [couponError, setCouponError] = useState('')
+
+  // Discount calculation functions
+  const getDiscountAmount = () => {
+    if (!appliedCoupon) return 0
+    const subtotal = getCartSubtotal()
+    
+    if (appliedCoupon.type === 'percentage') {
+      return (subtotal * appliedCoupon.value) / 100
+    } else if (appliedCoupon.type === 'fixed' || appliedCoupon.type === 'fixed_amount') {
+      return Math.min(appliedCoupon.value, subtotal)
+    }
+    return 0
+  }
+
+  const getFinalTotalWithDiscount = () => {
+    const subtotal = getCartSubtotal()
+    const discount = getDiscountAmount()
+    const subtotalAfterDiscount = subtotal - discount
+    
+    if (paymentMethod === 'online') {
+      return subtotalAfterDiscount + (subtotalAfterDiscount * 0.02)
+    }
+    return subtotalAfterDiscount
+  }
+
+  // Coupon functions
+  const applyCoupon = async () => {
+    if (!promoCode.trim()) return
+    
+    // Check if phone number is provided
+    if (!customerInfo.phone || customerInfo.phone.length < 10) {
+      setCouponError('Please enter your phone number to apply coupon')
+      return
+    }
+    
+    setCouponLoading(true)
+    setCouponError('')
+    
+    try {
+      if (!restaurant?.id) {
+        setCouponError('Restaurant not found')
+        return
+      }
+
+      const response = await fetch('/api/offers/validate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          coupon_code: promoCode,
+          customer_phone: customerInfo.phone,
+          cart_items: cart.map(item => ({
+            menu_item_id: item.dish.id,
+            name: item.dish.name,
+            price: item.dish.price,
+            quantity: item.quantity,
+            total: item.dish.price * item.quantity
+          })),
+          subtotal: getCartSubtotal()
+        })
+      })
+
+      const result = await response.json()
+      console.log('Coupon validation response:', result)
+      
+      if (!response.ok || !result.valid) {
+        setCouponError(result.error || result.details?.[0]?.message || 'Invalid promo code')
+        return
+      }
+      
+      // Convert API response to our local format
+      const coupon = {
+        code: result.offer.code,
+        type: result.offer.discount_type === 'percentage' ? 'percentage' : 'fixed',
+        value: result.offer.discount_value,
+        minOrder: result.offer.minimum_order_value,
+        description: result.offer.description || result.offer.title,
+        offer_id: result.offer.id
+      }
+      
+      setAppliedCoupon(coupon)
+      setCouponError('')
+      
+    } catch (error) {
+      setCouponError('Failed to apply coupon')
+    } finally {
+      setCouponLoading(false)
+    }
+  }
+
+  const applyCouponWithCode = async (code: string) => {
+    // Check if phone number and name are provided
+    if (!customerInfo.phone || customerInfo.phone.length < 10) {
+      setCouponError('Please enter your phone number to apply coupon')
+      return
+    }
+    
+
+    
+    setPromoCode(code)
+    setCouponLoading(true)
+    setCouponError('')
+    
+    try {
+      if (!restaurant?.id) {
+        setCouponError('Restaurant not found')
+        return
+      }
+
+      const response = await fetch('/api/offers/validate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          coupon_code: code,
+          customer_phone: customerInfo.phone,
+          cart_items: cart.map(item => ({
+            menu_item_id: item.dish.id,
+            name: item.dish.name,
+            price: item.dish.price,
+            quantity: item.quantity,
+            total: item.dish.price * item.quantity
+          })),
+          subtotal: getCartSubtotal()
+        })
+      })
+
+      const result = await response.json()
+      console.log('Coupon validation response (with code):', result)
+      
+      if (!response.ok || !result.valid) {
+        setCouponError(result.error || result.details?.[0]?.message || 'Invalid promo code')
+        return
+      }
+      
+      // Convert API response to our local format
+      const coupon = {
+        code: result.offer.code,
+        type: result.offer.discount_type === 'percentage' ? 'percentage' : 'fixed',
+        value: result.offer.discount_value,
+        minOrder: result.offer.minimum_order_value,
+        description: result.offer.description || result.offer.title,
+        offer_id: result.offer.id
+      }
+      
+      setAppliedCoupon(coupon)
+      setCouponError('')
+      
+    } catch (error) {
+      setCouponError('Failed to apply coupon')
+    } finally {
+      setCouponLoading(false)
+    }
+  }
+
+
 
   // Fetch restaurant and menu data
   useEffect(() => {
@@ -233,6 +402,31 @@ export default function PublicMenuPage() {
     }
 
     fetchCashPaymentSetting()
+  }, [restaurant?.id])
+
+  // Fetch offers
+  useEffect(() => {
+    const fetchOffers = async () => {
+      if (!restaurant?.id) return
+
+      try {
+        setOffersLoading(true)
+        const response = await fetch(`/api/offers?restaurant_id=${restaurant.id}&status=active`)
+        
+        if (response.ok) {
+          const data = await response.json()
+          setOffers(data.offers || [])
+        } else {
+          console.error('Failed to fetch offers')
+        }
+      } catch (err) {
+        console.error('Error fetching offers:', err)
+      } finally {
+        setOffersLoading(false)
+      }
+    }
+
+    fetchOffers()
   }, [restaurant?.id])
 
   // Filter dishes based on search and category
@@ -471,7 +665,8 @@ export default function PublicMenuPage() {
   }
 
   const getPaymentGatewayCharge = () => {
-    return getCartSubtotal() * 0.02
+    const subtotalAfterDiscount = getCartSubtotal() - getDiscountAmount()
+    return subtotalAfterDiscount * 0.02
   }
 
   const getFinalTotal = () => {
@@ -574,7 +769,11 @@ export default function PublicMenuPage() {
               price: item.dish.price,
               total: item.dish.price * item.quantity
             })),
-            total_amount: getCartSubtotal() // No gateway charges for cash
+            subtotal: getCartSubtotal(),
+            discount_amount: getDiscountAmount(),
+            discount_code: appliedCoupon?.code || null,
+            offer_id: appliedCoupon?.offer_id || null,
+            total_amount: getFinalTotalWithDiscount() // No gateway charges for cash
           })
         })
 
@@ -588,6 +787,8 @@ export default function PublicMenuPage() {
         // Clear cart and redirect to success page
         clearCart()
         setCustomerInfo({ name: '', phone: '', tableNumber: '', address: '', note: '' })
+        setAppliedCoupon(null)
+        setPromoCode('')
         
         alert('Order placed successfully! Please have exact change ready.')
         window.location.href = `/payment/success?order_id=${orderData.order_id}&payment_method=cash`
@@ -616,7 +817,11 @@ export default function PublicMenuPage() {
             price: item.dish.price,
             total: item.dish.price * item.quantity
           })),
-          total_amount: getFinalTotal()
+          subtotal: getCartSubtotal(),
+          discount_amount: getDiscountAmount(),
+          discount_code: appliedCoupon?.code || null,
+          offer_id: appliedCoupon?.offer_id || null,
+          total_amount: getFinalTotalWithDiscount()
         })
       })
 
@@ -689,6 +894,8 @@ export default function PublicMenuPage() {
       // Clear cart after initiating payment
       clearCart()
       setCustomerInfo({ name: '', phone: '', tableNumber: '', address: '', note: '' })
+      setAppliedCoupon(null)
+      setPromoCode('')
 
     } catch (err) {
       console.error('Error placing order:', err)
@@ -860,82 +1067,80 @@ export default function PublicMenuPage() {
       {/* Menu Content */}
       <div className="px-4 pb-8 relative z-10">
         {/* Promotions Section */}
-        <div className="mb-8">
-          <h2 className="text-xl font-bold text-gray-900 mb-4">Promotions</h2>
-          <div className="flex gap-4 overflow-x-auto pb-2" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-            {/* Offer 1 - Free Fries */}
-            <motion.div
-              className="bg-purple-600 rounded-2xl p-6 relative overflow-hidden shadow-lg border border-purple-200 flex-shrink-0 w-80"
-              whileHover={{ scale: 1.02 }}
-              transition={{ duration: 0.2 }}
-            >
-              <div className="flex justify-between items-center">
-                <div className="flex-1">
-                  <p className="text-white/90 text-sm mb-1">Today's Offer</p>
-                  <h3 className="text-white font-bold text-lg mb-1">Free box of fries</h3>
-                  <p className="text-white/90 text-sm">on all orders above ₹350</p>
-                </div>
-                <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center">
-                  <span className="text-2xl">🍟</span>
-                </div>
-              </div>
-            </motion.div>
+        {offers.length > 0 && (
+          <div className="mb-8">
+            <h2 className="text-xl font-bold text-gray-900 mb-4">Promotions</h2>
+            <div className="flex gap-4 overflow-x-auto pb-2" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+              {offers.map((offer, index) => {
+                const getOfferIcon = (type: string, discountType: string) => {
+                  if (type === 'coupon') return '🎫'
+                  if (discountType === 'percentage') return '💰'
+                  if (discountType === 'fixed_amount') return '💵'
+                  if (discountType === 'bogo') return '🎁'
+                  if (discountType === 'combo') return '🍽️'
+                  return '🎉'
+                }
 
-            {/* Offer 2 - Discount */}
-            <motion.div
-              className="bg-purple-600 rounded-2xl p-6 relative overflow-hidden shadow-lg border border-purple-200 flex-shrink-0 w-80"
-              whileHover={{ scale: 1.02 }}
-              transition={{ duration: 0.2 }}
-            >
-              <div className="flex justify-between items-center">
-                <div className="flex-1">
-                  <p className="text-white/90 text-sm mb-1">Weekend Special</p>
-                  <h3 className="text-white font-bold text-lg mb-1">20% OFF</h3>
-                  <p className="text-white/90 text-sm">on all beverages</p>
-                </div>
-                <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center">
-                  <span className="text-2xl">🥤</span>
-                </div>
-              </div>
-            </motion.div>
+                const getDiscountText = (offer: any) => {
+                  if (offer.discount_type === 'percentage') {
+                    return `${offer.discount_value}% OFF`
+                  } else if (offer.discount_type === 'fixed_amount') {
+                    return `₹${offer.discount_value} OFF`
+                  } else if (offer.discount_type === 'bogo') {
+                    return 'Buy 1 Get 1'
+                  } else if (offer.discount_type === 'combo') {
+                    return 'Combo Deal'
+                  }
+                  return 'Special Offer'
+                }
 
-            {/* Offer 3 - Combo Deal */}
-            <motion.div
-              className="bg-purple-600 rounded-2xl p-6 relative overflow-hidden shadow-lg border border-purple-200 flex-shrink-0 w-80"
-              whileHover={{ scale: 1.02 }}
-              transition={{ duration: 0.2 }}
-            >
-              <div className="flex justify-between items-center">
-                <div className="flex-1">
-                  <p className="text-white/90 text-sm mb-1">Combo Deal</p>
-                  <h3 className="text-white font-bold text-lg mb-1">Buy 2 Get 1</h3>
-                  <p className="text-white/90 text-sm">on selected desserts</p>
-                </div>
-                <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center">
-                  <span className="text-2xl">🍰</span>
-                </div>
-              </div>
-            </motion.div>
+                const getOfferDescription = (offer: any) => {
+                  let desc = offer.description || ''
+                  if (offer.minimum_order_value > 0) {
+                    desc += ` (Min order: ₹${offer.minimum_order_value})`
+                  }
+                  return desc
+                }
 
-            {/* Offer 4 - Happy Hour */}
-            <motion.div
-              className="bg-purple-600 rounded-2xl p-6 relative overflow-hidden shadow-lg border border-purple-200 flex-shrink-0 w-80"
-              whileHover={{ scale: 1.02 }}
-              transition={{ duration: 0.2 }}
-            >
-              <div className="flex justify-between items-center">
-                <div className="flex-1">
-                  <p className="text-white/90 text-sm mb-1">Happy Hour</p>
-                  <h3 className="text-white font-bold text-lg mb-1">50% OFF</h3>
-                  <p className="text-white/90 text-sm">4PM - 6PM daily</p>
-                </div>
-                <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center">
-                  <span className="text-2xl">⏰</span>
-                </div>
-              </div>
-            </motion.div>
+                return (
+                  <motion.div
+                    key={offer.id}
+                    className="bg-purple-600 rounded-2xl p-6 relative overflow-hidden shadow-lg border border-purple-200 flex-shrink-0 w-80"
+                    whileHover={{ scale: 1.02 }}
+                    transition={{ duration: 0.2 }}
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: index * 0.1 }}
+                  >
+                    <div className="flex justify-between items-center">
+                      <div className="flex-1">
+                        <p className="text-white/90 text-sm mb-1">
+                          {offer.type === 'coupon' ? `Code: ${offer.code}` : 'Special Offer'}
+                        </p>
+                        <h3 className="text-white font-bold text-lg mb-1">
+                          {offer.title}
+                        </h3>
+                        <p className="text-white/90 text-sm">
+                          {getOfferDescription(offer)}
+                        </p>
+                        <div className="mt-2">
+                          <span className="text-white font-semibold text-lg">
+                            {getDiscountText(offer)}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center">
+                        <span className="text-2xl">
+                          {getOfferIcon(offer.type, offer.discount_type)}
+                        </span>
+                      </div>
+                    </div>
+                  </motion.div>
+                )
+              })}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Popular Section */}
         <div className="mb-8">
@@ -1573,6 +1778,161 @@ export default function PublicMenuPage() {
                 </div>
               )}
 
+              {/* Offers & Coupons Section */}
+              <div className="bg-white border border-gray-200 rounded-lg shadow-sm">
+                <div 
+                  className="flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50 transition-colors"
+                  onClick={() => setShowOffers(!showOffers)}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-gradient-to-r from-orange-100 to-red-100 rounded-full flex items-center justify-center">
+                      <span className="text-orange-600 text-lg font-bold">%</span>
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-gray-900">Offers & Coupons</h3>
+                      <p className="text-xs text-gray-500">Save more on your order</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {appliedCoupon && (
+                      <span className="text-xs bg-green-100 text-green-700 px-3 py-1 rounded-full font-medium">
+                        {appliedCoupon.code} Applied ✓
+                      </span>
+                    )}
+                    <ChevronDown className={`w-5 h-5 text-gray-400 transition-transform ${showOffers ? 'rotate-180' : ''}`} />
+                  </div>
+                </div>
+                
+                {showOffers && (
+                  <div className="px-4 pb-4 space-y-4 border-t border-gray-100">
+                    {/* Promo Code Input */}
+                    <div className="space-y-3 pt-4">
+                      <div className="flex gap-2">
+                        <div className="flex-1 relative">
+                          <Input
+                            type="text"
+                            placeholder="Enter promo code"
+                            value={promoCode}
+                            onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                            className="text-sm pl-4 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:ring-0"
+                          />
+                        </div>
+                        <Button
+                          onClick={applyCoupon}
+                          disabled={!promoCode || couponLoading || !customerInfo.phone || customerInfo.phone.length < 10}
+                          size="sm"
+                          className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-medium disabled:bg-gray-400 disabled:cursor-not-allowed"
+                        >
+                          {couponLoading ? 'Applying...' : (!customerInfo.phone || customerInfo.phone.length < 10) ? 'Need Phone' : 'Apply'}
+                        </Button>
+                      </div>
+                      {couponError && (
+                        <div className="flex items-center gap-2 text-red-500 text-xs bg-red-50 p-2 rounded-lg">
+                          <span>❌</span>
+                          <span>{couponError}</span>
+                        </div>
+                      )}
+                      
+                      {/* Phone Number Requirement Notice */}
+                      {(!customerInfo.phone || customerInfo.phone.length < 10) && (
+                        <div className="flex items-center gap-2 text-amber-600 text-xs bg-amber-50 p-2 rounded-lg border border-amber-200">
+                          <span>📱</span>
+                          <span>Please enter your phone number above to apply coupons</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Available Offers */}
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium text-gray-700">Available Offers</span>
+                        <div className="flex-1 h-px bg-gray-200"></div>
+                      </div>
+                      
+                      {offersLoading ? (
+                        <div className="flex items-center justify-center py-8">
+                          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-green-600"></div>
+                          <span className="ml-2 text-sm text-gray-500">Loading offers...</span>
+                        </div>
+                      ) : offers.length > 0 ? (
+                        <div className="relative">
+                          {/* Horizontal Scrollable Container */}
+                          <div className="flex gap-3 overflow-x-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100 pb-2">
+                            {offers.map((offer, index) => {
+                              const isPercentage = offer.discount_type === 'percentage'
+                              const colors = [
+                                { bg: 'from-orange-50 via-red-50 to-orange-50', border: 'border-orange-200', icon: 'from-orange-500 to-red-500', text: 'text-orange-600', button: 'border-orange-400 text-orange-600 hover:bg-orange-100' },
+                                { bg: 'from-blue-50 via-purple-50 to-blue-50', border: 'border-blue-200', icon: 'from-blue-500 to-purple-500', text: 'text-blue-600', button: 'border-blue-400 text-blue-600 hover:bg-blue-100' },
+                                { bg: 'from-green-50 via-emerald-50 to-green-50', border: 'border-green-200', icon: 'from-green-500 to-emerald-500', text: 'text-green-600', button: 'border-green-400 text-green-600 hover:bg-green-100' },
+                                { bg: 'from-purple-50 via-pink-50 to-purple-50', border: 'border-purple-200', icon: 'from-purple-500 to-pink-500', text: 'text-purple-600', button: 'border-purple-400 text-purple-600 hover:bg-purple-100' }
+                              ]
+                              const colorScheme = colors[index % colors.length]
+                              
+                              return (
+                                <div key={offer.id} className={`relative overflow-hidden rounded-xl border ${colorScheme.border} bg-gradient-to-r ${colorScheme.bg} min-w-[280px] flex-shrink-0`}>
+                                  <div className="flex items-center justify-between p-4">
+                                    <div className="flex items-center gap-3">
+                                      <div className={`w-12 h-12 bg-gradient-to-r ${colorScheme.icon} rounded-full flex items-center justify-center shadow-lg`}>
+                                        <span className="text-white text-sm font-bold">
+                                          {isPercentage ? `${offer.discount_value}%` : `₹${offer.discount_value}`}
+                                        </span>
+                                      </div>
+                                      <div>
+                                        <p className="text-sm font-bold text-gray-900">{offer.code || offer.title}</p>
+                                        <p className="text-xs text-gray-600">
+                                          {isPercentage 
+                                            ? `${offer.discount_value}% off${offer.minimum_order_value > 0 ? ` on orders above ₹${offer.minimum_order_value}` : ''}`
+                                            : `Flat ₹${offer.discount_value} off${offer.minimum_order_value > 0 ? ` on orders above ₹${offer.minimum_order_value}` : ''}`
+                                          }
+                                        </p>
+                                        <p className={`text-xs ${colorScheme.text} font-medium`}>
+                                          {index === 0 ? '💰 Best Value' : index === 1 ? '🎉 Popular' : index === 2 ? '⭐ Limited Time' : '🔥 Special'}
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <Button
+                                      onClick={() => {
+                                        if (offer.code) {
+                                          setPromoCode(offer.code);
+                                          applyCouponWithCode(offer.code);
+                                        }
+                                      }}
+                                      size="sm"
+                                      variant="outline"
+                                      className={`text-xs ${colorScheme.button} font-medium px-4 py-2 whitespace-nowrap`}
+                                      disabled={!offer.code || appliedCoupon?.code === offer.code || !customerInfo.phone || customerInfo.phone.length < 10}
+                                    >
+                                      {appliedCoupon?.code === offer.code ? 'Applied ✓' : (!customerInfo.phone || customerInfo.phone.length < 10) ? 'Need Phone' : 'Apply'}
+                                    </Button>
+                                  </div>
+                                  <div className="absolute top-0 right-0 w-16 h-16 bg-white rounded-full -mr-8 -mt-8 opacity-10"></div>
+                                </div>
+                              )
+                            })}
+                          </div>
+                          
+                          {/* Scroll Indicator */}
+                          {offers.length > 1 && (
+                            <div className="flex justify-center mt-2">
+                              <div className="flex items-center gap-1">
+                                <span className="text-xs text-gray-400">Swipe to see more offers</span>
+                                <span className="text-xs">👉</span>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="text-center py-8">
+                          <div className="text-4xl mb-2">🎁</div>
+                          <p className="text-sm text-gray-500">No offers available at the moment</p>
+                          <p className="text-xs text-gray-400">Check back later for exciting deals!</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {/* Order Summary */}
               <div className="bg-gray-50 p-3 rounded-lg">
                 <h3 className="font-medium mb-2">Order Summary</h3>
@@ -1593,6 +1953,16 @@ export default function PublicMenuPage() {
                       <span>{getCartSubtotal().toFixed(2)}</span>
                     </div>
                   </div>
+                  {appliedCoupon && (
+                    <div className="flex justify-between text-sm text-green-600 bg-green-50 px-2 py-1 rounded">
+                      <span className="font-medium">Discount ({appliedCoupon.code}):</span>
+                      <div className="flex items-center font-semibold">
+                        <span>-</span>
+                        <IndianRupee className="w-3 h-3" />
+                        <span>{getDiscountAmount().toFixed(2)}</span>
+                      </div>
+                    </div>
+                  )}
                   {paymentMethod === 'online' && (
                     <div className="flex justify-between text-sm">
                       <span>Payment Gateway Charge (2%):</span>
@@ -1602,11 +1972,11 @@ export default function PublicMenuPage() {
                       </div>
                     </div>
                   )}
-                  <div className="flex justify-between font-semibold pt-1 border-t">
-                    <span>Total:</span>
-                    <div className="flex items-center text-purple-600">
-                      <IndianRupee className="w-4 h-4" />
-                      <span>{paymentMethod === 'cash' ? getCartSubtotal().toFixed(2) : getFinalTotal().toFixed(2)}</span>
+                  <div className="flex justify-between font-bold pt-2 border-t-2 border-purple-200 bg-purple-50 px-2 py-2 rounded">
+                    <span className="text-gray-900 text-base">Total:</span>
+                    <div className="flex items-center text-purple-600 text-lg">
+                      <IndianRupee className="w-5 h-5" />
+                      <span className="text-xl">{getFinalTotalWithDiscount().toFixed(2)}</span>
                     </div>
                   </div>
                 </div>

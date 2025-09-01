@@ -32,7 +32,7 @@ export default function CustomerMenuPage() {
   const params = useParams();
   const restaurantSlug = params.restaurant as string;
   
-  const [showWelcome, setShowWelcome] = useState(true);
+  const [showWelcome, setShowWelcome] = useState(false);
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);

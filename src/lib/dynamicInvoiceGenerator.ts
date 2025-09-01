@@ -37,6 +37,10 @@ export interface InvoiceData {
   restaurant_email?: string
   subtotal: number
   payment_gateway_charge: number
+  discount_amount?: number
+  discount_code?: string
+  offer_id?: string
+  offer_title?: string
   items: OrderItemData[]
 }
 
@@ -56,6 +60,10 @@ export async function fetchInvoiceData(orderId: string): Promise<InvoiceData> {
         customer_phone,
         table_number,
         total_amount,
+        subtotal,
+        discount_amount,
+        discount_code,
+        offer_id,
         status,
         payment_status,
         payment_method,
@@ -122,8 +130,9 @@ export async function fetchInvoiceData(orderId: string): Promise<InvoiceData> {
       }
     }
 
-    // Calculate subtotal from order items
-    const subtotal = items.reduce((sum, item) => sum + item.total_price, 0)
+    // Calculate subtotal from order items if not stored in database
+    const calculatedSubtotal = items.reduce((sum, item) => sum + item.total_price, 0)
+    const subtotal = order.subtotal || calculatedSubtotal
     
     // For online payments, calculate gateway charge from subtotal
     // For cash payments, no gateway charge
@@ -131,6 +140,23 @@ export async function fetchInvoiceData(orderId: string): Promise<InvoiceData> {
     
     // Use the stored total amount from database (already calculated correctly during order placement)
     const totalAmount = order.total_amount
+
+    // Fetch offer title if offer_id exists
+    let offerTitle = null
+    if (order.offer_id) {
+      try {
+        const { data: offerData } = await supabase
+          .from('offers')
+          .select('title')
+          .eq('id', order.offer_id)
+          .single()
+        
+        offerTitle = offerData?.title
+      } catch (error) {
+        // If offer not found, continue without title
+        console.warn(`Offer not found for ID: ${order.offer_id}`)
+      }
+    }
 
     const invoiceData = {
       order_id: order.id,
@@ -149,6 +175,10 @@ export async function fetchInvoiceData(orderId: string): Promise<InvoiceData> {
       restaurant_email: order.restaurants?.email,
       subtotal,
       payment_gateway_charge: paymentGatewayCharge,
+      discount_amount: order.discount_amount || 0,
+      discount_code: order.discount_code,
+      offer_id: order.offer_id,
+      offer_title: offerTitle,
       items
     }
 
@@ -440,6 +470,17 @@ export function generateInvoiceHTML(invoiceData: InvoiceData): string {
             <span><strong>${formatCurrency(invoiceData.subtotal)}</strong></span>
         </div>
         
+        ${invoiceData.discount_amount && invoiceData.discount_amount > 0 ? `
+        <div class="tax-row" style="color: #059669;">
+            <span>
+                Discount Applied
+                ${invoiceData.discount_code ? ` (${invoiceData.discount_code})` : ''}
+                ${invoiceData.offer_title ? `<br><small style="color: #6b7280; font-weight: normal;">${escapeHtml(invoiceData.offer_title)}</small>` : ''}
+            </span>
+            <span><strong>-${formatCurrency(invoiceData.discount_amount)}</strong></span>
+        </div>
+        ` : ''}
+        
         ${invoiceData.payment_method === 'online' && invoiceData.payment_gateway_charge > 0 ? `
         <div class="tax-row">
             <span>Payment Gateway Charge (2%):</span>
@@ -451,6 +492,14 @@ export function generateInvoiceHTML(invoiceData: InvoiceData): string {
             <span>Total Amount:</span>
             <span>${formatCurrency(invoiceData.total_amount)}</span>
         </div>
+        
+        ${invoiceData.discount_amount && invoiceData.discount_amount > 0 ? `
+        <div style="text-align: center; margin-top: 15px; padding: 10px; background-color: #f0fdf4; border-radius: 8px; border: 1px solid #bbf7d0;">
+            <span style="color: #059669; font-weight: 600; font-size: 0.9rem;">
+                🎉 You saved ${formatCurrency(invoiceData.discount_amount)} on this order!
+            </span>
+        </div>
+        ` : ''}
     </div>
 
     <div class="footer">

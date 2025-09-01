@@ -36,7 +36,11 @@ export async function POST(request: NextRequest) {
       order_type = 'dine_in', // 'dine_in' or 'online'
       items,
       total_amount,
-      payment_method = 'online' // Default to online for payment API
+      payment_method = 'online', // Default to online for payment API
+      subtotal,
+      discount_amount,
+      discount_code,
+      offer_id
     } = body
 
     // Validate required fields based on order type
@@ -108,6 +112,10 @@ export async function POST(request: NextRequest) {
           payment_method,
           items,
           total_amount,
+          subtotal,
+          discount_amount: discount_amount || 0,
+          discount_code: discount_code || null,
+          offer_id: offer_id || null,
           status: 'pending',
           payment_status: 'not_configured'
         })
@@ -147,6 +155,10 @@ export async function POST(request: NextRequest) {
       payment_method,
       items,
       total_amount,
+      subtotal,
+      discount_amount: discount_amount || 0,
+      discount_code: discount_code || null,
+      offer_id: offer_id || null,
       status: 'pending',
       payment_status: 'pending'
     })
