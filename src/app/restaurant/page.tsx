@@ -596,21 +596,21 @@ export default function RestaurantDashboard() {
   }
 
   return (
-    <div className="flex flex-col gap-6 font-sans">
+    <div className="flex flex-col gap-3 lg:gap-6 font-sans w-full max-w-full overflow-hidden min-w-0">
       {/* Welcome Header with Real-time Indicator */}
-      <div className="bg-white p-4 lg:p-6 rounded-3xl shadow border border-gray-200">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-white p-3 lg:p-6 rounded-2xl lg:rounded-3xl shadow border border-gray-200">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 lg:gap-4">
           <div>
-            <h1 className="text-xl lg:text-2xl font-bold text-gray-900 mb-2">
+            <h1 className="text-lg lg:text-2xl font-bold text-gray-900 mb-1 lg:mb-2">
               Welcome back, {user.name}!
             </h1>
-            <p className="text-gray-600 text-sm lg:text-base">
+            <p className="text-gray-600 text-xs lg:text-base">
               Here's your restaurant dashboard overview for today.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 lg:gap-4">
             {/* Restaurant Status Toggle */}
-            <div className="flex items-center gap-2 lg:gap-3 px-3 lg:px-4 py-2 bg-gray-50 rounded-lg border">
+            <div className="flex items-center gap-1 lg:gap-3 px-2 lg:px-4 py-1 lg:py-2 bg-gray-50 rounded-lg border">
               <div className="flex items-center gap-1 lg:gap-2">
                 <Store className="w-3 h-3 lg:w-4 lg:h-4 text-gray-600" />
                 <span className="text-xs lg:text-sm font-medium text-gray-700 hidden sm:inline">Restaurant</span>
@@ -632,7 +632,7 @@ export default function RestaurantDashboard() {
             </div>
 
             {/* Online Ordering Toggle */}
-            <div className="flex items-center gap-2 lg:gap-3 px-3 lg:px-4 py-2 bg-gray-50 rounded-lg border">
+            <div className="flex items-center gap-1 lg:gap-3 px-2 lg:px-4 py-1 lg:py-2 bg-gray-50 rounded-lg border">
               <div className="flex items-center gap-1 lg:gap-2">
                 <Bike className="w-3 h-3 lg:w-4 lg:h-4 text-gray-600" />
                 <span className="text-xs lg:text-sm font-medium text-gray-700 hidden sm:inline">Online Orders</span>
@@ -716,16 +716,16 @@ export default function RestaurantDashboard() {
       )}
 
       {/* Real-time Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-6">
         <motion.div
-          className="bg-white p-4 lg:p-6 rounded-3xl shadow border border-gray-200"
+          className="bg-white p-3 lg:p-6 rounded-2xl lg:rounded-3xl shadow border border-gray-200"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
         >
-          <h3 className="text-xs lg:text-sm font-medium text-gray-500 mb-2">Total Orders</h3>
+          <h3 className="text-xs lg:text-sm font-medium text-gray-500 mb-1 lg:mb-2">Total Orders</h3>
           <div className="flex items-center justify-between">
-            <p className="text-lg lg:text-2xl font-bold text-gray-900">
+            <p className="text-base lg:text-2xl font-bold text-gray-900">
               {loading ? '...' : dashboardStats.totalOrders}
             </p>
             <div className="flex items-center text-xs text-blue-500">
@@ -736,14 +736,14 @@ export default function RestaurantDashboard() {
         </motion.div>
 
         <motion.div
-          className="bg-white p-4 lg:p-6 rounded-3xl shadow border border-gray-200"
+          className="bg-white p-3 lg:p-6 rounded-2xl lg:rounded-3xl shadow border border-gray-200"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
         >
-          <h3 className="text-xs lg:text-sm font-medium text-gray-500 mb-2">Total Revenue</h3>
+          <h3 className="text-xs lg:text-sm font-medium text-gray-500 mb-1 lg:mb-2">Total Revenue</h3>
           <div className="flex items-center justify-between">
-            <p className="text-lg lg:text-2xl font-bold text-gray-900">
+            <p className="text-base lg:text-2xl font-bold text-gray-900">
               {loading ? '...' : formatCurrency(dashboardStats.totalRevenue)}
             </p>
             <div className="flex items-center text-xs text-green-500">
@@ -754,14 +754,14 @@ export default function RestaurantDashboard() {
         </motion.div>
 
         <motion.div
-          className="bg-white p-4 lg:p-6 rounded-3xl shadow border border-gray-200"
+          className="bg-white p-3 lg:p-6 rounded-2xl lg:rounded-3xl shadow border border-gray-200"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
         >
-          <h3 className="text-xs lg:text-sm font-medium text-gray-500 mb-2">Today's Orders</h3>
+          <h3 className="text-xs lg:text-sm font-medium text-gray-500 mb-1 lg:mb-2">Today's Orders</h3>
           <div className="flex items-center justify-between">
-            <p className="text-lg lg:text-2xl font-bold text-gray-900">
+            <p className="text-base lg:text-2xl font-bold text-gray-900">
               {loading ? '...' : dashboardStats.todayOrders}
             </p>
             <div className="flex items-center text-xs text-orange-500">
@@ -772,14 +772,14 @@ export default function RestaurantDashboard() {
         </motion.div>
 
         <motion.div
-          className="bg-white p-4 lg:p-6 rounded-3xl shadow border border-gray-200"
+          className="bg-white p-3 lg:p-6 rounded-2xl lg:rounded-3xl shadow border border-gray-200"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
         >
-          <h3 className="text-xs lg:text-sm font-medium text-gray-500 mb-2">Unique Customers</h3>
+          <h3 className="text-xs lg:text-sm font-medium text-gray-500 mb-1 lg:mb-2">Unique Customers</h3>
           <div className="flex items-center justify-between">
-            <p className="text-lg lg:text-2xl font-bold text-gray-900">
+            <p className="text-base lg:text-2xl font-bold text-gray-900">
               {loading ? '...' : dashboardStats.newCustomers}
             </p>
             <div className="flex items-center text-xs text-purple-500">
@@ -793,45 +793,45 @@ export default function RestaurantDashboard() {
 
 
       {/* Quick Stats Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6">
-        <div className="bg-gradient-to-r from-orange-50 to-orange-100 p-4 lg:p-6 rounded-3xl border border-orange-200">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-6">
+        <div className="bg-gradient-to-r from-orange-50 to-orange-100 p-4 lg:p-6 rounded-2xl lg:rounded-3xl border border-orange-200">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-medium text-orange-700 mb-1">Pending Orders</h3>
-              <p className="text-2xl font-bold text-orange-900">
+              <h3 className="text-xs lg:text-sm font-medium text-orange-700 mb-1">Pending Orders</h3>
+              <p className="text-xl lg:text-2xl font-bold text-orange-900">
                 {loading ? '...' : dashboardStats.pendingOrders}
               </p>
             </div>
-            <div className="w-12 h-12 bg-orange-200 rounded-full flex items-center justify-center">
-              <Bell className="w-6 h-6 text-orange-600" />
+            <div className="w-10 h-10 lg:w-12 lg:h-12 bg-orange-200 rounded-full flex items-center justify-center">
+              <Bell className="w-5 h-5 lg:w-6 lg:h-6 text-orange-600" />
             </div>
           </div>
         </div>
 
-        <div className="bg-gradient-to-r from-green-50 to-green-100 p-6 rounded-3xl border border-green-200">
+        <div className="bg-gradient-to-r from-green-50 to-green-100 p-4 lg:p-6 rounded-2xl lg:rounded-3xl border border-green-200">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-medium text-green-700 mb-1">Completed Orders</h3>
-              <p className="text-2xl font-bold text-green-900">
+              <h3 className="text-xs lg:text-sm font-medium text-green-700 mb-1">Completed Orders</h3>
+              <p className="text-xl lg:text-2xl font-bold text-green-900">
                 {loading ? '...' : dashboardStats.completedOrders}
               </p>
             </div>
-            <div className="w-12 h-12 bg-green-200 rounded-full flex items-center justify-center">
-              <ShoppingBag className="w-6 h-6 text-green-600" />
+            <div className="w-10 h-10 lg:w-12 lg:h-12 bg-green-200 rounded-full flex items-center justify-center">
+              <ShoppingBag className="w-5 h-5 lg:w-6 lg:h-6 text-green-600" />
             </div>
           </div>
         </div>
 
-        <div className="bg-gradient-to-r from-blue-50 to-blue-100 p-6 rounded-3xl border border-blue-200">
+        <div className="bg-gradient-to-r from-blue-50 to-blue-100 p-4 lg:p-6 rounded-2xl lg:rounded-3xl border border-blue-200 sm:col-span-2 lg:col-span-1">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-medium text-blue-700 mb-1">Today's Revenue</h3>
-              <p className="text-2xl font-bold text-blue-900">
+              <h3 className="text-xs lg:text-sm font-medium text-blue-700 mb-1">Today's Revenue</h3>
+              <p className="text-xl lg:text-2xl font-bold text-blue-900">
                 {loading ? '...' : formatCurrency(dashboardStats.todayRevenue)}
               </p>
             </div>
-            <div className="w-12 h-12 bg-blue-200 rounded-full flex items-center justify-center">
-              <TrendingUp className="w-6 h-6 text-blue-600" />
+            <div className="w-10 h-10 lg:w-12 lg:h-12 bg-blue-200 rounded-full flex items-center justify-center">
+              <TrendingUp className="w-5 h-5 lg:w-6 lg:h-6 text-blue-600" />
             </div>
           </div>
         </div>
@@ -839,39 +839,39 @@ export default function RestaurantDashboard() {
 
       {/* Order Type Breakdown */}
       {!loading && recentOrders.length > 0 && (
-        <div className="bg-white p-6 rounded-3xl shadow border border-gray-200">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Order Types Today</h3>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex items-center justify-between p-4 bg-blue-50 rounded-xl border border-blue-200">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                  <Utensils className="w-5 h-5 text-blue-600" />
+        <div className="bg-white p-4 lg:p-6 rounded-2xl lg:rounded-3xl shadow border border-gray-200">
+          <h3 className="text-base lg:text-lg font-semibold text-gray-900 mb-3 lg:mb-4">Order Types Today</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:gap-4">
+            <div className="flex items-center justify-between p-3 lg:p-4 bg-blue-50 rounded-xl border border-blue-200">
+              <div className="flex items-center gap-2 lg:gap-3">
+                <div className="w-8 h-8 lg:w-10 lg:h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                  <Utensils className="w-4 h-4 lg:w-5 lg:h-5 text-blue-600" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-blue-900">Dine In</p>
-                  <p className="text-xs text-blue-600">Restaurant orders</p>
+                  <p className="text-xs lg:text-sm font-medium text-blue-900">Dine In</p>
+                  <p className="text-xs text-blue-600 hidden sm:block">Restaurant orders</p>
                 </div>
               </div>
               <div className="text-right">
-                <p className="text-2xl font-bold text-blue-900">
+                <p className="text-xl lg:text-2xl font-bold text-blue-900">
                   {recentOrders.filter(order => order.order_type === 'dine_in' || !order.order_type).length}
                 </p>
                 <p className="text-xs text-blue-600">orders</p>
               </div>
             </div>
 
-            <div className="flex items-center justify-between p-4 bg-purple-50 rounded-xl border border-purple-200">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center">
-                  <Bike className="w-5 h-5 text-purple-600" />
+            <div className="flex items-center justify-between p-3 lg:p-4 bg-purple-50 rounded-xl border border-purple-200">
+              <div className="flex items-center gap-2 lg:gap-3">
+                <div className="w-8 h-8 lg:w-10 lg:h-10 bg-purple-100 rounded-full flex items-center justify-center">
+                  <Bike className="w-4 h-4 lg:w-5 lg:h-5 text-purple-600" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-purple-900">Online</p>
-                  <p className="text-xs text-purple-600">Delivery orders</p>
+                  <p className="text-xs lg:text-sm font-medium text-purple-900">Online</p>
+                  <p className="text-xs text-purple-600 hidden sm:block">Delivery orders</p>
                 </div>
               </div>
               <div className="text-right">
-                <p className="text-2xl font-bold text-purple-900">
+                <p className="text-xl lg:text-2xl font-bold text-purple-900">
                   {recentOrders.filter(order => order.order_type === 'online').length}
                 </p>
                 <p className="text-xs text-purple-600">orders</p>
@@ -879,8 +879,8 @@ export default function RestaurantDashboard() {
             </div>
           </div>
 
-          <div className="mt-4 p-3 bg-gray-50 rounded-lg">
-            <div className="flex items-center justify-between text-sm">
+          <div className="mt-3 lg:mt-4 p-2 lg:p-3 bg-gray-50 rounded-lg">
+            <div className="flex items-center justify-between text-xs lg:text-sm">
               <span className="text-gray-600">Online Ordering Status:</span>
               <div className="flex items-center gap-2">
                 <div className={`w-2 h-2 rounded-full ${onlineOrderingEnabled ? 'bg-green-500' : 'bg-gray-400'}`}></div>
@@ -894,29 +894,29 @@ export default function RestaurantDashboard() {
       )}
 
       {/* Analytics Quick Access */}
-      <div className="bg-gradient-to-r from-purple-50 to-indigo-100 p-6 rounded-3xl border border-purple-200">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 bg-purple-200 rounded-full flex items-center justify-center">
-              <BarChart3 className="w-8 h-8 text-purple-600" />
+      <div className="bg-gradient-to-r from-purple-50 to-indigo-100 p-4 lg:p-6 rounded-2xl lg:rounded-3xl border border-purple-200">
+        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+          <div className="flex items-start lg:items-center gap-3 lg:gap-4 w-full lg:w-auto">
+            <div className="w-12 h-12 lg:w-16 lg:h-16 bg-purple-200 rounded-full flex items-center justify-center flex-shrink-0">
+              <BarChart3 className="w-6 h-6 lg:w-8 lg:h-8 text-purple-600" />
             </div>
-            <div>
-              <h3 className="text-lg font-semibold text-purple-900 mb-1">Advanced Analytics</h3>
-              <p className="text-purple-700 text-sm mb-2">
+            <div className="flex-1 lg:flex-none">
+              <h3 className="text-base lg:text-lg font-semibold text-purple-900 mb-1">Advanced Analytics</h3>
+              <p className="text-purple-700 text-xs lg:text-sm mb-2">
                 Get detailed insights with custom date ranges, revenue trends, and performance metrics
               </p>
-              <div className="flex items-center gap-4 text-sm text-purple-600">
+              <div className="flex flex-wrap items-center gap-2 lg:gap-4 text-xs lg:text-sm text-purple-600">
                 <span>• Date Range Selection</span>
                 <span>• Revenue Analysis</span>
-                <span>• Top Dishes Report</span>
-                <span>• Export Data</span>
+                <span className="hidden sm:inline">• Top Dishes Report</span>
+                <span className="hidden sm:inline">• Export Data</span>
               </div>
             </div>
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 w-full lg:w-auto">
             <Link
               href="/restaurant/analytics"
-              className="px-6 py-3 bg-purple-600 text-white rounded-xl hover:bg-purple-700 transition font-medium text-center"
+              className="px-4 lg:px-6 py-2 lg:py-3 bg-purple-600 text-white rounded-lg lg:rounded-xl hover:bg-purple-700 transition font-medium text-center text-sm lg:text-base"
             >
               View Analytics
             </Link>
@@ -925,32 +925,38 @@ export default function RestaurantDashboard() {
         </div>
       </div>
 
-      {/* Enhanced Revenue Dashboard */}
-      <EnhancedRevenueDashboard />
+      {/* Enhanced Revenue Dashboard - Hidden on mobile for better performance */}
+      <div className="hidden lg:block">
+        <EnhancedRevenueDashboard />
+      </div>
 
-      {/* Peak Hours Analysis */}
-      <PeakHoursAnalysis />
+      {/* Peak Hours Analysis - Hidden on mobile for better performance */}
+      <div className="hidden lg:block">
+        <PeakHoursAnalysis />
+      </div>
 
-      {/* Menu Performance Ranking */}
-      <MenuPerformanceRanking />
+      {/* Menu Performance Ranking - Hidden on mobile for better performance */}
+      <div className="hidden lg:block">
+        <MenuPerformanceRanking />
+      </div>
 
       {/* Charts Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 lg:gap-6">
         {/* Order Analytics */}
-        <div className="bg-white p-4 lg:p-6 rounded-3xl shadow border border-gray-200">
-          <div className="flex items-center justify-between mb-2">
-            <h2 className="font-semibold text-gray-900">Order Analytics - Period View</h2>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2 text-sm text-gray-500">
+        <div className="bg-white p-3 lg:p-6 rounded-2xl lg:rounded-3xl shadow border border-gray-200">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-2 gap-2">
+            <h2 className="text-xs lg:text-base font-semibold text-gray-900">Order Analytics</h2>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-1 lg:gap-4">
+              <div className="flex items-center gap-1 text-xs lg:text-sm text-gray-500">
                 <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                <span>Real-time</span>
+                <span className="hidden sm:inline">Real-time</span>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-gray-500">Period:</span>
+              <div className="flex items-center gap-1">
+                <span className="text-xs lg:text-sm text-gray-500 hidden sm:inline">Period:</span>
                 <select
                   value={chartPeriod}
                   onChange={(e) => setChartPeriod(e.target.value as any)}
-                  className="text-sm border rounded-xl px-2 py-1 cursor-pointer hover:bg-gray-50"
+                  className="text-xs lg:text-sm border rounded-lg lg:rounded-xl px-1 lg:px-2 py-1 cursor-pointer hover:bg-gray-50"
                 >
                   <option value="7days">7 Days</option>
                   <option value="30days">30 Days</option>
@@ -959,19 +965,19 @@ export default function RestaurantDashboard() {
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-2 mb-1">
-            <h3 className="text-2xl font-bold text-gray-900">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1 lg:gap-2 mb-1">
+            <h3 className="text-base lg:text-2xl font-bold text-gray-900">
               {loading ? '...' : periodStats.totalOrders}
             </h3>
-            <div className="flex items-center text-xs text-blue-500 bg-blue-50 px-2 py-1 rounded-xl">
+            <div className="flex items-center text-xs text-blue-500 bg-blue-50 px-1 lg:px-2 py-1 rounded-lg lg:rounded-xl">
               <BarChart3 className="w-3 h-3 mr-1" />
-              <span>Period Orders</span>
+              <span>Orders</span>
             </div>
           </div>
-          <p className="text-sm text-gray-600 mb-4">
+          <p className="text-xs lg:text-sm text-gray-600 mb-2 lg:mb-4">
             {loading ? 'Loading...' : `${periodStats.totalOrders} orders in last ${chartPeriod === '7days' ? '7 days' : chartPeriod === '30days' ? '30 days' : '90 days'} (Avg: ${periodStats.avgOrdersPerDay}/day)`}
           </p>
-          <div className="h-64 relative">
+          <div className="h-32 lg:h-64 relative overflow-hidden">
             {loading ? (
               <div className="flex items-center justify-center h-full">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
@@ -1029,37 +1035,37 @@ export default function RestaurantDashboard() {
           </div>
         </div>
         {/* Revenue Profile */}
-        <div className="bg-white p-6 rounded-3xl shadow border border-gray-200">
-          <div className="flex items-center justify-between mb-2">
-            <h2 className="font-semibold text-gray-900">Revenue Profile</h2>
-            <div className="flex items-center gap-2 text-sm text-gray-500">
+        <div className="bg-white p-3 lg:p-6 rounded-2xl lg:rounded-3xl shadow border border-gray-200">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-2 gap-2">
+            <h2 className="text-xs lg:text-base font-semibold text-gray-900">Revenue Profile</h2>
+            <div className="flex items-center gap-1 text-xs lg:text-sm text-gray-500">
               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-              <span>Live Revenue</span>
+              <span className="hidden sm:inline">Live Revenue</span>
             </div>
           </div>
-          <div className="flex items-center gap-2 mb-1">
-            <h3 className="text-2xl font-bold text-gray-900">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1 lg:gap-2 mb-1">
+            <h3 className="text-base lg:text-2xl font-bold text-gray-900">
               {loading ? '...' : formatCurrency(periodStats.totalRevenue)}
             </h3>
-            <div className="flex items-center text-xs text-green-500 bg-green-50 px-2 py-1 rounded-xl">
+            <div className="flex items-center text-xs text-green-500 bg-green-50 px-1 lg:px-2 py-1 rounded-lg lg:rounded-xl">
               <TrendingUp className="w-3 h-3 mr-1" />
-              <span>Period Revenue</span>
+              <span>Revenue</span>
             </div>
           </div>
-          <p className="text-sm text-gray-600 mb-4">
+          <p className="text-xs lg:text-sm text-gray-600 mb-2 lg:mb-4 hidden sm:block">
             {loading ? 'Loading...' : `Revenue from ${orderAnalyticsData.reduce((sum, day) => sum + day.completedOrders, 0)} completed orders in last ${chartPeriod === '7days' ? '7 days' : chartPeriod === '30days' ? '30 days' : '90 days'}`}
           </p>
-          <div className="flex items-center gap-4 mb-4">
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-indigo-500"></div>
+          <div className="flex items-center gap-2 lg:gap-4 mb-2 lg:mb-4 hidden sm:flex">
+            <div className="flex items-center gap-1">
+              <div className="w-2 h-2 lg:w-3 lg:h-3 rounded-full bg-indigo-500"></div>
               <span className="text-xs">Daily Revenue</span>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-green-500"></div>
+            <div className="flex items-center gap-1">
+              <div className="w-2 h-2 lg:w-3 lg:h-3 rounded-full bg-green-500"></div>
               <span className="text-xs">Trend</span>
             </div>
           </div>
-          <div className="h-64">
+          <div className="h-32 lg:h-64 overflow-hidden">
             {loading ? (
               <div className="flex items-center justify-center h-full">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
@@ -1111,21 +1117,21 @@ export default function RestaurantDashboard() {
         </div>
       </div>
       {/* Recent Order Activities */}
-      <div className="bg-white rounded-3xl shadow border border-gray-200">
-        <div className="p-6 border-b">
-          <div className="flex items-center justify-between">
+      <div className="bg-white rounded-2xl lg:rounded-3xl shadow border border-gray-200">
+        <div className="p-4 lg:p-6 border-b">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h2 className="font-semibold text-gray-900">Recent Order Activities</h2>
+              <h2 className="text-base lg:text-lg font-semibold text-gray-900">Recent Order Activities</h2>
               <p className="text-xs text-gray-500">Real-time order updates from your restaurant</p>
             </div>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2 text-sm text-gray-500">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 lg:gap-4">
+              <div className="flex items-center gap-2 text-xs lg:text-sm text-gray-500">
                 <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
                 <span>Live Updates</span>
               </div>
               <Link
                 href="/restaurant/orders"
-                className="text-sm text-blue-600 hover:text-blue-800 font-medium"
+                className="text-xs lg:text-sm text-blue-600 hover:text-blue-800 font-medium"
               >
                 View All Orders →
               </Link>
@@ -1145,8 +1151,8 @@ export default function RestaurantDashboard() {
           </div>
         ) : (
           <>
-            {/* Table Header */}
-            <div className="px-6 py-3 border-b bg-gray-50">
+            {/* Desktop Table Header - Hidden on mobile */}
+            <div className="hidden lg:block px-6 py-3 border-b bg-gray-50">
               <div className="grid grid-cols-7 gap-4">
                 <div className="flex items-center">
                   <span className="text-sm font-medium text-gray-700">Order ID</span>
@@ -1172,7 +1178,7 @@ export default function RestaurantDashboard() {
               </div>
             </div>
 
-            {/* Table Body */}
+            {/* Orders List */}
             <div className="max-h-96 overflow-y-auto">
               {recentOrders.map((order, index) => (
                 <motion.div
@@ -1180,10 +1186,81 @@ export default function RestaurantDashboard() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.1 }}
-                  className="px-6 py-4 border-b last:border-b-0 hover:bg-gray-50 transition cursor-pointer"
+                  className="p-4 lg:px-6 lg:py-4 border-b last:border-b-0 hover:bg-gray-50 transition cursor-pointer"
                   onClick={() => router.push('/restaurant/orders')}
                 >
-                  <div className="grid grid-cols-7 gap-4 items-center">
+                  {/* Mobile Layout */}
+                  <div className="block lg:hidden space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-mono font-medium text-blue-600">
+                        #{order.unique_order_id}
+                      </span>
+                      <span className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(order.status)}`}>
+                        {getStatusLabel(order.status)}
+                      </span>
+                    </div>
+                    
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-900">{order.customer_name}</p>
+                        <p className="text-xs text-gray-500">{order.customer_phone}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-medium text-gray-900">
+                          {formatCurrency(order.total_amount)}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          {new Date(order.created_at).toLocaleDateString('en-IN', {
+                            month: 'short',
+                            day: '2-digit',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          })}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <div>
+                        {order.order_type === 'online' ? (
+                          <div className="flex items-center gap-1">
+                            <Bike className="w-3 h-3 text-purple-600" />
+                            <span className="text-xs font-medium text-purple-600">Online Order</span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1">
+                            <Utensils className="w-3 h-3 text-blue-600" />
+                            <span className="text-xs font-medium text-blue-600">Table {order.table_number || 'N/A'}</span>
+                          </div>
+                        )}
+                      </div>
+                      <div>
+                        {order.payment_status === 'completed' ? (
+                          <Button
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              downloadInvoice(order)
+                            }}
+                            size="sm"
+                            variant="outline"
+                            disabled={downloadingInvoice === order.id}
+                            className="text-xs h-7 w-7 p-0"
+                          >
+                            {downloadingInvoice === order.id ? (
+                              <div className="animate-spin rounded-full h-3 w-3 border-b border-gray-600"></div>
+                            ) : (
+                              <Download className="w-3 h-3" />
+                            )}
+                          </Button>
+                        ) : (
+                          <span className="text-xs text-gray-400">N/A</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Desktop Layout */}
+                  <div className="hidden lg:grid grid-cols-7 gap-4 items-center">
                     <div>
                       <span className="text-sm font-mono font-medium text-blue-600">
                         #{order.unique_order_id}
