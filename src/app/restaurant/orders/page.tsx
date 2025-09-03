@@ -1276,32 +1276,32 @@ export default function OrdersManagementPage() {
       )}
   
       {/* Real-time Status Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 mb-8">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-6 mb-6 lg:mb-8">
         {statusCards.map((card, index) => (
           <motion.div
             key={card.label}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.1 }}
-            className={`rounded-xl shadow p-6 flex flex-col items-center border transition hover:scale-105 hover:shadow-lg ${card.bg} relative`}
+            className={`rounded-lg lg:rounded-xl shadow p-3 lg:p-6 flex flex-col items-center border transition hover:scale-105 hover:shadow-lg ${card.bg} relative`}
           >
             {/* Real-time indicator for new orders */}
             {card.label === "New Orders" && card.count > 0 && (
               <motion.div 
-                className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full"
+                className="absolute -top-1 -right-1 w-2 h-2 lg:w-3 lg:h-3 bg-red-500 rounded-full"
                 animate={{ scale: [1, 1.2, 1], opacity: [1, 0.7, 1] }}
                 transition={{ duration: 1, repeat: Infinity }}
               />
             )}
             
-            <span className={`text-3xl mb-2 ${card.color}`}>{card.icon}</span>
-            <span className="text-gray-700 font-semibold">{card.label}</span>
+            <span className={`text-xl lg:text-3xl mb-1 lg:mb-2 ${card.color}`}>{card.icon}</span>
+            <span className="text-gray-700 font-semibold text-xs lg:text-base text-center leading-tight">{card.label}</span>
             <motion.span 
               key={card.count}
               initial={{ scale: 1.2 }}
               animate={{ scale: 1 }}
               transition={{ duration: 0.3 }}
-              className="text-2xl font-bold mt-2"
+              className="text-xl lg:text-2xl font-bold mt-1 lg:mt-2"
             >
               {card.count}
             </motion.span>

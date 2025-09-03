@@ -223,7 +223,7 @@ function RestaurantLayoutContent({
         ${collapsed ? 'md:ml-16' : 'md:ml-56'}
       `}>
         {/* Page Content */}
-        <section className="flex-1 p-4 pt-16 md:pt-4">
+        <section className="flex-1 p-2 pt-16 md:p-4 md:pt-4">
           {children}
         </section>
       </main>
