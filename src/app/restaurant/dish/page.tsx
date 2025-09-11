@@ -1,13 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { Pencil, Trash2, Clock, IndianRupee, Utensils, Check, ChevronDown, Eye, EyeOff, Plus, X } from 'lucide-react'
+import { Pencil, Trash2, Clock, IndianRupee, Utensils, Check, ChevronDown, Eye, EyeOff, Plus, X, Package, Link as LinkIcon, ExternalLink } from 'lucide-react'
 import { Combobox } from '@headlessui/react'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/Dialog'
 import { ImageUpload } from '@/components/ui/ImageUpload'
 import { useRestaurant } from '@/hooks/useRestaurant'
 import { useMenuItems } from '@/hooks/useMenuItems'
+import Link from 'next/link'
 
 const dishTypes = [
   'Starter',
@@ -43,7 +44,8 @@ export default function DishManagementPage() {
     prepTime: '',
     tags: '',
     hasQuantityOptions: false,
-    quantityOptions: [{ label: '', price: '', isDefault: false }]
+    quantityOptions: [{ label: '', price: '', isDefault: false }],
+    useInventoryDeduction: false
   })
   
   const [query, setQuery] = useState('')
@@ -163,14 +165,15 @@ export default function DishManagementPage() {
       const dishData = {
         name: form.name,
         price: form.hasQuantityOptions ? 0.01 : parseFloat(form.price), // Use minimal price for dishes with quantity options
-        description: form.ingredients || 'No description provided',
+        description: form.useInventoryDeduction ? 'Inventory-managed dish' : (form.ingredients || 'No description provided'),
         preparation_time: parseInt(form.prepTime),
         image_url: form.image || undefined,
         cloudinary_public_id: form.imagePublicId || undefined,
         dish_type: form.type || undefined,
-        ingredients: form.ingredients || undefined,
+        ingredients: form.useInventoryDeduction ? undefined : (form.ingredients || undefined),
         tags: form.tags || undefined,
         has_quantity_options: form.hasQuantityOptions,
+        use_inventory_deduction: form.useInventoryDeduction,
         quantity_options: form.hasQuantityOptions ? form.quantityOptions
           .filter(opt => opt.label && opt.price)
           .map((opt, index) => ({
@@ -194,7 +197,8 @@ export default function DishManagementPage() {
           prepTime: '',
           tags: '',
           hasQuantityOptions: false,
-          quantityOptions: [{ label: '', price: '', isDefault: false }]
+          quantityOptions: [{ label: '', price: '', isDefault: false }],
+          useInventoryDeduction: false
         })
         setQuery('') // Clear the search query when form is reset
         alert('Dish added successfully!')
@@ -560,16 +564,78 @@ export default function DishManagementPage() {
               </div>
             )}
             
+            {/* Inventory Integration Section */}
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-1">Ingredients (optional)</label>
-              <input
-                name="ingredients"
-                value={form.ingredients}
-                onChange={handleChange}
-                className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black"
-                placeholder="List ingredients"
-              />
+              <div className="flex items-center justify-between mb-2">
+                <label className="block text-sm font-medium">Automatic Inventory Deduction</label>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, useInventoryDeduction: !form.useInventoryDeduction })}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                      form.useInventoryDeduction ? 'bg-black' : 'bg-gray-200'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        form.useInventoryDeduction ? 'translate-x-6' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
+              
+              {form.useInventoryDeduction ? (
+                <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                  <div className="flex items-start gap-2">
+                    <Package className="w-4 h-4 text-green-600 mt-0.5" />
+                    <div className="flex-1">
+                      <p className="text-sm text-green-800 font-medium">Inventory Integration Enabled</p>
+                      <p className="text-xs text-green-600 mt-1">
+                        This dish will automatically deduct ingredients from inventory when ordered.
+                      </p>
+                      <div className="mt-2">
+                        <Link 
+                          href="/restaurant/inventory?tab=recipes" 
+                          className="inline-flex items-center gap-1 text-xs text-green-700 hover:text-green-800 underline"
+                        >
+                          <LinkIcon className="w-3 h-3" />
+                          Set up ingredient mapping
+                          <ExternalLink className="w-3 h-3" />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
+                  <div className="flex items-start gap-2">
+                    <Package className="w-4 h-4 text-gray-500 mt-0.5" />
+                    <div className="flex-1">
+                      <p className="text-sm text-gray-700 font-medium">Manual Ingredient Management</p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        Ingredients will be listed for display only. No automatic inventory deduction.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
+
+            {/* Fallback ingredients field for non-inventory dishes */}
+            {!form.useInventoryDeduction && (
+              <div className="mb-4">
+                <label className="block text-sm font-medium mb-1">Ingredients (optional)</label>
+                <input
+                  name="ingredients"
+                  value={form.ingredients}
+                  onChange={handleChange}
+                  className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black"
+                  placeholder="List ingredients for display"
+                />
+                <p className="text-xs text-gray-500 mt-1">These ingredients will be shown to customers but won't affect inventory</p>
+              </div>
+            )}
             
             <div className="mb-4">
               <label className="block text-sm font-medium mb-1">
@@ -652,6 +718,12 @@ export default function DishManagementPage() {
                           }`}>
                             {dish.is_available ? 'Available' : 'Not Available'}
                           </span>
+                          {dish.use_inventory_deduction && (
+                            <span className="px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded-full flex items-center gap-1">
+                              <Package className="w-3 h-3" />
+                              Auto Inventory
+                            </span>
+                          )}
                         </div>
                         
                         <div className="flex items-center gap-4 mt-2">
@@ -680,9 +752,24 @@ export default function DishManagementPage() {
                           </div>
                         </div>
                         
-                        <p className="text-gray-600 mt-2 text-sm">
-                          {dish.ingredients || dish.description}
-                        </p>
+                        <div className="mt-2">
+                          {dish.use_inventory_deduction ? (
+                            <div className="flex items-center gap-2 text-sm">
+                              <Package className="w-4 h-4 text-purple-600" />
+                              <span className="text-purple-700 font-medium">Inventory-managed dish</span>
+                              <Link 
+                                href="/restaurant/inventory?tab=recipes" 
+                                className="text-xs text-purple-600 hover:text-purple-800 underline"
+                              >
+                                Manage ingredients
+                              </Link>
+                            </div>
+                          ) : (
+                            <p className="text-gray-600 text-sm">
+                              {dish.ingredients || dish.description}
+                            </p>
+                          )}
+                        </div>
                         
                         {dish.tags && (
                           <div className="flex flex-wrap gap-1 mt-2">

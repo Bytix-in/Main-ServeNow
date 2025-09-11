@@ -29,6 +29,25 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Validate availability for each menu item before creating the order
+    try {
+      const { checkMenuItemAvailability } = await import('@/lib/inventory-service')
+      for (const it of items || []) {
+        const menuItemId = it.menu_item_id || it.menuItemId || it.id
+        const quantity = it.quantity || 1
+        const selectedOption = it.selected_option || it.selectedOption
+        const availability = await checkMenuItemAvailability(menuItemId, quantity, selectedOption)
+        if (!availability.available) {
+          return NextResponse.json(
+            { error: `Item unavailable due to low stock: ${availability.shortages.join(', ')}` },
+            { status: 409 }
+          )
+        }
+      }
+    } catch (e) {
+      console.warn('Availability check failed, proceeding:', e)
+    }
+
     // Create order using the existing utility function
     const orderResult = await createOrderWithValidation({
       restaurant_id,
@@ -57,6 +76,21 @@ export async function POST(request: NextRequest) {
     }
 
     const order = orderResult.order
+
+    // Deduct inventory (best-effort)
+    try {
+      const { deductInventoryForOrder } = await import('@/lib/inventory-service')
+      await deductInventoryForOrder({
+        restaurant_id,
+        items: (items || []).map((i: any) => ({ 
+          menu_item_id: i.menu_item_id || i.menuItemId || i.id, 
+          quantity: i.quantity || 1,
+          selected_option: i.selected_option || i.selectedOption
+        }))
+      })
+    } catch (e) {
+      console.error('Inventory deduction failed (cash):', e)
+    }
 
     return NextResponse.json({
       success: true,

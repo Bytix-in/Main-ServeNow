@@ -12,7 +12,7 @@ interface Restaurant {
   slug: string;
   address?: string;
   phone_number?: string;
-  cuisine_tags?: string;
+  cuisine_tags?: string; 
 }
 
 interface MenuItem {

@@ -12,7 +12,8 @@ import {
   CreditCard,
   Menu,
   BarChart3,
-  X
+  X,
+  Settings
 } from 'lucide-react'
 import { RestaurantProtectedRoute } from '@/components/auth/RestaurantProtectedRoute'
 import { useAuth } from '@/contexts/AuthContext'
@@ -176,6 +177,16 @@ function RestaurantLayoutContent({
             </Link>
 
             <Link
+              href="/restaurant/inventory"
+              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/inventory' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
+            >
+              <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7h18M3 12h18M3 17h18" />
+              </svg>
+              {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Inventory</span>}
+            </Link>
+
+            <Link
               href="/restaurant/dish"
               className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/dish' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
             >
@@ -196,6 +207,14 @@ function RestaurantLayoutContent({
               <p className="text-xs font-medium text-gray-500 mb-2">Others</p>
             )}
             <div className="space-y-1">
+              <Link
+                href="/restaurant/settings"
+                className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/settings' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
+              >
+                <Settings className="w-5 h-5 flex-shrink-0" />
+                {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Settings</span>}
+              </Link>
+
               <Link
                 href="/restaurant/support"
                 className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/support' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
