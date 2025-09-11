@@ -126,6 +126,21 @@ export async function POST(request: NextRequest) {
 
         const order = orderResult.order
 
+        // Deduct inventory (best-effort)
+        try {
+          const { deductInventoryForOrder } = await import('@/lib/inventory-service')
+          await deductInventoryForOrder({
+            restaurant_id,
+            items: (items || []).map((i: any) => ({ 
+              menu_item_id: i.menu_item_id || i.menuItemId || i.id, 
+              quantity: i.quantity || 1,
+              selected_option: i.selected_option || i.selectedOption
+            }))
+          })
+        } catch (e) {
+          console.error('Inventory deduction failed (manual payment):', e)
+        }
+
         return NextResponse.json({
           success: true,
           order_id: order.id,
@@ -139,6 +154,25 @@ export async function POST(request: NextRequest) {
           { status: 500 }
         )
       }
+    }
+
+    // Validate availability for each menu item before creating the order
+    try {
+      const { checkMenuItemAvailability } = await import('@/lib/inventory-service')
+      for (const it of items || []) {
+        const menuItemId = it.menu_item_id || it.menuItemId || it.id
+        const quantity = it.quantity || 1
+        const selectedOption = it.selected_option || it.selectedOption
+        const availability = await checkMenuItemAvailability(menuItemId, quantity, selectedOption)
+        if (!availability.available) {
+          return NextResponse.json(
+            { error: `Item unavailable due to low stock: ${availability.shortages.join(', ')}` },
+            { status: 409 }
+          )
+        }
+      }
+    } catch (e) {
+      console.warn('Availability check failed, proceeding:', e)
     }
 
     // Create order using enhanced validation
@@ -169,6 +203,21 @@ export async function POST(request: NextRequest) {
     }
 
     const order = orderResult.order
+
+    // Deduct inventory (best-effort)
+    try {
+      const { deductInventoryForOrder } = await import('@/lib/inventory-service')
+      await deductInventoryForOrder({
+        restaurant_id,
+        items: (items || []).map((i: any) => ({ 
+          menu_item_id: i.menu_item_id || i.menuItemId || i.id, 
+          quantity: i.quantity || 1,
+          selected_option: i.selected_option || i.selectedOption
+        }))
+      })
+    } catch (e) {
+      console.error('Inventory deduction failed:', e)
+    }
 
 
     // Create Cashfree order directly (no separate auth needed)

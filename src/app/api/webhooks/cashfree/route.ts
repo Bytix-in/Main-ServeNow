@@ -81,6 +81,22 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'Failed to update order' }, { status: 500 })
       }
 
+      // Trigger inventory deduction (best-effort)
+      try {
+        const { deductInventoryForOrder } = await import('@/lib/inventory-service')
+        const items = Array.isArray(dbOrder.items) ? dbOrder.items : []
+        await deductInventoryForOrder({
+          restaurant_id: dbOrder.restaurant_id,
+          items: items.map((i: any) => ({ 
+            menu_item_id: i.menu_item_id || i.menuItemId || i.id, 
+            quantity: i.quantity || 1,
+            selected_option: i.selected_option || i.selectedOption
+          }))
+        })
+      } catch (e) {
+        console.error('Inventory deduction failed (webhook):', e)
+      }
+
       return NextResponse.json({ success: true, message: 'Payment confirmed' })
     }
 

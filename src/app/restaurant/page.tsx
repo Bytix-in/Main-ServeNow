@@ -52,6 +52,24 @@ import {
   ReferenceDot
 } from 'recharts'
 
+function LowStockBanner({ restaurantId }: { restaurantId: string }) {
+  const [data, setData] = useState<any | null>(null)
+  useEffect(() => {
+    if (!restaurantId) return
+    const params = new URLSearchParams({ restaurant_id: restaurantId })
+    fetch(`/api/inventory/summary?${params.toString()}`).then(r=>r.json()).then(setData).catch(()=>{})
+  }, [restaurantId])
+  const low = data?.low_stock_count || 0
+  const out = data?.out_of_stock_count || 0
+  if (!low && !out) return null
+  return (
+    <div className="mb-4 p-4 rounded-xl border bg-yellow-50 text-yellow-800">
+      <div className="font-medium">Inventory Alerts</div>
+      <div className="text-sm mt-1">{out} out of stock, {low} low stock item(s). <Link href="/restaurant/inventory" className="underline">Review inventory</Link></div>
+    </div>
+  )
+}
+
 interface DashboardStats {
   totalOrders: number
   totalRevenue: number

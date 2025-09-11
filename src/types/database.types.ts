@@ -302,6 +302,175 @@ export type Database = {
           updated_at?: string
         }
       }
+      inventory_items: {
+        Row: {
+          item_id: string
+          restaurant_id: string
+          item_name: string
+          category: string
+          unit: string
+          quantity_available: number
+          minimum_threshold: number
+          cost_per_unit: number
+          supplier_id: string | null
+          last_updated: string
+          created_at: string
+        }
+        Insert: {
+          item_id?: string
+          restaurant_id: string
+          item_name: string
+          category?: string
+          unit: string
+          quantity_available?: number
+          minimum_threshold?: number
+          cost_per_unit?: number
+          supplier_id?: string | null
+          last_updated?: string
+          created_at?: string
+        }
+        Update: {
+          item_id?: string
+          restaurant_id?: string
+          item_name?: string
+          category?: string
+          unit?: string
+          quantity_available?: number
+          minimum_threshold?: number
+          cost_per_unit?: number
+          supplier_id?: string | null
+          last_updated?: string
+          created_at?: string
+        }
+      }
+      suppliers: {
+        Row: {
+          supplier_id: string
+          restaurant_id: string
+          supplier_name: string
+          contact_person: string | null
+          phone: string | null
+          email: string | null
+          address: string | null
+          created_at: string
+        }
+        Insert: {
+          supplier_id?: string
+          restaurant_id: string
+          supplier_name: string
+          contact_person?: string | null
+          phone?: string | null
+          email?: string | null
+          address?: string | null
+          created_at?: string
+        }
+        Update: {
+          supplier_id?: string
+          restaurant_id?: string
+          supplier_name?: string
+          contact_person?: string | null
+          phone?: string | null
+          email?: string | null
+          address?: string | null
+          created_at?: string
+        }
+      }
+      recipes: {
+        Row: {
+          recipe_id: string
+          restaurant_id: string
+          dish_id: string
+          ingredient_id: string
+          quantity_required: number
+          portion_multiplier: number
+          portion_label: string
+          created_at: string
+        }
+        Insert: {
+          recipe_id?: string
+          restaurant_id: string
+          dish_id: string
+          ingredient_id: string
+          quantity_required: number
+          portion_multiplier?: number
+          portion_label?: string
+          created_at?: string
+        }
+        Update: {
+          recipe_id?: string
+          restaurant_id?: string
+          dish_id?: string
+          ingredient_id?: string
+          quantity_required?: number
+          portion_multiplier?: number
+          portion_label?: string
+          created_at?: string
+        }
+      }
+      stock_logs: {
+        Row: {
+          log_id: string
+          item_id: string
+          restaurant_id: string
+          change_type: string
+          quantity_changed: number
+          reason: string | null
+          order_id: string | null
+          timestamp: string
+          created_at: string
+        }
+        Insert: {
+          log_id?: string
+          item_id: string
+          restaurant_id: string
+          change_type: string
+          quantity_changed: number
+          reason?: string | null
+          order_id?: string | null
+          timestamp?: string
+          created_at?: string
+        }
+        Update: {
+          log_id?: string
+          item_id?: string
+          restaurant_id?: string
+          change_type?: string
+          quantity_changed?: number
+          reason?: string | null
+          order_id?: string | null
+          timestamp?: string
+          created_at?: string
+        }
+      }
+      stock_reservations: {
+        Row: {
+          reservation_id: string
+          item_id: string
+          restaurant_id: string
+          order_id: string
+          quantity_reserved: number
+          expires_at: string
+          created_at: string
+        }
+        Insert: {
+          reservation_id?: string
+          item_id: string
+          restaurant_id: string
+          order_id: string
+          quantity_reserved: number
+          expires_at: string
+          created_at?: string
+        }
+        Update: {
+          reservation_id?: string
+          item_id?: string
+          restaurant_id?: string
+          order_id?: string
+          quantity_reserved?: number
+          expires_at?: string
+          created_at?: string
+        }
+      }
 
     }
   }
