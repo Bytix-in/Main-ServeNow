@@ -1855,6 +1855,36 @@ export default function OrdersManagementPage() {
                           </div>
                         )}
                       </div>
+                      
+                      {/* Right side action buttons */}
+                      <div className="flex items-center gap-2">
+                        {/* View Details Button */}
+                        <button
+                          onClick={() => {
+                            setSelectedOrderId(order.id);
+                            setShowOrderDetails(true);
+                          }}
+                          className="px-2 lg:px-3 py-1 bg-blue-50 text-blue-700 text-xs rounded hover:bg-blue-100 transition border border-blue-200 flex items-center gap-1"
+                        >
+                          <span>👁️</span>
+                          <span className="hidden sm:inline">View Details</span>
+                          <span className="sm:hidden">View</span>
+                        </button>
+
+                        {/* Print Invoice Button - Only for completed payments */}
+                        {order.payment_status === 'completed' && (
+                          <button
+                            onClick={() => printInvoice(order.id, order.customer_phone)}
+                            disabled={isPrintingInvoice}
+                            className="px-2 lg:px-3 py-1 bg-green-50 text-green-700 text-xs rounded hover:bg-green-100 transition border border-green-200 flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                            title="Print Invoice"
+                          >
+                            <span>{isPrintingInvoice ? '⏳' : '🖨️'}</span>
+                            <span className="hidden sm:inline">{isPrintingInvoice ? 'Printing...' : 'Print Invoice'}</span>
+                            <span className="sm:hidden">{isPrintingInvoice ? 'Print...' : 'Print'}</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </motion.div>
                 );

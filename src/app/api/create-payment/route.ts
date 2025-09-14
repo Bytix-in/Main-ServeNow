@@ -128,14 +128,22 @@ export async function POST(request: NextRequest) {
 
         // Deduct inventory (best-effort)
         try {
+          console.log('🔍 Manual payment - Original items structure:', JSON.stringify(items, null, 2))
+          
+          const mappedItems = (items || []).map((i: any) => {
+            const mappedItem = { 
+              menu_item_id: i.menu_item_id || i.menuItemId || i.id || i.dish_id, 
+              quantity: i.quantity || 1,
+              selected_option: i.selected_option || i.selectedOption
+            }
+            console.log('🔍 Manual payment - Mapped item:', mappedItem)
+            return mappedItem
+          })
+          
           const { deductInventoryForOrder } = await import('@/lib/inventory-service')
           await deductInventoryForOrder({
             restaurant_id,
-            items: (items || []).map((i: any) => ({ 
-              menu_item_id: i.menu_item_id || i.menuItemId || i.id, 
-              quantity: i.quantity || 1,
-              selected_option: i.selected_option || i.selectedOption
-            }))
+            items: mappedItems
           })
         } catch (e) {
           console.error('Inventory deduction failed (manual payment):', e)
@@ -206,14 +214,24 @@ export async function POST(request: NextRequest) {
 
     // Deduct inventory (best-effort)
     try {
+      console.log('🔍 Original items structure:', JSON.stringify(items, null, 2))
+      
+      const mappedItems = (items || []).map((i: any) => {
+        const mappedItem = { 
+          menu_item_id: i.menu_item_id || i.menuItemId || i.id || i.dish_id, 
+          quantity: i.quantity || 1,
+          selected_option: i.selected_option || i.selectedOption
+        }
+        console.log('🔍 Mapped item:', mappedItem)
+        return mappedItem
+      })
+      
+      console.log('🔍 Final mapped items for inventory:', JSON.stringify(mappedItems, null, 2))
+      
       const { deductInventoryForOrder } = await import('@/lib/inventory-service')
       await deductInventoryForOrder({
         restaurant_id,
-        items: (items || []).map((i: any) => ({ 
-          menu_item_id: i.menu_item_id || i.menuItemId || i.id, 
-          quantity: i.quantity || 1,
-          selected_option: i.selected_option || i.selectedOption
-        }))
+        items: mappedItems
       })
     } catch (e) {
       console.error('Inventory deduction failed:', e)

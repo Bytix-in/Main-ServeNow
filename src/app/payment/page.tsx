@@ -41,6 +41,12 @@ export default function PaymentPage() {
 
   const initializePayment = async () => {
     try {
+      console.log('🔍 Payment page - Initializing payment');
+      console.log('🔍 Session ID:', sessionId);
+      console.log('🔍 Order ID:', orderId);
+      console.log('🔍 Environment:', environment);
+      console.log('🔍 Cashfree SDK available:', typeof window !== 'undefined' && (window as any).Cashfree);
+      
       if (typeof window !== 'undefined' && (window as any).Cashfree) {
         const cashfree = new (window as any).Cashfree({
           mode: environment === 'production' ? 'production' : 'sandbox'
@@ -51,10 +57,12 @@ export default function PaymentPage() {
           redirectTarget: '_self'
         };
 
+        console.log('🔍 Checkout options:', checkoutOptions);
         setLoading(false);
 
         // Initialize payment
-        await cashfree.checkout(checkoutOptions);
+        const result = await cashfree.checkout(checkoutOptions);
+        console.log('🔍 Checkout result:', result);
         
       } else {
         throw new Error('Cashfree SDK not loaded');

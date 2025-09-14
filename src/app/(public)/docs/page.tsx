@@ -33,7 +33,23 @@ import {
   UserCheck,
   ShoppingCart,
   Receipt,
-  TrendingUp
+  TrendingUp,
+  Package,
+  Calculator,
+  Scale,
+  AlertTriangle,
+  FileText,
+  Palette,
+  History,
+  Send,
+  Download,
+  BarChart,
+  Globe,
+  Monitor,
+  Keyboard,
+  WifiOff,
+  Cloud,
+  Layout
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -76,7 +92,10 @@ const docSections: DocSection[] = [
       { id: 'qr-ordering', title: 'QR Code Ordering System' },
       { id: 'menu-management', title: 'Digital Menu Management' },
       { id: 'order-tracking', title: 'Real-time Order Tracking' },
-      { id: 'user-roles', title: 'Multi-user Access Control' }
+      { id: 'user-roles', title: 'Multi-user Access Control' },
+      { id: 'inventory-management', title: 'Inventory Management' },
+      { id: 'e-invoice-billing', title: 'E-Invoice Billing' },
+      { id: 'ordering-panels', title: 'Online & Offline Ordering' }
     ]
   },
   {
@@ -4280,6 +4299,569 @@ export default function DocsPage() {
                       </li>
                     </ul>
                   </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+
+      case 'inventory-management':
+        return (
+          <div className="space-y-8">
+            <div>
+              <h1 className="text-4xl font-bold text-white mb-4">Inventory Management</h1>
+              <p className="text-xl text-gray-300 leading-relaxed">
+                Comprehensive inventory tracking system that automatically manages stock levels, 
+                tracks ingredient usage, and ensures optimal inventory control for your restaurant operations.
+              </p>
+            </div>
+
+            <div className="bg-black/40 backdrop-blur-lg p-8 rounded-2xl border border-white/10">
+              <h2 className="text-2xl font-bold text-white mb-6 flex items-center">
+                <Package className="w-6 h-6 mr-3 text-blue-400" />
+                Real-time Inventory Tracking
+              </h2>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div className="space-y-6">
+                  <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                    <h3 className="text-lg font-bold text-white mb-4">Automatic Stock Deduction</h3>
+                    <div className="space-y-3">
+                      {[
+                        { step: 1, text: "Orders automatically deduct ingredients from inventory", icon: <ShoppingCart className="w-4 h-4 text-green-400" /> },
+                        { step: 2, text: "Recipe-based calculations ensure accurate usage tracking", icon: <Calculator className="w-4 h-4 text-blue-400" /> },
+                        { step: 3, text: "Portion size multipliers adjust ingredient quantities", icon: <Scale className="w-4 h-4 text-purple-400" /> },
+                        { step: 4, text: "Real-time updates prevent overselling", icon: <RefreshCw className="w-4 h-4 text-yellow-400" /> }
+                      ].map((item, index) => (
+                        <div key={index} className="flex items-center space-x-3 p-3 bg-black/40 rounded-lg">
+                          <div className="w-8 h-8 bg-blue-500/20 rounded-full flex items-center justify-center">
+                            {item.icon}
+                          </div>
+                          <div>
+                            <div className="font-medium text-white">{item.text}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                    <h3 className="text-lg font-bold text-white mb-4">Stock Monitoring</h3>
+                    <div className="space-y-3">
+                      {[
+                        "Low stock alerts when items reach minimum threshold",
+                        "Expiry date tracking for perishable items",
+                        "Category-based organization (proteins, vegetables, spices)",
+                        "Supplier information and cost tracking",
+                        "Usage analytics and consumption patterns"
+                      ].map((feature, index) => (
+                        <div key={index} className="flex items-start space-x-3">
+                          <CheckCircle className="w-4 h-4 text-green-400 mt-1 flex-shrink-0" />
+                          <span className="text-gray-300">{feature}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-6">
+                  <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                    <h3 className="text-lg font-bold text-white mb-4">Inventory Categories</h3>
+                    <div className="space-y-4">
+                      {[
+                        { name: "Proteins", desc: "Meat, poultry, seafood, dairy products", icon: "🥩", color: "red" },
+                        { name: "Vegetables", desc: "Fresh produce, herbs, leafy greens", icon: "🥬", color: "green" },
+                        { name: "Pantry Items", desc: "Grains, spices, oils, condiments", icon: "🌾", color: "yellow" },
+                        { name: "Beverages", desc: "Soft drinks, juices, alcoholic beverages", icon: "🥤", color: "blue" },
+                        { name: "Supplies", desc: "Disposables, cleaning supplies, packaging", icon: "📦", color: "purple" }
+                      ].map((category, index) => (
+                        <div key={index} className={`bg-${category.color}-500/10 p-4 rounded-lg border border-${category.color}-500/20`}>
+                          <div className="flex items-center space-x-3">
+                            <span className="text-2xl">{category.icon}</span>
+                            <div>
+                              <div className={`font-bold text-${category.color}-400`}>{category.name}</div>
+                              <div className="text-sm text-gray-400">{category.desc}</div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                    <h3 className="text-lg font-bold text-white mb-4">Smart Features</h3>
+                    <div className="space-y-3">
+                      {[
+                        "Automatic reorder suggestions based on usage patterns",
+                        "Waste tracking and cost analysis",
+                        "Integration with supplier management",
+                        "Barcode scanning for quick updates",
+                        "Multi-location inventory support"
+                      ].map((feature, index) => (
+                        <div key={index} className="flex items-start space-x-3">
+                          <Star className="w-4 h-4 text-yellow-400 mt-1 flex-shrink-0" />
+                          <span className="text-gray-300">{feature}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-black/40 backdrop-blur-lg p-8 rounded-2xl border border-white/10">
+              <h2 className="text-2xl font-bold text-white mb-6">Inventory Dashboard</h2>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                  <div className="w-12 h-12 bg-red-500/20 rounded-xl flex items-center justify-center mb-4">
+                    <AlertTriangle className="w-6 h-6 text-red-400" />
+                  </div>
+                  <h3 className="text-lg font-bold text-white mb-3">Low Stock Alerts</h3>
+                  <ul className="space-y-2 text-sm text-gray-400">
+                    <li>• Real-time notifications when stock is low</li>
+                    <li>• Email alerts to management</li>
+                    <li>• Priority-based alert system</li>
+                    <li>• Customizable threshold settings</li>
+                    <li>• Historical usage analysis</li>
+                  </ul>
+                </div>
+
+                <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                  <div className="w-12 h-12 bg-green-500/20 rounded-xl flex items-center justify-center mb-4">
+                    <TrendingUp className="w-6 h-6 text-green-400" />
+                  </div>
+                  <h3 className="text-lg font-bold text-white mb-3">Usage Analytics</h3>
+                  <ul className="space-y-2 text-sm text-gray-400">
+                    <li>• Consumption pattern analysis</li>
+                    <li>• Peak usage time tracking</li>
+                    <li>• Cost per dish calculations</li>
+                    <li>• Seasonal usage trends</li>
+                    <li>• Waste reduction insights</li>
+                  </ul>
+                </div>
+
+                <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                  <div className="w-12 h-12 bg-blue-500/20 rounded-xl flex items-center justify-center mb-4">
+                    <Package className="w-6 h-6 text-blue-400" />
+                  </div>
+                  <h3 className="text-lg font-bold text-white mb-3">Stock Management</h3>
+                  <ul className="space-y-2 text-sm text-gray-400">
+                    <li>• Bulk import/export capabilities</li>
+                    <li>• Supplier integration</li>
+                    <li>• Batch tracking and lot numbers</li>
+                    <li>• Expiry date management</li>
+                    <li>• Multi-unit conversions</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+
+      case 'e-invoice-billing':
+        return (
+          <div className="space-y-8">
+            <div>
+              <h1 className="text-4xl font-bold text-white mb-4">E-Invoice Billing</h1>
+              <p className="text-xl text-gray-300 leading-relaxed">
+                Automated invoice generation system that creates professional, compliant invoices 
+                instantly from order data, supporting both digital delivery and print formats.
+              </p>
+            </div>
+
+            <div className="bg-black/40 backdrop-blur-lg p-8 rounded-2xl border border-white/10">
+              <h2 className="text-2xl font-bold text-white mb-6 flex items-center">
+                <Receipt className="w-6 h-6 mr-3 text-blue-400" />
+                Dynamic Invoice Generation
+              </h2>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div className="space-y-6">
+                  <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                    <h3 className="text-lg font-bold text-white mb-4">Instant Invoice Creation</h3>
+                    <div className="space-y-3">
+                      {[
+                        { step: 1, text: "Invoices generated automatically upon order completion", icon: <Zap className="w-4 h-4 text-yellow-400" /> },
+                        { step: 2, text: "Real-time data extraction from order details", icon: <Database className="w-4 h-4 text-blue-400" /> },
+                        { step: 3, text: "Professional formatting with restaurant branding", icon: <Palette className="w-4 h-4 text-purple-400" /> },
+                        { step: 4, text: "Multiple format support (PDF, HTML, Print)", icon: <FileText className="w-4 h-4 text-green-400" /> }
+                      ].map((item, index) => (
+                        <div key={index} className="flex items-center space-x-3 p-3 bg-black/40 rounded-lg">
+                          <div className="w-8 h-8 bg-blue-500/20 rounded-full flex items-center justify-center">
+                            {item.icon}
+                          </div>
+                          <div>
+                            <div className="font-medium text-white">{item.text}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                    <h3 className="text-lg font-bold text-white mb-4">Invoice Features</h3>
+                    <div className="space-y-3">
+                      {[
+                        "Unique invoice numbers with sequential tracking",
+                        "Restaurant branding and logo integration",
+                        "Itemized order details with quantities and prices",
+                        "Tax calculations and breakdown",
+                        "Payment method and status information",
+                        "Customer contact details and order type",
+                        "Order timestamp and completion time",
+                        "Digital signature and authentication"
+                      ].map((feature, index) => (
+                        <div key={index} className="flex items-start space-x-3">
+                          <CheckCircle className="w-4 h-4 text-green-400 mt-1 flex-shrink-0" />
+                          <span className="text-gray-300">{feature}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-6">
+                  <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                    <h3 className="text-lg font-bold text-white mb-4">Compliance & Security</h3>
+                    <div className="space-y-4">
+                      {[
+                        { name: "Data Integrity", desc: "Immutable order data ensures invoice accuracy", icon: <Shield className="w-5 h-5 text-green-400" /> },
+                        { name: "Customer Verification", desc: "Phone number validation for invoice access", icon: <UserCheck className="w-5 h-5 text-blue-400" /> },
+                        { name: "Audit Trail", desc: "Complete generation history and access logs", icon: <History className="w-5 h-5 text-purple-400" /> },
+                        { name: "Format Standards", desc: "Professional layout meeting business standards", icon: <FileText className="w-5 h-5 text-yellow-400" /> }
+                      ].map((item, index) => (
+                        <div key={index} className="bg-black/40 p-4 rounded-lg border border-white/10">
+                          <div className="flex items-center space-x-3 mb-2">
+                            {item.icon}
+                            <div className="font-bold text-white">{item.name}</div>
+                          </div>
+                          <div className="text-sm text-gray-400">{item.desc}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                    <h3 className="text-lg font-bold text-white mb-4">Delivery Options</h3>
+                    <div className="space-y-3">
+                      {[
+                        "Email delivery to customer",
+                        "SMS with download link",
+                        "Direct print from restaurant dashboard",
+                        "Download for offline storage",
+                        "QR code for easy access"
+                      ].map((option, index) => (
+                        <div key={index} className="flex items-start space-x-3">
+                          <Send className="w-4 h-4 text-blue-400 mt-1 flex-shrink-0" />
+                          <span className="text-gray-300">{option}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-black/40 backdrop-blur-lg p-8 rounded-2xl border border-white/10">
+              <h2 className="text-2xl font-bold text-white mb-6">Invoice Management</h2>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                  <div className="w-12 h-12 bg-green-500/20 rounded-xl flex items-center justify-center mb-4">
+                    <FileText className="w-6 h-6 text-green-400" />
+                  </div>
+                  <h3 className="text-lg font-bold text-white mb-3">Template Customization</h3>
+                  <ul className="space-y-2 text-sm text-gray-400">
+                    <li>• Restaurant logo and branding</li>
+                    <li>• Custom color schemes</li>
+                    <li>• Layout preferences</li>
+                    <li>• Additional information fields</li>
+                    <li>• Multi-language support</li>
+                  </ul>
+                </div>
+
+                <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                  <div className="w-12 h-12 bg-blue-500/20 rounded-xl flex items-center justify-center mb-4">
+                    <Download className="w-6 h-6 text-blue-400" />
+                  </div>
+                  <h3 className="text-lg font-bold text-white mb-3">Export Options</h3>
+                  <ul className="space-y-2 text-sm text-gray-400">
+                    <li>• PDF generation for printing</li>
+                    <li>• HTML for web viewing</li>
+                    <li>• JSON data export</li>
+                    <li>• Batch invoice generation</li>
+                    <li>• Archive and storage</li>
+                  </ul>
+                </div>
+
+                <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                  <div className="w-12 h-12 bg-purple-500/20 rounded-xl flex items-center justify-center mb-4">
+                    <BarChart className="w-6 h-6 text-purple-400" />
+                  </div>
+                  <h3 className="text-lg font-bold text-white mb-3">Invoice Analytics</h3>
+                  <ul className="space-y-2 text-sm text-gray-400">
+                    <li>• Generation frequency tracking</li>
+                    <li>• Customer invoice history</li>
+                    <li>• Revenue reporting</li>
+                    <li>• Payment correlation</li>
+                    <li>• Usage statistics</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+
+      case 'ordering-panels':
+        return (
+          <div className="space-y-8">
+            <div>
+              <h1 className="text-4xl font-bold text-white mb-4">Online & Offline Ordering</h1>
+              <p className="text-xl text-gray-300 leading-relaxed">
+                Flexible ordering system supporting both online digital orders and traditional offline 
+                ordering methods, ensuring seamless operations regardless of connectivity or customer preference.
+              </p>
+            </div>
+
+            <div className="bg-black/40 backdrop-blur-lg p-8 rounded-2xl border border-white/10">
+              <h2 className="text-2xl font-bold text-white mb-6 flex items-center">
+                <Globe className="w-6 h-6 mr-3 text-blue-400" />
+                Online Ordering System
+              </h2>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div className="space-y-6">
+                  <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                    <h3 className="text-lg font-bold text-white mb-4">Digital Ordering Process</h3>
+                    <div className="space-y-3">
+                      {[
+                        { step: 1, text: "Customers access menu via QR code or web link", icon: <QrCode className="w-4 h-4 text-blue-400" /> },
+                        { step: 2, text: "Browse digital menu with real-time availability", icon: <Menu className="w-4 h-4 text-green-400" /> },
+                        { step: 3, text: "Add items to cart with customization options", icon: <ShoppingCart className="w-4 h-4 text-purple-400" /> },
+                        { step: 4, text: "Secure payment processing and order confirmation", icon: <CreditCard className="w-4 h-4 text-yellow-400" /> }
+                      ].map((item, index) => (
+                        <div key={index} className="flex items-center space-x-3 p-3 bg-black/40 rounded-lg">
+                          <div className="w-8 h-8 bg-blue-500/20 rounded-full flex items-center justify-center">
+                            {item.icon}
+                          </div>
+                          <div>
+                            <div className="font-medium text-white">{item.text}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                    <h3 className="text-lg font-bold text-white mb-4">Online Features</h3>
+                    <div className="space-y-3">
+                      {[
+                        "Real-time menu updates and availability",
+                        "Customizable portion sizes and add-ons",
+                        "Order tracking with live status updates",
+                        "Digital payment integration",
+                        "Customer account management",
+                        "Order history and favorites",
+                        "Promotional offers and discounts",
+                        "Multi-language support"
+                      ].map((feature, index) => (
+                        <div key={index} className="flex items-start space-x-3">
+                          <CheckCircle className="w-4 h-4 text-green-400 mt-1 flex-shrink-0" />
+                          <span className="text-gray-300">{feature}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-6">
+                  <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                    <h3 className="text-lg font-bold text-white mb-4">Order Types</h3>
+                    <div className="space-y-4">
+                      {[
+                        { name: "Dine-In Orders", desc: "Table-based ordering with QR codes", icon: "🍽️", color: "blue" },
+                        { name: "Takeaway Orders", desc: "Pickup orders with estimated ready time", icon: "🥡", color: "green" },
+                        { name: "Delivery Orders", desc: "Home delivery with address tracking", icon: "🚚", color: "purple" },
+                        { name: "Drive-Through", desc: "Quick service for mobile customers", icon: "🚗", color: "yellow" }
+                      ].map((type, index) => (
+                        <div key={index} className={`bg-${type.color}-500/10 p-4 rounded-lg border border-${type.color}-500/20`}>
+                          <div className="flex items-center space-x-3">
+                            <span className="text-2xl">{type.icon}</span>
+                            <div>
+                              <div className={`font-bold text-${type.color}-400`}>{type.name}</div>
+                              <div className="text-sm text-gray-400">{type.desc}</div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                    <h3 className="text-lg font-bold text-white mb-4">Payment Integration</h3>
+                    <div className="space-y-3">
+                      {[
+                        "Multiple payment gateways support",
+                        "Digital wallet integration",
+                        "UPI and mobile payments",
+                        "Card payment processing",
+                        "Cash on delivery option",
+                        "Split payment capabilities",
+                        "Refund and cancellation handling",
+                        "Transaction security and encryption"
+                      ].map((feature, index) => (
+                        <div key={index} className="flex items-start space-x-3">
+                          <CreditCard className="w-4 h-4 text-blue-400 mt-1 flex-shrink-0" />
+                          <span className="text-gray-300">{feature}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-black/40 backdrop-blur-lg p-8 rounded-2xl border border-white/10">
+              <h2 className="text-2xl font-bold text-white mb-6 flex items-center">
+                <Monitor className="w-6 h-6 mr-3 text-green-400" />
+                Offline Ordering System
+              </h2>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div className="space-y-6">
+                  <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                    <h3 className="text-lg font-bold text-white mb-4">Traditional Ordering</h3>
+                    <div className="space-y-3">
+                      {[
+                        { step: 1, text: "Staff takes orders manually at tables", icon: <Users className="w-4 h-4 text-blue-400" /> },
+                        { step: 2, text: "Orders entered directly into restaurant system", icon: <Keyboard className="w-4 h-4 text-green-400" /> },
+                        { step: 3, text: "Kitchen receives orders via digital display", icon: <Monitor className="w-4 h-4 text-purple-400" /> },
+                        { step: 4, text: "Payment processed at table or counter", icon: <Receipt className="w-4 h-4 text-yellow-400" /> }
+                      ].map((item, index) => (
+                        <div key={index} className="flex items-center space-x-3 p-3 bg-black/40 rounded-lg">
+                          <div className="w-8 h-8 bg-green-500/20 rounded-full flex items-center justify-center">
+                            {item.icon}
+                          </div>
+                          <div>
+                            <div className="font-medium text-white">{item.text}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                    <h3 className="text-lg font-bold text-white mb-4">Offline Features</h3>
+                    <div className="space-y-3">
+                      {[
+                        "Manual order entry by staff",
+                        "Table management and assignment",
+                        "Order modification and cancellation",
+                        "Cash payment processing",
+                        "Receipt printing",
+                        "Order status updates",
+                        "Customer service notes",
+                        "Staff performance tracking"
+                      ].map((feature, index) => (
+                        <div key={index} className="flex items-start space-x-3">
+                          <CheckCircle className="w-4 h-4 text-green-400 mt-1 flex-shrink-0" />
+                          <span className="text-gray-300">{feature}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-6">
+                  <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                    <h3 className="text-lg font-bold text-white mb-4">Hybrid Operations</h3>
+                    <div className="space-y-4">
+                      {[
+                        { name: "Mixed Ordering", desc: "Support both online and offline orders simultaneously", icon: <RefreshCw className="w-5 h-5 text-blue-400" /> },
+                        { name: "Fallback Mode", desc: "Automatic switch to offline when internet is down", icon: <WifiOff className="w-5 h-5 text-red-400" /> },
+                        { name: "Data Sync", desc: "Automatic synchronization when connectivity returns", icon: <Cloud className="w-5 h-5 text-green-400" /> },
+                        { name: "Unified Dashboard", desc: "Single interface for all order types", icon: <Layout className="w-5 h-5 text-purple-400" /> }
+                      ].map((feature, index) => (
+                        <div key={index} className="bg-black/40 p-4 rounded-lg border border-white/10">
+                          <div className="flex items-center space-x-3 mb-2">
+                            {feature.icon}
+                            <div className="font-bold text-white">{feature.name}</div>
+                          </div>
+                          <div className="text-sm text-gray-400">{feature.desc}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                    <h3 className="text-lg font-bold text-white mb-4">Staff Tools</h3>
+                    <div className="space-y-3">
+                      {[
+                        "Mobile ordering tablets for staff",
+                        "Quick order entry shortcuts",
+                        "Table status management",
+                        "Order queue monitoring",
+                        "Customer information lookup",
+                        "Payment processing tools",
+                        "Order modification interface",
+                        "Performance analytics"
+                      ].map((tool, index) => (
+                        <div key={index} className="flex items-start space-x-3">
+                          <Settings className="w-4 h-4 text-blue-400 mt-1 flex-shrink-0" />
+                          <span className="text-gray-300">{tool}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-black/40 backdrop-blur-lg p-8 rounded-2xl border border-white/10">
+              <h2 className="text-2xl font-bold text-white mb-6">Order Management Dashboard</h2>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                  <div className="w-12 h-12 bg-blue-500/20 rounded-xl flex items-center justify-center mb-4">
+                    <Clock className="w-6 h-6 text-blue-400" />
+                  </div>
+                  <h3 className="text-lg font-bold text-white mb-3">Real-time Monitoring</h3>
+                  <ul className="space-y-2 text-sm text-gray-400">
+                    <li>• Live order status updates</li>
+                    <li>• Queue management system</li>
+                    <li>• Estimated completion times</li>
+                    <li>• Staff assignment tracking</li>
+                    <li>• Performance metrics</li>
+                  </ul>
+                </div>
+
+                <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                  <div className="w-12 h-12 bg-green-500/20 rounded-xl flex items-center justify-center mb-4">
+                    <BarChart className="w-6 h-6 text-green-400" />
+                  </div>
+                  <h3 className="text-lg font-bold text-white mb-3">Analytics & Reporting</h3>
+                  <ul className="space-y-2 text-sm text-gray-400">
+                    <li>• Order volume analysis</li>
+                    <li>• Peak hours identification</li>
+                    <li>• Customer preference tracking</li>
+                    <li>• Revenue optimization</li>
+                    <li>• Staff efficiency metrics</li>
+                  </ul>
+                </div>
+
+                <div className="bg-black/60 p-6 rounded-xl border border-white/10">
+                  <div className="w-12 h-12 bg-purple-500/20 rounded-xl flex items-center justify-center mb-4">
+                    <Settings className="w-6 h-6 text-purple-400" />
+                  </div>
+                  <h3 className="text-lg font-bold text-white mb-3">System Configuration</h3>
+                  <ul className="space-y-2 text-sm text-gray-400">
+                    <li>• Order type preferences</li>
+                    <li>• Payment method settings</li>
+                    <li>• Notification configurations</li>
+                    <li>• Staff role assignments</li>
+                    <li>• System backup options</li>
+                  </ul>
                 </div>
               </div>
             </div>

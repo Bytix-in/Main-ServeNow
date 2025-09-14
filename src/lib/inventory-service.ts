@@ -252,61 +252,123 @@ export async function deductInventoryForOrder(order: {
     items: order.items
   })
 
+  let totalItemsProcessed = 0
+  let totalItemsSkipped = 0
+  let totalIngredientsDeducted = 0
+  const skippedItems: string[] = []
+  const errors: string[] = []
+
   for (const it of order.items) {
+    // Validate required fields
+    if (!it.menu_item_id || it.menu_item_id === 'undefined' || it.menu_item_id === 'null') {
+      console.error(`❌ Skipping inventory deduction for invalid menu_item_id: ${it.menu_item_id}`)
+      skippedItems.push(`Invalid menu_item_id: ${it.menu_item_id}`)
+      totalItemsSkipped++
+      continue
+    }
+    
+    if (!it.quantity || it.quantity <= 0) {
+      console.error(`❌ Skipping inventory deduction for invalid quantity: ${it.quantity}`)
+      skippedItems.push(`Invalid quantity: ${it.quantity}`)
+      totalItemsSkipped++
+      continue
+    }
+    
     console.log(`🔍 Processing item: ${it.menu_item_id}, quantity: ${it.quantity}, selected_option:`, it.selected_option)
     
-    const recipe = await listRecipeForMenuItem(it.menu_item_id)
-    console.log(`🔍 Recipe found for ${it.menu_item_id}:`, recipe)
-    
-    // Determine portion multiplier
-    let portionMultiplier = 1.0 // Default to full portion
-    if (it.selected_option?.multiplier) {
-      portionMultiplier = it.selected_option.multiplier
-    } else if (it.selected_option?.label) {
-      // Try to extract multiplier from label (e.g., "Half" = 0.5, "Full" = 1.0, "Large" = 1.5)
-      const label = it.selected_option.label.toLowerCase()
-      if (label.includes('half') || label.includes('small')) {
-        portionMultiplier = 0.5
-      } else if (label.includes('large') || label.includes('big')) {
-        portionMultiplier = 1.5
-      } else if (label.includes('full') || label.includes('regular')) {
-        portionMultiplier = 1.0
-      }
-    }
-    
-    for (const r of recipe) {
-      // Use portion multiplier if available, otherwise use the recipe's portion_multiplier or default to 1.0
-      const recipeMultiplier = r.portion_multiplier || 1.0
-      const finalMultiplier = portionMultiplier * recipeMultiplier
-      const requiredQty = r.quantity_required * finalMultiplier * it.quantity
+    try {
+      const recipe = await listRecipeForMenuItem(it.menu_item_id)
+      console.log(`🔍 Recipe found for ${it.menu_item_id}:`, recipe)
       
-      console.log(`🔍 Deducting ingredient: ${r.ingredient_id}`)
-      console.log(`🔍 Calculation: ${r.quantity_required} × ${finalMultiplier} × ${it.quantity} = ${requiredQty}`)
-      
-      // Atomic decrement using SQL to avoid race conditions
-      const { error: decError } = await supabaseAdmin.rpc('exec_sql', {
-        sql: `
-          UPDATE inventory_items
-          SET quantity_available = quantity_available - ${requiredQty}, last_updated = NOW()
-          WHERE item_id = '${r.ingredient_id}' AND restaurant_id = '${order.restaurant_id}';
-        `
-      } as any)
-      
-      if (decError) {
-        console.error(`❌ Inventory deduction failed for ${r.ingredient_id}:`, decError.message)
-        throw new Error(decError.message)
+      if (!recipe || recipe.length === 0) {
+        console.warn(`⚠️ No recipes found for menu item ${it.menu_item_id} - skipping inventory deduction`)
+        skippedItems.push(`No recipes for menu item: ${it.menu_item_id}`)
+        totalItemsSkipped++
+        continue
       }
       
-      console.log(`✅ Successfully deducted ${requiredQty} of ${r.ingredient_id}`)
+      // Determine portion multiplier
+      let portionMultiplier = 1.0 // Default to full portion
+      if (it.selected_option?.multiplier) {
+        portionMultiplier = it.selected_option.multiplier
+      } else if (it.selected_option?.label) {
+        // Try to extract multiplier from label (e.g., "Half" = 0.5, "Full" = 1.0, "Large" = 1.5)
+        const label = it.selected_option.label.toLowerCase()
+        if (label.includes('half') || label.includes('small')) {
+          portionMultiplier = 0.5
+        } else if (label.includes('large') || label.includes('big')) {
+          portionMultiplier = 1.5
+        } else if (label.includes('full') || label.includes('regular')) {
+          portionMultiplier = 1.0
+        }
+      }
       
-      await logStockChange({
-        item_id: r.ingredient_id,
-        restaurant_id: order.restaurant_id,
-        change_type: 'used',
-        quantity_changed: requiredQty,
-        reason: `Order deduction - ${it.selected_option?.label || 'Standard'} portion`
-      })
+      for (const r of recipe) {
+        // Use portion multiplier if available, otherwise use the recipe's portion_multiplier or default to 1.0
+        const recipeMultiplier = r.portion_multiplier || 1.0
+        const finalMultiplier = portionMultiplier * recipeMultiplier
+        const requiredQty = r.quantity_required * finalMultiplier * it.quantity
+        
+        console.log(`🔍 Deducting ingredient: ${r.ingredient_id}`)
+        console.log(`🔍 Calculation: ${r.quantity_required} × ${finalMultiplier} × ${it.quantity} = ${requiredQty}`)
+        
+        // Atomic decrement using SQL to avoid race conditions
+        const { error: decError } = await supabaseAdmin.rpc('exec_sql', {
+          sql: `
+            UPDATE inventory_items
+            SET quantity_available = quantity_available - ${requiredQty}, last_updated = NOW()
+            WHERE item_id = '${r.ingredient_id}' AND restaurant_id = '${order.restaurant_id}';
+          `
+        } as any)
+        
+        if (decError) {
+          console.error(`❌ Inventory deduction failed for ${r.ingredient_id}:`, decError.message)
+          errors.push(`Failed to deduct ${r.ingredient_id}: ${decError.message}`)
+          continue
+        }
+        
+        console.log(`✅ Successfully deducted ${requiredQty} of ${r.ingredient_id}`)
+        totalIngredientsDeducted++
+        
+        await logStockChange({
+          item_id: r.ingredient_id,
+          restaurant_id: order.restaurant_id,
+          change_type: 'used',
+          quantity_changed: requiredQty,
+          reason: `Order deduction - ${it.selected_option?.label || 'Standard'} portion`
+        })
+      }
+      
+      totalItemsProcessed++
+      
+    } catch (error: any) {
+      console.error(`❌ Error processing menu item ${it.menu_item_id}:`, error.message)
+      errors.push(`Error processing ${it.menu_item_id}: ${error.message}`)
+      totalItemsSkipped++
     }
+  }
+
+  // Log summary
+  console.log(`📊 Inventory Deduction Summary:`)
+  console.log(`   ✅ Items processed: ${totalItemsProcessed}`)
+  console.log(`   ⚠️ Items skipped: ${totalItemsSkipped}`)
+  console.log(`   🧾 Ingredients deducted: ${totalIngredientsDeducted}`)
+  
+  if (skippedItems.length > 0) {
+    console.log(`   ⚠️ Skipped items:`, skippedItems)
+  }
+  
+  if (errors.length > 0) {
+    console.log(`   ❌ Errors:`, errors)
+  }
+
+  // If no items were processed, this might indicate a configuration issue
+  if (totalItemsProcessed === 0 && order.items.length > 0) {
+    console.warn(`⚠️ WARNING: No items were processed for inventory deduction. This usually means:`)
+    console.warn(`   1. No recipes are set up for the menu items`)
+    console.warn(`   2. Menu item IDs don't match the recipe dish_ids`)
+    console.warn(`   3. Invalid menu_item_id or quantity values`)
+    console.warn(`   Check the debug API: /api/debug-inventory-deduction?restaurant_id=${order.restaurant_id}`)
   }
 
   // Check for low stock after deduction and send email notification
