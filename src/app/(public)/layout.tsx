@@ -123,6 +123,16 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                     Docs
                   </Link>
                   <Link
+                    href="/blogs"
+                    className={`font-semibold transition-all duration-200 ease-out tracking-tight ${scrolled ? 'text-sm' : 'text-base'
+                      } ${isActivePath('/blogs')
+                        ? 'text-white font-bold border-b-2 border-white pb-1'
+                        : 'text-gray-300 hover:text-white'
+                      }`}
+                  >
+                    Blogs
+                  </Link>
+                  <Link
                     href="/contact"
                     className={`font-semibold transition-all duration-200 ease-out tracking-tight ${scrolled ? 'text-sm' : 'text-base'
                       } ${isActivePath('/contact')
@@ -222,6 +232,16 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                   }`}
               >
                 Docs
+              </Link>
+              <Link
+                href="/blogs"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`font-semibold text-base transition-colors duration-200 py-2 ${isActivePath('/blogs')
+                    ? 'text-white font-bold border-l-4 border-white pl-4'
+                    : 'text-gray-300 hover:text-white pl-4'
+                  }`}
+              >
+                Blogs
               </Link>
               <Link
                 href="/contact"
