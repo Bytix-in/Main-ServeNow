@@ -306,41 +306,47 @@ export type Database = {
         Row: {
           item_id: string
           restaurant_id: string
+          branch_id: string | null
           item_name: string
           category: string
           unit: string
           quantity_available: number
+          unit_price: number
           minimum_threshold: number
-          cost_per_unit: number
           supplier_id: string | null
+          status: string
+          expiry_date: string | null
           last_updated: string
-          created_at: string
         }
         Insert: {
           item_id?: string
           restaurant_id: string
+          branch_id?: string | null
           item_name: string
-          category?: string
+          category: string
           unit: string
           quantity_available?: number
+          unit_price?: number
           minimum_threshold?: number
-          cost_per_unit?: number
           supplier_id?: string | null
+          status?: string
+          expiry_date?: string | null
           last_updated?: string
-          created_at?: string
         }
         Update: {
           item_id?: string
           restaurant_id?: string
+          branch_id?: string | null
           item_name?: string
           category?: string
           unit?: string
           quantity_available?: number
+          unit_price?: number
           minimum_threshold?: number
-          cost_per_unit?: number
           supplier_id?: string | null
+          status?: string
+          expiry_date?: string | null
           last_updated?: string
-          created_at?: string
         }
       }
       suppliers: {

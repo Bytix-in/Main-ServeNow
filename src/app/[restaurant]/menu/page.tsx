@@ -1480,6 +1480,33 @@ export default function PublicMenuPage() {
 
 
 
+  // Function to wait for Cashfree SDK to load
+  const waitForCashfreeSDK = (): Promise<boolean> => {
+    return new Promise((resolve) => {
+      if (typeof window !== 'undefined' && (window as any).Cashfree) {
+        resolve(true);
+        return;
+      }
+      
+      let attempts = 0;
+      const maxAttempts = 50; // 5 seconds max wait
+      
+      const checkSDK = () => {
+        attempts++;
+        if (typeof window !== 'undefined' && (window as any).Cashfree) {
+          resolve(true);
+        } else if (attempts >= maxAttempts) {
+          console.error('Cashfree SDK failed to load after 5 seconds');
+          resolve(false);
+        } else {
+          setTimeout(checkSDK, 100);
+        }
+      };
+      
+      checkSDK();
+    });
+  };
+
   // Order placement function with payment integration
 
   const placeOrder = async () => {
@@ -1698,9 +1725,15 @@ export default function PublicMenuPage() {
 
       } else if (paymentData.payment_session_id) {
 
+        console.log('🔍 Payment data received:', paymentData);
+
+        // Wait for Cashfree SDK to load
+        const sdkLoaded = await waitForCashfreeSDK();
+        console.log('🔍 Cashfree SDK loaded:', sdkLoaded);
+
         // Initialize Cashfree Checkout
 
-        if (typeof window !== 'undefined' && (window as any).Cashfree) {
+        if (sdkLoaded) {
 
           console.log('Initializing Cashfree checkout in mode:', paymentData.environment);
 
@@ -1708,59 +1741,83 @@ export default function PublicMenuPage() {
 
           
 
-          const cashfree = (window as any).Cashfree({
+          try {
 
-            mode: paymentData.environment === 'production' ? 'production' : 'sandbox'
+            const cashfree = (window as any).Cashfree({
 
-          })
+              mode: paymentData.environment === 'production' ? 'production' : 'sandbox'
+
+            })
 
 
 
-          const checkoutOptions = {
+            const checkoutOptions = {
 
-            paymentSessionId: paymentData.payment_session_id,
+              paymentSessionId: paymentData.payment_session_id,
 
-            returnUrl: `${window.location.origin}/payment/success?order_id=${paymentData.order_id}`,
+              returnUrl: `${window.location.origin}/payment/success?order_id=${paymentData.order_id}`,
 
-            // Add these options for better compatibility
+              // Add these options for better compatibility
 
-            components: ["order-details", "card", "upi", "netbanking", "app", "creditcardemi"],
+              components: ["order-details", "card", "upi", "netbanking", "app", "creditcardemi"],
 
-            style: {
+              style: {
 
-              backgroundColor: "#ffffff",
+                backgroundColor: "#ffffff",
 
-              color: "#11385b",
+                color: "#11385b",
 
-              fontSize: "14px",
+                fontSize: "14px",
 
-              errorColor: "#ff0000",
+                errorColor: "#ff0000",
 
-              theme: "light" // or "dark"
+                theme: "light" // or "dark"
+
+              }
 
             }
+
+            console.log('🔍 Checkout options:', checkoutOptions);
+
+            cashfree.checkout(checkoutOptions).then((result: any) => {
+
+              console.log('🔍 Checkout result:', result);
+
+              if (result.error) {
+
+                console.error('Payment failed:', result.error)
+
+                alert('Payment failed. Please try again.')
+
+              }
+
+            }).catch((error: any) => {
+
+              console.error('🔍 Checkout error:', error);
+
+              alert('Payment initialization failed. Please try again.');
+
+            });
+
+          } catch (error) {
+
+            console.error('🔍 Cashfree initialization error:', error);
+
+            // Fallback: redirect to payment page
+
+            window.location.href = `/payment?session_id=${paymentData.payment_session_id}&order_id=${paymentData.order_id}&environment=${paymentData.environment}`;
 
           }
 
-
-
-          cashfree.checkout(checkoutOptions).then((result: any) => {
-
-            if (result.error) {
-
-              console.error('Payment failed:', result.error)
-
-              alert('Payment failed. Please try again.')
-
-            }
-
-          })
-
         } else {
+
+          console.log('🔍 Cashfree SDK not available, using fallback redirect');
 
           // Fallback: redirect to payment page
 
-          window.location.href = `/payment?session_id=${paymentData.payment_session_id}&order_id=${paymentData.order_id}`
+          const fallbackUrl = `/payment?session_id=${paymentData.payment_session_id}&order_id=${paymentData.order_id}&environment=${paymentData.environment}`;
+          console.log('🔍 Redirecting to:', fallbackUrl);
+          window.location.href = fallbackUrl;
 
         }
 

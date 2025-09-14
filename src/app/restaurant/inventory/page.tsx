@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Plus, Download, Upload, Filter, AlertTriangle, CheckCircle2, XCircle, RefreshCw, Users, BookOpen, ListOrdered } from 'lucide-react'
+import { Plus, Download, Upload, Filter, AlertTriangle, CheckCircle2, XCircle, RefreshCw, Users, BookOpen, ListOrdered, HelpCircle } from 'lucide-react'
 import { createClient } from '@supabase/supabase-js'
 import { useAuth } from '@/contexts/AuthContext'
+import RecipeSetupGuide from '@/components/inventory/RecipeSetupGuide'
 
 type InventoryItem = {
   item_id: string
@@ -47,6 +48,7 @@ export default function InventoryPage() {
     menu_items: { name: string }
     inventory_items: { item_name: string, unit: string }
   }>>([])
+  const [showSetupGuide, setShowSetupGuide] = useState(false)
 
   // Inventory history state
   const [inventoryHistory, setInventoryHistory] = useState<Array<{
@@ -387,6 +389,7 @@ export default function InventoryPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Inventory Management</h1>
         <div className="flex gap-2">
+          <button onClick={() => setShowSetupGuide(true)} className="px-3 py-2 bg-green-500 text-white rounded-lg flex items-center gap-2"><HelpCircle className="w-4 h-4"/> Setup Guide</button>
           <button onClick={() => setShowForm(true)} className="px-3 py-2 bg-black text-white rounded-lg flex items-center gap-2"><Plus className="w-4 h-4"/> Add Item</button>
           <button onClick={exportCSV} className="px-3 py-2 border rounded-lg flex items-center gap-2"><Download className="w-4 h-4"/> Export CSV</button>
           <button onClick={checkLowStock} disabled={emailLoading} className="px-3 py-2 bg-orange-500 text-white rounded-lg flex items-center gap-2 disabled:opacity-50"><AlertTriangle className="w-4 h-4"/> Check Low Stock</button>
@@ -988,6 +991,14 @@ export default function InventoryPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Recipe Setup Guide Modal */}
+      {showSetupGuide && (
+        <RecipeSetupGuide
+          restaurantId={restaurantId}
+          onClose={() => setShowSetupGuide(false)}
+        />
       )}
     </div>
   )

@@ -26,7 +26,9 @@ export interface InvoiceData {
   unique_order_id: string
   customer_name: string
   customer_phone: string
-  table_number: string
+  customer_address?: string
+  table_number?: string
+  order_type?: string
   total_amount: number
   order_status: string
   payment_status: string
@@ -58,7 +60,9 @@ export async function fetchInvoiceData(orderId: string): Promise<InvoiceData> {
         unique_order_id,
         customer_name,
         customer_phone,
+        customer_address,
         table_number,
+        order_type,
         total_amount,
         subtotal,
         discount_amount,
@@ -163,7 +167,9 @@ export async function fetchInvoiceData(orderId: string): Promise<InvoiceData> {
       unique_order_id: order.unique_order_id || order.id.slice(-8),
       customer_name: order.customer_name,
       customer_phone: order.customer_phone,
+      customer_address: order.customer_address,
       table_number: order.table_number,
+      order_type: order.order_type,
       total_amount: totalAmount,
       order_status: order.status,
       payment_status: order.payment_status,
@@ -445,8 +451,16 @@ export function generateInvoiceHTML(invoiceData: InvoiceData): string {
             <h3>Customer Details</h3>
             <p><strong>Name:</strong> ${escapeHtml(invoiceData.customer_name)}</p>
             <p><strong>Phone:</strong> +91 ${invoiceData.customer_phone}</p>
+            ${invoiceData.order_type === 'online' && invoiceData.customer_address ? `
+            <p><strong>Delivery Address:</strong> ${escapeHtml(invoiceData.customer_address)}</p>
+            ` : ''}
+            ${invoiceData.table_number ? `
             <p><strong>Table:</strong> ${escapeHtml(invoiceData.table_number)}</p>
+            ` : ''}
             <p><strong>Date:</strong> ${formatDate(invoiceData.order_date)}</p>
+            ${invoiceData.order_type ? `
+            <p><strong>Order Type:</strong> ${invoiceData.order_type === 'online' ? 'Online Delivery' : 'Dine-in'}</p>
+            ` : ''}
         </div>
     </div>
 
