@@ -13,6 +13,7 @@ import Link from 'next/link'
 const dishTypes = [
   'Starter',
   'Main Course',
+  'Biscuits',
   'Biryani',
   'Bread',
   'Snacks',
@@ -27,6 +28,7 @@ const dishTypes = [
   'Salad',
   'Dessert',
   'Beverage',
+  'Cold Drink',
   'Combo',
   'Breakfast',
   'Kids',
