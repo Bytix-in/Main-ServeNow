@@ -101,6 +101,9 @@ export async function POST(request: NextRequest) {
       try {
         const { createOrderWithValidation } = await import('@/lib/order-utils')
         
+        // Handling charge is already included in total_amount from frontend
+        const handling_charge = 5 // ₹5 handling charge (for database record)
+
         const orderResult = await createOrderWithValidation({
           restaurant_id,
           customer_name,
@@ -111,8 +114,9 @@ export async function POST(request: NextRequest) {
           order_type,
           payment_method,
           items,
-          total_amount,
+          total_amount, // Use the total from frontend (already includes handling charge)
           subtotal,
+          handling_charge,
           discount_amount: discount_amount || 0,
           discount_code: discount_code || null,
           offer_id: offer_id || null,
@@ -183,6 +187,9 @@ export async function POST(request: NextRequest) {
       console.warn('Availability check failed, proceeding:', e)
     }
 
+    // Handling charge is already included in total_amount from frontend
+    const handling_charge = 5 // ₹5 handling charge (for database record)
+
     // Create order using enhanced validation
     const { createOrderWithValidation } = await import('@/lib/order-utils')
     
@@ -196,8 +203,9 @@ export async function POST(request: NextRequest) {
       order_type,
       payment_method,
       items,
-      total_amount,
+      total_amount, // Use the total from frontend (already includes handling charge)
       subtotal,
+      handling_charge,
       discount_amount: discount_amount || 0,
       discount_code: discount_code || null,
       offer_id: offer_id || null,
@@ -266,7 +274,7 @@ export async function POST(request: NextRequest) {
 
     const orderPayload = {
       order_id: cashfreeOrderId,
-      order_amount: total_amount,
+      order_amount: total_amount, // Use the correct total from frontend
       order_currency: 'INR',
       customer_details: {
         customer_id: `cust_${Date.now()}`,

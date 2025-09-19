@@ -184,6 +184,11 @@ export type Database = {
           order_type: string
           items: any
           total_amount: number
+          subtotal: number | null
+          handling_charge: number | null
+          discount_amount: number | null
+          discount_code: string | null
+          offer_id: string | null
           status: string
           payment_status: string
           payment_id: string | null
@@ -202,6 +207,11 @@ export type Database = {
           order_type?: string
           items: any
           total_amount: number
+          subtotal?: number | null
+          handling_charge?: number | null
+          discount_amount?: number | null
+          discount_code?: string | null
+          offer_id?: string | null
           status?: string
           payment_status?: string
           payment_id?: string | null
@@ -220,6 +230,11 @@ export type Database = {
           order_type?: string
           items?: any
           total_amount?: number
+          subtotal?: number | null
+          handling_charge?: number | null
+          discount_amount?: number | null
+          discount_code?: string | null
+          offer_id?: string | null
           status?: string
           payment_status?: string
           payment_id?: string | null
