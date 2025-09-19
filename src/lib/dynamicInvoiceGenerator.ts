@@ -38,6 +38,7 @@ export interface InvoiceData {
   restaurant_phone?: string
   restaurant_email?: string
   subtotal: number
+  handling_charge: number
   payment_gateway_charge: number
   discount_amount?: number
   discount_code?: string
@@ -65,6 +66,7 @@ export async function fetchInvoiceData(orderId: string): Promise<InvoiceData> {
         order_type,
         total_amount,
         subtotal,
+        handling_charge,
         discount_amount,
         discount_code,
         offer_id,
@@ -138,6 +140,9 @@ export async function fetchInvoiceData(orderId: string): Promise<InvoiceData> {
     const calculatedSubtotal = items.reduce((sum, item) => sum + item.total_price, 0)
     const subtotal = order.subtotal || calculatedSubtotal
     
+    // Get handling charge from database or use default ₹5
+    const handlingCharge = order.handling_charge || 5
+    
     // For online payments, calculate gateway charge from subtotal
     // For cash payments, no gateway charge
     const paymentGatewayCharge = (order.payment_method === 'online') ? subtotal * 0.02 : 0
@@ -180,6 +185,7 @@ export async function fetchInvoiceData(orderId: string): Promise<InvoiceData> {
       restaurant_phone: order.restaurants?.phone_number,
       restaurant_email: order.restaurants?.email,
       subtotal,
+      handling_charge: handlingCharge,
       payment_gateway_charge: paymentGatewayCharge,
       discount_amount: order.discount_amount || 0,
       discount_code: order.discount_code,
@@ -494,6 +500,11 @@ export function generateInvoiceHTML(invoiceData: InvoiceData): string {
             <span><strong>-${formatCurrency(invoiceData.discount_amount)}</strong></span>
         </div>
         ` : ''}
+        
+        <div class="tax-row">
+            <span>Handling Charge:</span>
+            <span><strong>${formatCurrency(invoiceData.handling_charge)}</strong></span>
+        </div>
         
         ${invoiceData.payment_method === 'online' && invoiceData.payment_gateway_charge > 0 ? `
         <div class="tax-row">
