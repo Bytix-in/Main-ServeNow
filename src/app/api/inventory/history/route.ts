@@ -19,6 +19,16 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'restaurant_id is required' }, { status: 400 })
     }
 
+    // First, try to get stock logs without joins to see if they exist
+    const { data: basicLogs, error: basicError } = await supabaseAdmin
+      .from('stock_logs')
+      .select('*')
+      .eq('restaurant_id', restaurantId)
+      .order('timestamp', { ascending: false })
+      .limit(10)
+
+    // Basic stock logs check completed
+
     // Build the query for stock logs with joins
     let query = supabaseAdmin
       .from('stock_logs')
@@ -29,7 +39,7 @@ export async function GET(request: NextRequest) {
         change_type,
         reason,
         timestamp,
-        inventory_items!inner(
+        inventory_items(
           item_name,
           unit
         )
@@ -52,18 +62,54 @@ export async function GET(request: NextRequest) {
 
     const { data: stockLogs, error: logsError } = await query
 
-    console.log('🔍 Inventory History Debug:', {
-      restaurantId,
-      fromDate,
-      toDate,
-      itemFilter,
-      stockLogsCount: stockLogs?.length || 0,
-      stockLogs: stockLogs?.slice(0, 3) // Show first 3 logs for debugging
-    })
+    // Inventory history query completed
 
     if (logsError) {
-      console.error('❌ Stock logs query error:', logsError)
-      throw new Error(logsError.message)
+      // Stock logs query error
+      
+      // Fallback: try without joins if the join failed
+      const { data: fallbackLogs, error: fallbackError } = await supabaseAdmin
+        .from('stock_logs')
+        .select('*')
+        .eq('restaurant_id', restaurantId)
+        .order('timestamp', { ascending: false })
+        .limit(100)
+
+      if (fallbackError) {
+        throw new Error(fallbackError.message)
+      }
+
+      // Manually get inventory item names
+      const itemIds = [...new Set(fallbackLogs?.map(log => log.item_id) || [])]
+      const { data: inventoryItems } = await supabaseAdmin
+        .from('inventory_items')
+        .select('item_id, item_name, unit')
+        .in('item_id', itemIds)
+
+      const itemMap = (inventoryItems || []).reduce((acc, item) => {
+        acc[item.item_id] = { item_name: item.item_name, unit: item.unit }
+        return acc
+      }, {} as any)
+
+      // Map the fallback logs
+      const mappedLogs = fallbackLogs?.map(log => ({
+        ...log,
+        inventory_items: itemMap[log.item_id] || { item_name: 'Unknown Item', unit: '' }
+      })) || []
+
+      return NextResponse.json({ 
+        success: true, 
+        history: mappedLogs.map(log => ({
+          log_id: log.log_id,
+          item_id: log.item_id,
+          item_name: log.inventory_items.item_name,
+          unit: log.inventory_items.unit,
+          quantity_changed: log.quantity_changed,
+          change_type: log.change_type,
+          reason: log.reason,
+          timestamp: log.timestamp
+        }))
+      })
     }
 
     // Get order information for used items
@@ -149,7 +195,7 @@ export async function GET(request: NextRequest) {
     })
 
   } catch (error: any) {
-    console.error('Error fetching inventory history:', error)
+    // Error fetching inventory history
     return NextResponse.json(
       { success: false, error: error.message || 'Failed to fetch inventory history' },
       { status: 500 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Plus, Download, Upload, Filter, AlertTriangle, CheckCircle2, XCircle, RefreshCw, Users, BookOpen, ListOrdered, HelpCircle } from 'lucide-react'
+import { Plus, Download, Upload, Filter, AlertTriangle, CheckCircle2, XCircle, RefreshCw, Users, BookOpen, ListOrdered, HelpCircle, Edit, Trash2 } from 'lucide-react'
 import { createClient } from '@supabase/supabase-js'
 import { useAuth } from '@/contexts/AuthContext'
 import RecipeSetupGuide from '@/components/inventory/RecipeSetupGuide'
@@ -290,6 +290,55 @@ export default function InventoryPage() {
     }
   }
 
+  const testStockLogging = async () => {
+    if (!restaurantId || items.length === 0) {
+      setEmailMessage('❌ No inventory items found to test with')
+      return
+    }
+    
+    setEmailLoading(true)
+    setEmailMessage('')
+    
+    try {
+      // Use the first inventory item for testing
+      const testItem = items[0]
+      
+      // Make a small adjustment (+1) to test logging
+      const response = await fetch(`/api/inventory/${testItem.item_id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-role': 'owner'
+        },
+        body: JSON.stringify({
+          restaurant_id: restaurantId,
+          quantity_change: 1,
+          reason: 'Test stock logging functionality'
+        })
+      })
+      
+      const data = await response.json()
+      
+      if (data.success) {
+        setEmailMessage('✅ Stock logging test completed! Check History tab to see the entry.')
+        fetchItems() // Refresh inventory
+        if (tab === 'history') {
+          fetchInventoryHistory() // Refresh history if on that tab
+        }
+      } else {
+        setEmailMessage(`❌ Error: ${data.error}`)
+      }
+    } catch (error) {
+      setEmailMessage(`❌ Error testing stock logging: ${error}`)
+    } finally {
+      setEmailLoading(false)
+    }
+  }
+
+
+
+
+
   // Helper function to show success message
   function showSuccess(message: string) {
     setSuccessMessage(message)
@@ -323,11 +372,12 @@ export default function InventoryPage() {
 
 
   function resetForm() {
-    setForm({ item_name: '', category: '', unit: '', quantity_available: 0, minimum_threshold: 0 })
+    setForm({ item_id: '', item_name: '', category: '', unit: '', quantity_available: 0, minimum_threshold: 0 })
   }
 
   async function saveItem() {
     if (!restaurantId) return
+    
     const payload = {
       restaurant_id: restaurantId,
       item_name: form.item_name,
@@ -336,20 +386,61 @@ export default function InventoryPage() {
       quantity_available: Number(form.quantity_available || 0),
       minimum_threshold: Number(form.minimum_threshold || 0)
     }
-    const res = await fetch('/api/inventory', { 
-      method: 'POST', 
-      headers: { 
-        'Content-Type': 'application/json',
-        'x-role': 'owner'
-      }, 
-      body: JSON.stringify(payload) 
-    })
-    const data = await res.json()
-    if (!res.ok) { alert(data.error || 'Failed'); return }
-    setShowForm(false)
-    resetForm()
-    fetchItems()
+
+    // Determine if we're editing or creating
+    const isEditing = !!form.item_id
+    const url = isEditing ? `/api/inventory/${form.item_id}` : '/api/inventory'
+    const method = isEditing ? 'PUT' : 'POST'
+
+    try {
+      const res = await fetch(url, { 
+        method, 
+        headers: { 
+          'Content-Type': 'application/json',
+          'x-role': 'owner'
+        }, 
+        body: JSON.stringify(payload) 
+      })
+      
+      const data = await res.json()
+      
+      if (!res.ok) { 
+        alert(data.error || 'Failed to save item')
+        return 
+      }
+      
+      setShowForm(false)
+      resetForm()
+      fetchItems()
+      
+      // Show success message
+      alert(isEditing ? 'Item updated successfully' : 'Item created successfully')
+      
+    } catch (error) {
+      alert('Failed to save item. Please try again.')
+    }
   }
+
+  // Predefined categories for dropdown
+  const predefinedCategories = [
+    'Vegetables',
+    'Fruits', 
+    'Meat & Poultry',
+    'Seafood',
+    'Dairy & Eggs',
+    'Grains & Cereals',
+    'Spices & Herbs',
+    'Oils & Fats',
+    'Beverages',
+    'Condiments & Sauces',
+    'Baking Ingredients',
+    'Frozen Items',
+    'Canned Goods',
+    'Snacks',
+    'Packaging Materials',
+    'Cleaning Supplies',
+    'Other'
+  ]
 
   const categories = useMemo(() => {
     const set = new Set<string>()
@@ -384,6 +475,49 @@ export default function InventoryPage() {
     URL.revokeObjectURL(url)
   }
 
+  function editItem(item: InventoryItem) {
+    setForm({
+      item_id: item.item_id,
+      item_name: item.item_name,
+      category: item.category,
+      unit: item.unit,
+      quantity_available: item.quantity_available,
+      minimum_threshold: item.minimum_threshold
+    })
+    setShowForm(true)
+  }
+
+  async function deleteItem(itemId: string, itemName: string) {
+    if (!confirm(`Are you sure you want to delete "${itemName}"? This action cannot be undone.`)) {
+      return
+    }
+
+    try {
+      const res = await fetch(`/api/inventory/${itemId}?restaurant_id=${restaurantId}`, {
+        method: 'DELETE',
+        headers: {
+          'x-role': 'owner'
+        }
+      })
+      
+      const data = await res.json()
+      
+      if (!res.ok) {
+        alert(data.error || 'Failed to delete item')
+        return
+      }
+      
+      // Refresh the items list
+      fetchItems()
+      
+      // Show success message
+      alert(`"${itemName}" has been deleted successfully`)
+      
+    } catch (error) {
+      alert('Failed to delete item. Please try again.')
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -394,6 +528,7 @@ export default function InventoryPage() {
           <button onClick={exportCSV} className="px-3 py-2 border rounded-lg flex items-center gap-2"><Download className="w-4 h-4"/> Export CSV</button>
           <button onClick={checkLowStock} disabled={emailLoading} className="px-3 py-2 bg-orange-500 text-white rounded-lg flex items-center gap-2 disabled:opacity-50"><AlertTriangle className="w-4 h-4"/> Check Low Stock</button>
           <button onClick={sendTestEmail} disabled={emailLoading} className="px-3 py-2 bg-blue-500 text-white rounded-lg flex items-center gap-2 disabled:opacity-50"><RefreshCw className={`w-4 h-4 ${emailLoading ? 'animate-spin' : ''}`}/> Test Email</button>
+
           <button onClick={() => { fetchItems(); fetchSummary() }} className="px-3 py-2 border rounded-lg flex items-center gap-2"><RefreshCw className="w-4 h-4"/> Refresh</button>
         </div>
       </div>
@@ -449,13 +584,14 @@ export default function InventoryPage() {
               <th className="px-4 py-3">Quantity</th>
               <th className="px-4 py-3">Threshold</th>
               <th className="px-4 py-3">Updated</th>
+              <th className="px-4 py-3">Actions</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td className="px-4 py-6" colSpan={7}>Loading...</td></tr>
+              <tr><td className="px-4 py-6" colSpan={8}>Loading...</td></tr>
             ) : items.length === 0 ? (
-              <tr><td className="px-4 py-6" colSpan={7}>No inventory items</td></tr>
+              <tr><td className="px-4 py-6" colSpan={8}>No inventory items</td></tr>
             ) : (
               items.map(it => (
                 <tr key={it.item_id} className="border-t">
@@ -468,6 +604,26 @@ export default function InventoryPage() {
                   <td className="px-4 py-3">{it.quantity_available}</td>
                   <td className="px-4 py-3">{it.minimum_threshold}</td>
                   <td className="px-4 py-3 text-gray-500">{new Date(it.last_updated).toLocaleString()}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => editItem(it)}
+                        className="px-2 py-1 text-blue-600 hover:bg-blue-50 rounded text-sm flex items-center gap-1"
+                        title="Edit item"
+                      >
+                        <Edit className="w-3 h-3" />
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => deleteItem(it.item_id, it.item_name)}
+                        className="px-2 py-1 text-red-600 hover:bg-red-50 rounded text-sm flex items-center gap-1"
+                        title="Delete item"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        Delete
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               ))
             )}
@@ -958,8 +1114,10 @@ export default function InventoryPage() {
         <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl w-full max-w-lg p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Add Inventory Item</h2>
-              <button onClick={() => setShowForm(false)} className="p-2 rounded-lg hover:bg-gray-100">
+              <h2 className="text-lg font-semibold">
+                {form.item_id ? 'Edit Inventory Item' : 'Add Inventory Item'}
+              </h2>
+              <button onClick={() => { setShowForm(false); resetForm(); }} className="p-2 rounded-lg hover:bg-gray-100">
                 ✕
               </button>
             </div>
@@ -970,11 +1128,40 @@ export default function InventoryPage() {
               </div>
               <div>
                 <label className="block text-xs text-gray-600 mb-1">Category</label>
-                <input placeholder="e.g., Ingredient / Beverage / Packaging" className="border rounded-lg px-3 py-2 w-full" value={form.category || ''} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} />
+                <select 
+                  className="border rounded-lg px-3 py-2 w-full" 
+                  value={form.category || ''} 
+                  onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
+                >
+                  <option value="">Select a category</option>
+                  {predefinedCategories.map(category => (
+                    <option key={category} value={category}>{category}</option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label className="block text-xs text-gray-600 mb-1">Unit</label>
-                <input placeholder="e.g., kg, litre, pcs" className="border rounded-lg px-3 py-2 w-full" value={form.unit || ''} onChange={e => setForm(f => ({ ...f, unit: e.target.value }))} />
+                <select 
+                  className="border rounded-lg px-3 py-2 w-full" 
+                  value={form.unit || ''} 
+                  onChange={e => setForm(f => ({ ...f, unit: e.target.value }))}
+                >
+                  <option value="">Select a unit</option>
+                  <option value="kg">kg (Kilograms)</option>
+                  <option value="g">g (Grams)</option>
+                  <option value="liter">liter (Liters)</option>
+                  <option value="ml">ml (Milliliters)</option>
+                  <option value="pcs">pcs (Pieces)</option>
+                  <option value="dozen">dozen (Dozen)</option>
+                  <option value="box">box (Box)</option>
+                  <option value="packet">packet (Packet)</option>
+                  <option value="bottle">bottle (Bottle)</option>
+                  <option value="can">can (Can)</option>
+                  <option value="bag">bag (Bag)</option>
+                  <option value="cup">cup (Cup)</option>
+                  <option value="tbsp">tbsp (Tablespoon)</option>
+                  <option value="tsp">tsp (Teaspoon)</option>
+                </select>
               </div>
               <div>
                 <label className="block text-xs text-gray-600 mb-1">Quantity available</label>
@@ -986,8 +1173,10 @@ export default function InventoryPage() {
               </div>
             </div>
             <div className="flex justify-end gap-2">
-              <button className="px-3 py-2 rounded-lg border" onClick={() => setShowForm(false)}>Cancel</button>
-              <button className="px-3 py-2 rounded-lg bg-black text-white" onClick={saveItem}>Save</button>
+              <button className="px-3 py-2 rounded-lg border" onClick={() => { setShowForm(false); resetForm(); }}>Cancel</button>
+              <button className="px-3 py-2 rounded-lg bg-black text-white" onClick={saveItem}>
+                {form.item_id ? 'Update' : 'Save'}
+              </button>
             </div>
           </div>
         </div>
