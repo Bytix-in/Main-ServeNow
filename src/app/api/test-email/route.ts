@@ -10,59 +10,71 @@ const supabaseAdmin = createClient(
 
 export async function POST(request: NextRequest) {
   try {
+    console.log('Test email API called')
+    
     const { searchParams } = new URL(request.url)
     const restaurant_id = searchParams.get('restaurant_id')
+
+    console.log('Restaurant ID:', restaurant_id)
 
     if (!restaurant_id) {
       return NextResponse.json({ error: 'restaurant_id is required' }, { status: 400 })
     }
 
     // Get restaurant details
+    console.log('Fetching restaurant details...')
     const { data: restaurant, error: restaurantError } = await supabaseAdmin
       .from('restaurants')
       .select('name, email')
       .eq('id', restaurant_id)
       .single()
 
+    console.log('Restaurant data:', restaurant)
+    console.log('Restaurant error:', restaurantError)
+
     if (restaurantError || !restaurant) {
-      return NextResponse.json({ error: 'Restaurant not found' }, { status: 404 })
+      return NextResponse.json({ error: 'Restaurant not found', details: restaurantError }, { status: 404 })
     }
 
     if (!restaurant.email) {
       return NextResponse.json({ error: 'Restaurant email not found' }, { status: 400 })
     }
 
-    // Build dynamic low stock items from inventory
-    const { data: allItems, error: itemsError } = await supabaseAdmin
-      .from('inventory_items')
-      .select('item_name, quantity_available, minimum_threshold, unit')
-      .eq('restaurant_id', restaurant_id)
-      .eq('status', 'active')
+    console.log('Sending test email to:', restaurant.email)
 
-    if (itemsError) {
-      throw new Error(`Failed to fetch inventory items: ${itemsError.message}`)
-    }
+    // Send test email with sample data regardless of actual stock levels
+    const testLowStockItems = [
+      {
+        item_name: 'Rice',
+        quantity_available: 2,
+        unit: 'kg',
+        minimum_threshold: 5
+      },
+      {
+        item_name: 'Chicken',
+        quantity_available: 1,
+        unit: 'kg', 
+        minimum_threshold: 3
+      },
+      {
+        item_name: 'Onions',
+        quantity_available: 0.5,
+        unit: 'kg',
+        minimum_threshold: 2
+      }
+    ]
 
-    const lowStockItems = allItems?.filter(item => 
-      Number(item.quantity_available) <= Number(item.minimum_threshold)
-    ) || []
-
-    // Send test email with dynamic data; if none, return informative success
-    if (lowStockItems.length === 0) {
-      return NextResponse.json({
-        success: true,
-        message: 'No low stock items found to include in test email',
-        lowStockCount: 0
-      })
-    }
-
+    console.log('Calling sendLowStockNotification...')
     const emailResult = await sendLowStockNotification(
       restaurant.email,
       restaurant.name,
-      lowStockItems
+      testLowStockItems
     )
 
+    console.log('Email result:', emailResult)
+
     if (!emailResult.success) {
+      console.error('Email failed:', emailResult.error)
       return NextResponse.json({
         success: false,
         error: 'Failed to send test email',
@@ -73,6 +85,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       message: 'Test email sent successfully',
+      recipient: restaurant.email,
       emailResult: emailResult
     })
 

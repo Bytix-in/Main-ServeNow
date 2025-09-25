@@ -66,6 +66,15 @@ export async function PUT(
       { ...itemData, item_id: params.itemId }
     )
 
+    // Check for low stock after item update and send notification if needed
+    try {
+      const { checkAndNotifyLowStock } = await import('@/lib/inventory-alerts')
+      await checkAndNotifyLowStock(restaurant_id, 'item_update')
+    } catch (emailError) {
+      console.error('Failed to send low stock notification after item update:', emailError)
+      // Don't throw error - email failure shouldn't break item update
+    }
+
     return NextResponse.json({ success: true, item: updatedItem })
   } catch (error) {
     return NextResponse.json(
@@ -104,6 +113,15 @@ export async function PATCH(
       quantity_change,
       reason || 'Manual adjustment'
     )
+
+    // Check for low stock after quantity update and send notification if needed
+    try {
+      const { checkAndNotifyLowStock } = await import('@/lib/inventory-alerts')
+      await checkAndNotifyLowStock(restaurant_id, 'quantity_update')
+    } catch (emailError) {
+      console.error('Failed to send low stock notification after inventory update:', emailError)
+      // Don't throw error - email failure shouldn't break inventory update
+    }
 
     return NextResponse.json({ success: true, item: updatedItem })
   } catch (error) {

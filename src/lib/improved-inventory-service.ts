@@ -301,6 +301,23 @@ export class ImprovedInventoryService {
       return result
     }
 
+    // Get the unique order ID for better logging
+    let uniqueOrderId = orderId
+    try {
+      const { data: orderData } = await supabaseAdmin
+        .from('orders')
+        .select('unique_order_id')
+        .eq('id', orderId)
+        .single()
+      
+      if (orderData?.unique_order_id) {
+        uniqueOrderId = orderData.unique_order_id
+      }
+    } catch (error) {
+      // If we can't get the unique ID, use the regular order ID
+      console.log('Could not fetch unique order ID, using regular ID')
+    }
+
     // Process each order item
     for (const orderItem of orderItems) {
       try {
@@ -332,7 +349,7 @@ export class ImprovedInventoryService {
               recipe.ingredient_id,
               restaurantId,
               -requiredQuantity,
-              `Order deduction - Order ID: ${orderId}`,
+              `Order deduction - Order #${uniqueOrderId}`,
               orderId
             )
 
@@ -404,18 +421,23 @@ export class ImprovedInventoryService {
    * Get items that are below minimum threshold
    */
   async getLowStockItems(restaurantId: string): Promise<InventoryItem[]> {
+    // Get all items first, then filter in JavaScript (more reliable than raw SQL)
     const { data, error } = await supabaseAdmin
       .from('inventory_items')
       .select('*')
       .eq('restaurant_id', restaurantId)
       .eq('status', 'active')
-      .lte('quantity_available', supabaseAdmin.raw('minimum_threshold'))
 
     if (error) {
       throw new Error(`Failed to fetch low stock items: ${error.message}`)
     }
 
-    return data || []
+    // Filter for low stock items in JavaScript
+    const lowStockItems = data?.filter(item => 
+      Number(item.quantity_available) <= Number(item.minimum_threshold)
+    ) || []
+
+    return lowStockItems
   }
 
   /**

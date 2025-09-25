@@ -83,16 +83,18 @@ export async function POST(request: NextRequest) {
 
       // Trigger inventory deduction (best-effort)
       try {
-        const { deductInventoryForOrder } = await import('@/lib/inventory-service')
+        const { improvedInventoryService } = await import('@/lib/improved-inventory-service')
+        const deductInventoryForOrder = improvedInventoryService.deductInventoryForOrder.bind(improvedInventoryService)
         const items = Array.isArray(dbOrder.items) ? dbOrder.items : []
-        await deductInventoryForOrder({
-          restaurant_id: dbOrder.restaurant_id,
-          items: items.map((i: any) => ({ 
+        await deductInventoryForOrder(
+          dbOrder.restaurant_id,
+          dbOrder.id, // Pass the actual order ID
+          items.map((i: any) => ({ 
             menu_item_id: i.menu_item_id || i.menuItemId || i.id, 
             quantity: i.quantity || 1,
             selected_option: i.selected_option || i.selectedOption
           }))
-        })
+        )
       } catch (e) {
         console.error('Inventory deduction failed (webhook):', e)
       }
