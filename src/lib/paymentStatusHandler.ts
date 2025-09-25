@@ -70,6 +70,16 @@ export class PaymentStatusHandler {
           const migrationResult = await this.ensureOrderItemsMigrated(updatedOrder)
           result.orderItemsMigrated = migrationResult.migrated
           result.invoiceReady = migrationResult.invoiceReady
+
+          // Trigger automatic inventory deduction for completed orders
+          if (migrationResult.migrated && updatedOrder.items) {
+            try {
+              await this.deductInventoryForCompletedOrder(updatedOrder)
+            } catch (inventoryError) {
+              // Log inventory deduction failure but don't fail the payment update
+              console.error('Inventory deduction failed:', inventoryError)
+            }
+          }
         } catch (migrationError) {
           // Don't fail the payment update if migration fails
           result.orderItemsMigrated = false
@@ -230,6 +240,57 @@ export class PaymentStatusHandler {
     }
 
     return orders || []
+  }
+
+  /**
+   * Deduct inventory for completed order
+   */
+  private async deductInventoryForCompletedOrder(order: any) {
+    try {
+      if (!order.items || !Array.isArray(order.items) || order.items.length === 0) {
+        // No items to deduct inventory for this order
+        return
+      }
+
+      // Transform order items to the format expected by inventory service
+      const orderItems = order.items.map((item: any) => ({
+        menu_item_id: item.menu_item_id || item.dish_id || item.id,
+        quantity: item.quantity || 1,
+        selected_option: item.selected_option
+      }))
+
+      // Get restaurant ID from the order - try multiple sources
+      let restaurantId = order.restaurant_id
+      if (!restaurantId && order.restaurants) {
+        restaurantId = order.restaurants.id || order.restaurants.restaurant_id
+      }
+
+      if (!restaurantId) {
+        // No restaurant ID found for order - cannot process inventory deduction
+        return
+      }
+
+      // Triggering inventory deduction for completed order
+
+      // Use the improved inventory service directly instead of API call
+      const { deductInventoryForCompletedOrder } = await import('@/lib/improved-inventory-service')
+      
+      const result = await deductInventoryForCompletedOrder(
+        restaurantId,
+        order.id,
+        orderItems
+      )
+
+      if (result.success) {
+        // Inventory deduction completed successfully
+      } else {
+        // Inventory deduction failed - check error logs
+      }
+
+    } catch (error) {
+      console.error('Error in inventory deduction:', error)
+      // Don't throw error to prevent payment processing failure
+    }
   }
 
   /**

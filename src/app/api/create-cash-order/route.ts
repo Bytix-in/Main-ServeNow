@@ -31,18 +31,22 @@ export async function POST(request: NextRequest) {
 
     // Validate availability for each menu item before creating the order
     try {
-      const { checkMenuItemAvailability } = await import('@/lib/inventory-service')
-      for (const it of items || []) {
-        const menuItemId = it.menu_item_id || it.menuItemId || it.id
-        const quantity = it.quantity || 1
-        const selectedOption = it.selected_option || it.selectedOption
-        const availability = await checkMenuItemAvailability(menuItemId, quantity, selectedOption)
-        if (!availability.available) {
-          return NextResponse.json(
-            { error: `Item unavailable due to low stock: ${availability.shortages.join(', ')}` },
-            { status: 409 }
-          )
-        }
+      const { improvedInventoryService } = await import('@/lib/improved-inventory-service')
+      
+      // Transform items for availability check
+      const orderItems = (items || []).map((it: any) => ({
+        menu_item_id: it.menu_item_id || it.menuItemId || it.id,
+        quantity: it.quantity || 1,
+        selected_option: it.selected_option || it.selectedOption
+      }))
+      
+      const availability = await improvedInventoryService.checkMenuItemsAvailability(restaurant_id, orderItems)
+      if (!availability.available) {
+        const shortageMessages = availability.shortages.map(s => `${s.ingredientName}: need ${s.required}, have ${s.available} ${s.unit}`)
+        return NextResponse.json(
+          { error: `Items unavailable due to insufficient inventory: ${shortageMessages.join(', ')}` },
+          { status: 409 }
+        )
       }
     } catch (e) {
       console.warn('Availability check failed, proceeding:', e)
@@ -83,25 +87,16 @@ export async function POST(request: NextRequest) {
 
     // Deduct inventory (best-effort)
     try {
-      console.log('🔍 Cash order - Original items structure:', JSON.stringify(items, null, 2))
+      const mappedItems = (items || []).map((i: any) => ({
+        menu_item_id: i.menu_item_id || i.menuItemId || i.id || i.dish_id, 
+        quantity: i.quantity || 1,
+        selected_option: i.selected_option || i.selectedOption
+      }))
       
-      const mappedItems = (items || []).map((i: any) => {
-        const mappedItem = { 
-          menu_item_id: i.menu_item_id || i.menuItemId || i.id || i.dish_id, 
-          quantity: i.quantity || 1,
-          selected_option: i.selected_option || i.selectedOption
-        }
-        console.log('🔍 Cash order - Mapped item:', mappedItem)
-        return mappedItem
-      })
-      
-      const { deductInventoryForOrder } = await import('@/lib/inventory-service')
-      await deductInventoryForOrder({
-        restaurant_id,
-        items: mappedItems
-      })
+      const { deductInventoryForCompletedOrder } = await import('@/lib/improved-inventory-service')
+      await deductInventoryForCompletedOrder(restaurant_id, order.id, mappedItems)
     } catch (e) {
-      console.error('Inventory deduction failed (cash):', e)
+      // Inventory deduction failed but order was created successfully
     }
 
     return NextResponse.json({

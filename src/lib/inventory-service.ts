@@ -158,10 +158,13 @@ export async function upsertRecipeItem(recipe: Partial<RecipeItem> & { restauran
 }
 
 export async function listRecipeForMenuItem(menuItemId: string) {
+  // Extract base menu item ID if it contains composite ID (e.g., "uuid_uuid" -> "uuid")
+  const baseMenuItemId = menuItemId.includes('_') ? menuItemId.split('_')[0] : menuItemId
+  
   const { data, error } = await supabaseAdmin
     .from('recipes')
     .select('*')
-    .eq('dish_id', menuItemId)
+    .eq('dish_id', baseMenuItemId)
   if (error) throw new Error(error.message)
   return data as RecipeItem[]
 }
@@ -312,14 +315,32 @@ export async function deductInventoryForOrder(order: {
         console.log(`🔍 Deducting ingredient: ${r.ingredient_id}`)
         console.log(`🔍 Calculation: ${r.quantity_required} × ${finalMultiplier} × ${it.quantity} = ${requiredQty}`)
         
-        // Atomic decrement using SQL to avoid race conditions
-        const { error: decError } = await supabaseAdmin.rpc('exec_sql', {
-          sql: `
-            UPDATE inventory_items
-            SET quantity_available = quantity_available - ${requiredQty}, last_updated = NOW()
-            WHERE item_id = '${r.ingredient_id}' AND restaurant_id = '${order.restaurant_id}';
-          `
-        } as any)
+        // Use direct SQL update since RPC might not be available
+        const { data: currentItem, error: fetchError } = await supabaseAdmin
+          .from('inventory_items')
+          .select('quantity_available')
+          .eq('item_id', r.ingredient_id)
+          .eq('restaurant_id', order.restaurant_id)
+          .eq('status', 'active')
+          .single()
+
+        if (fetchError || !currentItem) {
+          console.error(`❌ Ingredient not found: ${r.ingredient_id}`)
+          errors.push(`Ingredient not found: ${r.ingredient_id}`)
+          continue
+        }
+
+        const newQuantity = Number(currentItem.quantity_available) - requiredQty
+
+        const { error: decError } = await supabaseAdmin
+          .from('inventory_items')
+          .update({
+            quantity_available: newQuantity,
+            last_updated: new Date().toISOString()
+          })
+          .eq('item_id', r.ingredient_id)
+          .eq('restaurant_id', order.restaurant_id)
+          .eq('status', 'active')
         
         if (decError) {
           console.error(`❌ Inventory deduction failed for ${r.ingredient_id}:`, decError.message)
@@ -483,9 +504,26 @@ export async function confirmReservation(orderId: string, restaurantId: string) 
     .eq('restaurant_id', restaurantId)
     .eq('status', 'reserved')
   for (const r of reservations || []) {
-    await supabaseAdmin.rpc('exec_sql', {
-      sql: `UPDATE inventory_items SET quantity_available = quantity_available - ${r.quantity_reserved}, last_updated = NOW() WHERE item_id = '${r.item_id}' AND restaurant_id = '${restaurantId}';`
-    } as any)
+    // Get current quantity first
+    const { data: currentItem } = await supabaseAdmin
+      .from('inventory_items')
+      .select('quantity_available')
+      .eq('item_id', r.item_id)
+      .eq('restaurant_id', restaurantId)
+      .single()
+
+    if (currentItem) {
+      const newQuantity = Number(currentItem.quantity_available) - r.quantity_reserved
+      await supabaseAdmin
+        .from('inventory_items')
+        .update({
+          quantity_available: newQuantity,
+          last_updated: new Date().toISOString()
+        })
+        .eq('item_id', r.item_id)
+        .eq('restaurant_id', restaurantId)
+    }
+    
     await logStockChange({ item_id: r.item_id, restaurant_id, change_type: 'used', quantity_changed: r.quantity_reserved, reason: 'Order completed' })
   }
   await supabaseAdmin.from('stock_reservations').update({ status: 'confirmed', updated_at: new Date().toISOString() }).eq('order_id', orderId).eq('restaurant_id', restaurantId).eq('status', 'reserved')
