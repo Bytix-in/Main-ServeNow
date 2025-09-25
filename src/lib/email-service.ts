@@ -2,12 +2,18 @@ import nodemailer from 'nodemailer'
 
 // Email configuration
 const createTransporter = () => {
+  console.log('Creating email transporter...')
+  console.log('Email user:', process.env.EMAIL_USER ? 'Set' : 'Not set')
+  console.log('Email password:', process.env.EMAIL_APP_PASSWORD ? 'Set (length: ' + process.env.EMAIL_APP_PASSWORD.length + ')' : 'Not set')
+  
   return nodemailer.createTransport({
     service: 'gmail',
     auth: {
       user: process.env.EMAIL_USER, // Your Gmail address
       pass: process.env.EMAIL_APP_PASSWORD // Gmail App Password (not regular password)
-    }
+    },
+    debug: true, // Enable debug output
+    logger: true // Log to console
   })
 }
 
@@ -72,6 +78,11 @@ export async function sendLowStockNotification(
   lowStockItems: any[]
 ) {
   try {
+    console.log('=== Starting sendLowStockNotification ===')
+    console.log('Restaurant email:', restaurantEmail)
+    console.log('Restaurant name:', restaurantName)
+    console.log('Low stock items count:', lowStockItems.length)
+    
     if (!process.env.EMAIL_USER || !process.env.EMAIL_APP_PASSWORD) {
       console.error('Email configuration missing. Please set EMAIL_USER and EMAIL_APP_PASSWORD environment variables.')
       return { success: false, error: 'Email configuration missing' }
@@ -87,7 +98,14 @@ export async function sendLowStockNotification(
       return { success: true, message: 'No low stock items' }
     }
 
+    console.log('Creating transporter...')
     const transporter = createTransporter()
+    
+    console.log('Testing transporter connection...')
+    await transporter.verify()
+    console.log('Transporter verified successfully')
+    
+    console.log('Creating email template...')
     const emailTemplate = createLowStockEmailTemplate(restaurantName, lowStockItems)
 
     const mailOptions = {
@@ -98,6 +116,13 @@ export async function sendLowStockNotification(
       html: emailTemplate.html
     }
 
+    console.log('Mail options:', {
+      from: mailOptions.from,
+      to: mailOptions.to,
+      subject: mailOptions.subject
+    })
+
+    console.log('Sending email...')
     const result = await transporter.sendMail(mailOptions)
     console.log('Low stock notification sent successfully:', result.messageId)
     

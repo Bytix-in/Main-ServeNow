@@ -144,11 +144,12 @@ export async function POST(request: NextRequest) {
             return mappedItem
           })
           
-          const { deductInventoryForOrder } = await import('@/lib/inventory-service')
-          await deductInventoryForOrder({
+          const { improvedInventoryService } = await import('@/lib/improved-inventory-service')
+          await improvedInventoryService.deductInventoryForOrder(
             restaurant_id,
-            items: mappedItems
-          })
+            order.id, // Pass the actual order ID
+            mappedItems
+          )
         } catch (e) {
           console.error('Inventory deduction failed (manual payment):', e)
         }
@@ -236,11 +237,12 @@ export async function POST(request: NextRequest) {
       
       console.log('🔍 Final mapped items for inventory:', JSON.stringify(mappedItems, null, 2))
       
-      const { deductInventoryForOrder } = await import('@/lib/inventory-service')
-      await deductInventoryForOrder({
+      const { improvedInventoryService } = await import('@/lib/improved-inventory-service')
+      await improvedInventoryService.deductInventoryForOrder(
         restaurant_id,
-        items: mappedItems
-      })
+        order.id, // Pass the actual order ID
+        mappedItems
+      )
     } catch (e) {
       console.error('Inventory deduction failed:', e)
     }

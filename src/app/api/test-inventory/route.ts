@@ -78,9 +78,11 @@ export async function POST(request: NextRequest) {
     const testMenuItem = menuItems[0]
 
     try {
-      await deductInventoryForOrder({
-        restaurant_id: restaurantId,
-        items: [{
+      const { improvedInventoryService } = await import('@/lib/improved-inventory-service')
+      await improvedInventoryService.deductInventoryForOrder(
+        restaurantId,
+        'test-order-' + Date.now(), // Generate a test order ID
+        [{
           menu_item_id: testMenuItem.id,
           quantity: 1,
           selected_option: {
@@ -88,7 +90,7 @@ export async function POST(request: NextRequest) {
             multiplier: 1.0
           }
         }]
-      })
+      )
 
       return NextResponse.json({
         success: true,

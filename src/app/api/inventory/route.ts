@@ -50,6 +50,15 @@ export async function POST(request: NextRequest) {
       status: body.status || 'active'
     })
 
+    // Check for low stock after item creation and send notification if needed
+    try {
+      const { checkAndNotifyLowStock } = await import('@/lib/inventory-alerts')
+      await checkAndNotifyLowStock(body.restaurant_id, 'item_creation')
+    } catch (emailError) {
+      console.error('Failed to send low stock notification after item creation:', emailError)
+      // Don't throw error - email failure shouldn't break item creation
+    }
+
     return NextResponse.json({ success: true, item })
   } catch (e: any) {
     return NextResponse.json({ success: false, error: e?.message || 'Unknown error' }, { status: 500 })
