@@ -48,12 +48,17 @@ export default function BlogsPage() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [hasMorePosts, setHasMorePosts] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [totalPages, setTotalPages] = useState<number | null>(null)
 
   useEffect(() => {
     const fetchPosts = async () => {
       try {
         setLoading(true)
-        const response = await fetch('/api/wordpress-posts?per_page=10')
+        const params = new URLSearchParams()
+        params.set('per_page', '10')
+        if (searchTerm) params.set('search', searchTerm)
+        const response = await fetch(`/api/wordpress-posts?${params.toString()}`)
         
         if (!response.ok) {
           const errorData = await response.json()
@@ -69,8 +74,14 @@ export default function BlogsPage() {
           setUsingFallback(true)
         }
         
+        // Pagination headers
+        const totalPagesHeader = response.headers.get('x-total-pages') || response.headers.get('X-Total-Pages')
+        const totalHeader = response.headers.get('x-total') || response.headers.get('X-Total')
+        const parsedTotalPages = totalPagesHeader ? parseInt(totalPagesHeader, 10) : null
+        setTotalPages(parsedTotalPages)
+        setCurrentPage(1)
         // Check if there are more posts available
-        setHasMorePosts(data.length >= 10)
+        setHasMorePosts(parsedTotalPages ? 1 < parsedTotalPages : data.length >= 10)
       } catch (err) {
         setError(err instanceof Error ? err.message : 'An error occurred')
       } finally {
@@ -82,12 +93,36 @@ export default function BlogsPage() {
   }, [])
 
   useEffect(() => {
-    const filtered = posts.filter(post =>
-      post.title.rendered.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      post.excerpt.rendered.toLowerCase().includes(searchTerm.toLowerCase())
-    )
-    setFilteredPosts(filtered)
-  }, [searchTerm, posts])
+    // When search term changes, refetch from API to leverage WordPress search
+    const debounce = setTimeout(async () => {
+      try {
+        if (searchTerm.trim() === '') {
+          setFilteredPosts(posts)
+          setCurrentPage(1)
+          setHasMorePosts(totalPages ? 1 < totalPages : posts.length >= 10)
+          return
+        }
+        setLoading(true)
+        const params = new URLSearchParams()
+        params.set('per_page', '10')
+        params.set('search', searchTerm)
+        const response = await fetch(`/api/wordpress-posts?${params.toString()}`)
+        if (response.ok) {
+          const data = await response.json()
+          setFilteredPosts(data)
+          setPosts(data)
+          const totalPagesHeader = response.headers.get('x-total-pages') || response.headers.get('X-Total-Pages')
+          const parsedTotalPages = totalPagesHeader ? parseInt(totalPagesHeader, 10) : null
+          setTotalPages(parsedTotalPages)
+          setCurrentPage(1)
+          setHasMorePosts(parsedTotalPages ? 1 < parsedTotalPages : data.length >= 10)
+        }
+      } finally {
+        setLoading(false)
+      }
+    }, 400)
+    return () => clearTimeout(debounce)
+  }, [searchTerm])
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -107,14 +142,23 @@ export default function BlogsPage() {
     
     try {
       setLoadingMore(true)
-      const response = await fetch(`/api/wordpress-posts?per_page=10&page=${Math.floor(posts.length / 10) + 1}`)
+      const nextPage = currentPage + 1
+      const params = new URLSearchParams()
+      params.set('per_page', '10')
+      params.set('page', String(nextPage))
+      if (searchTerm) params.set('search', searchTerm)
+      const response = await fetch(`/api/wordpress-posts?${params.toString()}`)
       
       if (response.ok) {
         const newPosts = await response.json()
         if (newPosts.length > 0) {
           setPosts(prev => [...prev, ...newPosts])
           setFilteredPosts(prev => [...prev, ...newPosts])
-          setHasMorePosts(newPosts.length >= 10)
+          const totalPagesHeader = response.headers.get('x-total-pages') || response.headers.get('X-Total-Pages')
+          const parsedTotalPages = totalPagesHeader ? parseInt(totalPagesHeader, 10) : totalPages
+          setTotalPages(parsedTotalPages ?? null)
+          setCurrentPage(nextPage)
+          setHasMorePosts(parsedTotalPages ? nextPage < parsedTotalPages : newPosts.length >= 10)
         } else {
           setHasMorePosts(false)
         }
@@ -129,14 +173,22 @@ export default function BlogsPage() {
   const refreshPosts = async () => {
     try {
       setRefreshing(true)
-      const response = await fetch('/api/wordpress-posts?per_page=10&refresh=true')
+      const params = new URLSearchParams()
+      params.set('per_page', '10')
+      params.set('page', '1')
+      if (searchTerm) params.set('search', searchTerm)
+      const response = await fetch(`/api/wordpress-posts?${params.toString()}`)
       
       if (response.ok) {
         const data = await response.json()
         setPosts(data)
         setFilteredPosts(data)
         setUsingFallback(data.length > 0 && data[0].title.rendered.includes("The Servenow Standard"))
-        setHasMorePosts(data.length >= 10)
+        const totalPagesHeader = response.headers.get('x-total-pages') || response.headers.get('X-Total-Pages')
+        const parsedTotalPages = totalPagesHeader ? parseInt(totalPagesHeader, 10) : null
+        setTotalPages(parsedTotalPages)
+        setCurrentPage(1)
+        setHasMorePosts(parsedTotalPages ? 1 < parsedTotalPages : data.length >= 10)
       }
     } catch (err) {
       console.error('Error refreshing posts:', err)

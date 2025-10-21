@@ -186,11 +186,24 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url)
     const perPage = parseInt(searchParams.get('per_page') || '10')
     const page = parseInt(searchParams.get('page') || '1')
+    const search = searchParams.get('search') || ''
+    const categories = searchParams.get('categories') || ''
+    const tags = searchParams.get('tags') || ''
     
     // Try WordPress REST API endpoints first
+    const baseParams = new URLSearchParams()
+    baseParams.set('_embed', 'true')
+    baseParams.set('per_page', String(Math.min(perPage, 20)))
+    baseParams.set('page', String(page))
+    baseParams.set('orderby', 'date')
+    baseParams.set('order', 'desc')
+    if (search) baseParams.set('search', search)
+    if (categories) baseParams.set('categories', categories)
+    if (tags) baseParams.set('tags', tags)
+
     const jsonEndpoints = [
-      `https://servenowblogs.wordpress.com/wp-json/wp/v2/posts?_embed=true&per_page=${Math.min(perPage, 20)}&page=${page}&orderby=date&order=desc`,
-      `https://servenowblogs.wordpress.com/wp-json/wp/v2/posts?per_page=${Math.min(perPage, 20)}&page=${page}`,
+      `https://servenowblogs.wordpress.com/wp-json/wp/v2/posts?${baseParams.toString()}`,
+      `https://servenowblogs.wordpress.com/wp-json/wp/v2/posts?_embed=true&per_page=${Math.min(perPage, 20)}&page=${page}`,
       `https://servenowblogs.wordpress.com/wp-json/wp/v2/posts`
     ]
 
@@ -203,15 +216,21 @@ export async function GET(request: NextRequest) {
             'User-Agent': 'ServeNow-Blog-Integration/1.0',
             'Accept': 'application/json',
           },
-          signal: AbortSignal.timeout(5000)
+          // Allow slower networks; avoid premature fallback to 4 hardcoded posts
+          signal: AbortSignal.timeout(12000)
         })
 
         if (response.ok) {
           const data = await response.json()
           console.log(`Successfully fetched ${data.length} posts from WordPress JSON API`)
-          return NextResponse.json(data, {
+          const total = response.headers.get('x-wp-total') || response.headers.get('X-WP-Total') || undefined
+          const totalPages = response.headers.get('x-wp-totalpages') || response.headers.get('X-WP-TotalPages') || undefined
+          return new NextResponse(JSON.stringify(data), {
             headers: {
+              'Content-Type': 'application/json',
               'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+              ...(total ? { 'X-Total': total } : {}),
+              ...(totalPages ? { 'X-Total-Pages': totalPages } : {}),
             },
           })
         } else {
@@ -226,12 +245,61 @@ export async function GET(request: NextRequest) {
     console.log('Trying WordPress RSS feed...')
     const rssPosts = await parseRSSFeed('https://servenowblogs.wordpress.com/feed/')
     if (rssPosts && rssPosts.length > 0) {
+      // Basic pagination for RSS fallback by slicing results
+      const startIndex = (page - 1) * perPage
+      const endIndex = startIndex + perPage
+      const pagedRss = rssPosts.slice(startIndex, endIndex)
+      const totalPagesEstimate = Math.max(1, Math.ceil(rssPosts.length / perPage))
       console.log(`Successfully fetched ${rssPosts.length} posts from WordPress RSS feed`)
-      return NextResponse.json(rssPosts, {
+      return new NextResponse(JSON.stringify(pagedRss), {
         headers: {
+          'Content-Type': 'application/json',
           'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120', // Shorter cache for fresher content
+          'X-Total': String(rssPosts.length),
+          'X-Total-Pages': String(totalPagesEstimate),
         },
       })
+    }
+
+    // Extra fallback: try WordPress.com public API (often works when site blocks direct JSON)
+    try {
+      const wpComParams = new URLSearchParams()
+      wpComParams.set('_embed', 'true')
+      wpComParams.set('per_page', String(Math.min(perPage, 20)))
+      wpComParams.set('page', String(page))
+      wpComParams.set('orderby', 'date')
+      wpComParams.set('order', 'desc')
+      if (search) wpComParams.set('search', search)
+      if (categories) wpComParams.set('categories', categories)
+      if (tags) wpComParams.set('tags', tags)
+
+      const wpComUrl = `https://public-api.wordpress.com/wp/v2/sites/servenowblogs.wordpress.com/posts?${wpComParams.toString()}`
+      console.log(`Trying WordPress.com public API: ${wpComUrl}`)
+      const wpComResp = await fetch(wpComUrl, {
+        headers: {
+          'User-Agent': 'ServeNow-Blog-Integration/1.0',
+          'Accept': 'application/json',
+        },
+        signal: AbortSignal.timeout(12000)
+      })
+      if (wpComResp.ok) {
+        const data = await wpComResp.json()
+        const total = wpComResp.headers.get('x-wp-total') || wpComResp.headers.get('X-WP-Total') || undefined
+        const totalPages = wpComResp.headers.get('x-wp-totalpages') || wpComResp.headers.get('X-WP-TotalPages') || undefined
+        console.log(`Fetched ${Array.isArray(data) ? data.length : 0} posts from WordPress.com API`)
+        return new NextResponse(JSON.stringify(data), {
+          headers: {
+            'Content-Type': 'application/json',
+            'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+            ...(total ? { 'X-Total': total } : {}),
+            ...(totalPages ? { 'X-Total-Pages': totalPages } : {}),
+          },
+        })
+      } else {
+        console.log(`WordPress.com public API returned status: ${wpComResp.status}`)
+      }
+    } catch (wpComError) {
+      console.log('WordPress.com public API failed:', wpComError)
     }
 
     // Fallback to real blog posts only
@@ -239,18 +307,24 @@ export async function GET(request: NextRequest) {
     const endIndex = startIndex + perPage
     const limitedPosts = realBlogPosts.slice(startIndex, endIndex)
     
-    return NextResponse.json(limitedPosts, {
+    return new NextResponse(JSON.stringify(limitedPosts), {
       headers: {
+        'Content-Type': 'application/json',
         'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+        'X-Total': String(realBlogPosts.length),
+        'X-Total-Pages': String(Math.max(1, Math.ceil(realBlogPosts.length / perPage))),
       },
     })
   } catch (error) {
     console.error('Error fetching WordPress posts:', error)
     
     // Return real blog posts even on error
-    return NextResponse.json(realBlogPosts.slice(0, 1), {
+    return new NextResponse(JSON.stringify(realBlogPosts.slice(0, 1)), {
       headers: {
+        'Content-Type': 'application/json',
         'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120',
+        'X-Total': '1',
+        'X-Total-Pages': '1',
       },
     })
   }
