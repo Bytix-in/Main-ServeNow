@@ -158,12 +158,6 @@ export default function Footer() {
                 <Link href="/terms" className="text-gray-400 hover:text-white transition-colors duration-200">
                   Terms of Service
                 </Link>
-                <Link href="/privacy" className="text-gray-400 hover:text-white transition-colors duration-200">
-                  Privacy Policy
-                </Link>
-                <Link href="/refunds" className="text-gray-400 hover:text-white transition-colors duration-200">
-                  Refund Policy
-                </Link>
               </div>
             </div>
           </div>
