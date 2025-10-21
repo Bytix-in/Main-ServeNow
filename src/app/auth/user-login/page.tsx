@@ -137,10 +137,6 @@ export default function UserLoginPage() {
             By continuing, you agree to our{' '}
             <Link href="/terms" className="text-purple-600 hover:underline">
               Terms of Service
-            </Link>{' '}
-            and{' '}
-            <Link href="/privacy" className="text-purple-600 hover:underline">
-              Privacy Policy
             </Link>
           </p>
         </motion.div>

@@ -35,7 +35,7 @@ export default function HomePage() {
           >
             <div className="inline-flex items-center px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm text-white text-sm font-medium mb-8 border border-white/20">
               <Rocket className="w-4 h-4 mr-2" />
-              Revolutionary Restaurant Management
+              Universal Business Management
             </div>
           </motion.div>
 
@@ -51,9 +51,9 @@ export default function HomePage() {
             </h1>
 
             <p className="text-xl md:text-2xl text-gray-200 mb-12 leading-relaxed max-w-3xl mx-auto drop-shadow-md">
-              Streamline operations, boost efficiency, and delight customers with our comprehensive
-              restaurant management platform. From menu management to order tracking, we've got you
-              covered.
+              Streamline operations, boost efficiency, and delight customers with one modern platform
+              for any business—restaurants, retail, grocery, pharmacy, hardware and more. From catalog
+              and inventory to orders, billing, and analytics, we've got you covered.
             </p>
 
             {/* CTA Buttons */}
@@ -94,7 +94,7 @@ export default function HomePage() {
               Why Choose Our Platform?
             </h2>
             <p className="text-xl text-gray-300 max-w-3xl mx-auto leading-relaxed">
-              Built for modern restaurants with cutting-edge technology and user-friendly design.
+              Built for modern businesses with cutting-edge technology and user-friendly design.
             </p>
           </motion.div>
 
@@ -112,7 +112,7 @@ export default function HomePage() {
               </div>
               <h3 className="text-2xl font-bold text-white mb-4">Lightning Fast</h3>
               <p className="text-gray-300 leading-relaxed">
-                Deploy in minutes, not months. Get your restaurant online instantly with
+                Deploy in minutes, not months. Get your business online instantly with
                 our streamlined setup process.
               </p>
             </div>
@@ -155,7 +155,7 @@ export default function HomePage() {
             className="text-center mb-16"
           >
             <h2 className="text-2xl md:text-3xl font-medium text-white max-w-4xl mx-auto leading-relaxed">
-              Join hundreds of restaurants already experiencing these incredible benefits
+              Join growing businesses already experiencing these incredible benefits
             </h2>
           </motion.div>
 
@@ -176,7 +176,7 @@ export default function HomePage() {
                 </div>
                 <div>
                   <h3 className="text-white font-semibold text-lg mb-2">
-                    Reduce order processing time by 60%
+                    Reduce processing time by 60%
                   </h3>
                 </div>
               </div>
@@ -208,7 +208,7 @@ export default function HomePage() {
                 </div>
                 <div>
                   <h3 className="text-white font-semibold text-lg mb-2">
-                    Streamline kitchen operations
+                    Streamline operations across teams
                   </h3>
                 </div>
               </div>
@@ -240,7 +240,7 @@ export default function HomePage() {
                 </div>
                 <div>
                   <h3 className="text-white font-semibold text-lg mb-2">
-                    Eliminate paper menus forever
+                    Digitize paperwork and manual logs
                   </h3>
                 </div>
               </div>
@@ -279,7 +279,7 @@ export default function HomePage() {
               How It Works
             </h2>
             <p className="text-xl text-gray-300 max-w-2xl mx-auto">
-              Experience seamless dining in just a few simple steps.
+              Experience seamless setup and operations in just a few simple steps.
             </p>
           </motion.div>
 
@@ -290,7 +290,7 @@ export default function HomePage() {
             transition={{ duration: 0.8, delay: 0.2 }}
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-6xl mx-auto"
           >
-            {/* Step 1 - Scan QR Code */}
+            {/* Step 1 - Create Account */}
             <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 text-center shadow-2xl border border-white/20 hover:bg-white/15 transition-all duration-300">
               <div className="w-16 h-16 mx-auto mb-6 flex items-center justify-center">
                 <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -298,14 +298,14 @@ export default function HomePage() {
                 </svg>
               </div>
               <h3 className="text-xl font-bold text-white mb-4">
-                Scan QR Code
+                Create Your Account
               </h3>
               <p className="text-gray-300 leading-relaxed">
-                Use your phone to scan the QR code at your table to access the digital menu instantly.
+                Sign up and personalize your workspace with your business details in minutes.
               </p>
             </div>
 
-            {/* Step 2 - Browse Menu & Order */}
+            {/* Step 2 - Add Products/Services */}
             <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 text-center shadow-2xl border border-white/20 hover:bg-white/15 transition-all duration-300">
               <div className="w-16 h-16 mx-auto mb-6 flex items-center justify-center">
                 <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -313,14 +313,14 @@ export default function HomePage() {
                 </svg>
               </div>
               <h3 className="text-xl font-bold text-white mb-4">
-                Browse Menu & Order
+                Add Products/Services
               </h3>
               <p className="text-gray-300 leading-relaxed">
-                Explore the menu, customize your order, and send it directly to the kitchen—no waiting required.
+                Set up your catalog, pricing, taxes, and inventory rules for what you sell.
               </p>
             </div>
 
-            {/* Step 3 - Track Order in Real-Time */}
+            {/* Step 3 - Track in Real Time */}
             <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 text-center shadow-2xl border border-white/20 hover:bg-white/15 transition-all duration-300">
               <div className="w-16 h-16 mx-auto mb-6 flex items-center justify-center">
                 <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -328,14 +328,14 @@ export default function HomePage() {
                 </svg>
               </div>
               <h3 className="text-xl font-bold text-white mb-4">
-                Track Order in Real-Time
+                Track in Real Time
               </h3>
               <p className="text-gray-300 leading-relaxed">
-                Watch your order status update live, from preparation to serving, right on your device.
+                Monitor orders, inventory, staff tasks, and performance dashboards as they update live.
               </p>
             </div>
 
-            {/* Step 4 - Pay & Enjoy */}
+            {/* Step 4 - Get Paid & Grow */}
             <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 text-center shadow-2xl border border-white/20 hover:bg-white/15 transition-all duration-300">
               <div className="w-16 h-16 mx-auto mb-6 flex items-center justify-center">
                 <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -343,10 +343,10 @@ export default function HomePage() {
                 </svg>
               </div>
               <h3 className="text-xl font-bold text-white mb-4">
-                Pay & Enjoy
+                Get Paid & Grow
               </h3>
               <p className="text-gray-300 leading-relaxed">
-                Pay securely online or offline, then sit back and enjoy your meal—hassle free!
+                Accept payments online or offline and turn insights into growth—hassle free!
               </p>
             </div>
           </motion.div>
