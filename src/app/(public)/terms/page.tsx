@@ -162,8 +162,8 @@ export default function TermsPage() {
                     <div className="mb-6">
                       <h3 className="text-xl font-semibold mb-3 text-white">4.1 Subscription Fees</h3>
                       <ul className="list-disc pl-6 mb-4 text-gray-300">
-                        <li><strong>Setup Fee:</strong> One-time payment of ₹3,999 due before service activation</li>
-                        <li><strong>Monthly Subscription:</strong> ₹1,999 per month, billed in advance</li>
+                        <li><strong>Setup Fee:</strong> One-time payment of ₹5,999 due before service activation</li>
+                        <li><strong>Monthly Subscription:</strong> ₹4,999 per month, billed in advance</li>
                         <li><strong>Payment Due Date:</strong> Same date each month as your initial subscription</li>
                         <li><strong>Late Fees:</strong> ₹500 late fee applies after 7 days of non-payment</li>
                         <li><strong>Service Suspension:</strong> Services may be suspended after 15 days of non-payment</li>
@@ -260,8 +260,8 @@ export default function TermsPage() {
                         <div className="bg-black/60 p-4 rounded-lg border border-white/10">
                           <h4 className="font-semibold text-white mb-2">Support Channels</h4>
                           <ul className="text-sm text-gray-400">
-                            <li>• Email: bytixcompany@gmail.com</li>
-                            <li>• Phone: +91 82605 42544</li>
+                            <li>• Email: servenowofficial@gmail.com</li>
+                            <li>• Phone: +91 85217 36139</li>
                             <li>• Live chat on dashboard</li>
                             <li>• Support ticket system</li>
                           </ul>
@@ -297,7 +297,6 @@ export default function TermsPage() {
                     </div>
 
                     <div className="mb-6">
-                      <h3 className="text-xl font-semibold mb-3 text-white">7.2 Termination by Us</h3>
                       <p className="mb-3 text-gray-300">We may terminate your account immediately if you:</p>
                       <ul className="list-disc pl-6 mb-4 text-gray-300">
                         <li>Violate these Terms of Service or our Acceptable Use Policy</li>
@@ -420,13 +419,13 @@ export default function TermsPage() {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                           <p className="text-gray-300 mb-2">
-                            <strong>Company:</strong> Bytix Company
+                            <strong>Company:</strong> ServeNow
                           </p>
                           <p className="text-gray-300 mb-2">
-                            <strong>Email:</strong> bytixcompany@gmail.com
+                            <strong>Email:</strong> servenowofficial@gmail.com
                           </p>
                           <p className="text-gray-300 mb-2">
-                            <strong>Phone:</strong> +91 82605 42544
+                            <strong>Phone:</strong> +91 85217 36139
                           </p>
                         </div>
                         <div>
@@ -447,7 +446,7 @@ export default function TermsPage() {
                   <div className="bg-green-500/10 border border-green-500/20 rounded-xl p-6">
                     <h3 className="text-lg font-semibold mb-3 text-green-400">Acknowledgment</h3>
                     <p className="text-green-200 text-sm">
-                      By using ServeNow, you acknowledge that you have read, understood, and agree to be bound by these Terms of Service. These terms constitute a legally binding agreement between you and Bytix Company.
+                      By using ServeNow, you acknowledge that you have read, understood, and agree to be bound by these Terms of Service. These terms constitute a legally binding agreement between you and ServeNow.
                     </p>
                   </div>
                 </div>

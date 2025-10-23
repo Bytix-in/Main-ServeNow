@@ -115,10 +115,10 @@ export default function RefundPolicyPage() {
                 </p>
                 <div className="mt-3 space-y-2">
                   <p className="text-gray-600">
-                    <strong>Email:</strong> bytixcompany@gmail.com
+                    <strong>Email:</strong> servenowofficial@gmail.com
                   </p>
                   <p className="text-gray-600">
-                    <strong>Phone:</strong> +91 82605 42544
+                    <strong>Phone:</strong> +91 85217 36139
                   </p>
                 </div>
               </div>
