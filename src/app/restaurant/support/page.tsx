@@ -369,13 +369,13 @@ export default function SupportPage() {
               
               <div className="space-y-4">
                 <a
-                  href="mailto:bytixcompany@gmail.com"
+                  href="mailto:servenowofficial@gmail.com"
                   className="flex items-center gap-3 p-4 bg-blue-50 rounded-lg hover:bg-blue-100 transition"
                 >
                   <Mail className="w-5 h-5 text-blue-600" />
                   <div>
                     <div className="font-medium text-gray-900">{t.emailSupport}</div>
-                    <div className="text-sm text-gray-600">bytixcompany@gmail.com</div>
+                    <div className="text-sm text-gray-600">servenowofficial@gmail.com</div>
                   </div>
                   <ExternalLink className="w-4 h-4 text-gray-400 ml-auto" />
                 </a>
