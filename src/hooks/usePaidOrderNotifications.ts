@@ -42,48 +42,11 @@ export function usePaidOrderNotifications({
     }
   }, []);
 
-  // Set up real-time listener for paid orders
+  // DISABLED: This hook is completely disabled - GlobalOrderNotifications handles all notifications
   useEffect(() => {
-    if (!restaurantId || !enabled) return;
-
-
-
-    // Listen specifically for payment_status = 'completed'
-    const subscription = supabase
-      .channel(`paid-orders-${restaurantId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'orders',
-          filter: `restaurant_id=eq.${restaurantId}`
-        },
-        async (payload) => {
-          if (payload.eventType === 'INSERT') {
-            const newOrder = payload.new as PaidOrder;
-            
-            // Show notification only for paid orders
-            if (newOrder.payment_status === 'completed') {
-              await showPaidOrderNotification(newOrder);
-            }
-            
-          } else if (payload.eventType === 'UPDATE') {
-            const updatedOrder = payload.new as PaidOrder;
-            const oldOrder = payload.old as PaidOrder;
-            
-            // Show notification if payment status changed to completed
-            if (oldOrder.payment_status !== 'completed' && updatedOrder.payment_status === 'completed') {
-              await showPaidOrderNotification(updatedOrder);
-            }
-          }
-        }
-      )
-      .subscribe();
-
-    return () => {
-      subscription.unsubscribe();
-    };
+    // Hook disabled - all notifications now handled by GlobalOrderNotifications component
+    // No subscriptions will be created
+    return;
   }, [restaurantId, enabled, showPaidOrderNotification]);
 
   return {
