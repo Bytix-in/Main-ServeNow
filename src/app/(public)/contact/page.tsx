@@ -231,9 +231,9 @@ export default function ContactPage() {
                     <div>
                       <h3 className="font-medium text-white mb-1">Email Addresses</h3>
                       <p className="text-gray-300">
-                        General Inquiries: bytixcompany@gmail.com<br />
-                        Customer Support: bytixcompany@gmail.com<br />
-                        Sales: bytixcompany@gmail.com
+                        General Inquiries: servenowofficial@gmail.com<br />
+                        Customer Support: servenowofficial@gmail.com<br />
+                        Sales: servenowofficial@gmail.com
                       </p>
                     </div>
                   </div>
