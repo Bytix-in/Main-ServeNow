@@ -113,7 +113,7 @@ export default function ContactPage() {
                   Send us your requirements and we'll get back to you within 24 hours
                 </p>
                 <a 
-                  href="mailto:bytixcompany@gmail.com"
+                  href="mailto:servenowofficial@gmail.com"
                   className="w-full bg-white/10 backdrop-blur-sm text-white px-6 py-3 rounded-2xl font-semibold border border-white/20 hover:bg-white/20 hover:shadow-[0_0_20px_rgba(255,255,255,0.1)] transition-all duration-300 block text-center"
                 >
                   Send Email
@@ -372,7 +372,7 @@ export default function ContactPage() {
                   Call Support: +91 85217 36139
                 </a>
                 <a 
-                  href="mailto:bytixcompany@gmail.com"
+                  href="mailto:servenowofficial@gmail.com"
                   className="bg-transparent text-white px-8 py-4 rounded-2xl font-semibold text-lg border-2 border-white/30 hover:bg-white/10 hover:shadow-[0_0_20px_rgba(255,255,255,0.1)] transition-all duration-300"
                 >
                   Email Support

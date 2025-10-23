@@ -36,11 +36,11 @@ export default function Footer() {
               <div className="space-y-3">
                 <div className="flex items-center space-x-3 text-gray-300">
                   <Mail className="w-4 h-4 text-blue-400" />
-                  <span className="text-sm">bytixcompany@gmail.com</span>
+                  <span className="text-sm">servenowofficial@gmail.com</span>
                 </div>
                 <div className="flex items-center space-x-3 text-gray-300">
                   <Phone className="w-4 h-4 text-green-400" />
-                  <span className="text-sm">+91 82605 42544</span>
+                  <span className="text-sm">+91 85217 36139</span>
                 </div>
                 <div className="flex items-center space-x-3 text-gray-300">
                   <MapPin className="w-4 h-4 text-red-400" />
@@ -157,6 +157,9 @@ export default function Footer() {
               <div className="flex items-center space-x-6 text-sm">
                 <Link href="/terms" className="text-gray-400 hover:text-white transition-colors duration-200">
                   Terms of Service
+                </Link>
+                <Link href="/privacy-policy" className="text-gray-400 hover:text-white transition-colors duration-200">
+                  Privacy Policy
                 </Link>
                 <Link href="/refund-policy" className="text-gray-400 hover:text-white transition-colors duration-200">
                   Refund Policy

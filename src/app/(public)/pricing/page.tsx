@@ -142,7 +142,7 @@ export default function PricingPage() {
                 Call Now: +91 82605 42544
               </a>
               <a 
-                href="mailto:bytixcompany@gmail.com"
+                href="mailto:servenowofficial@gmail.com"
                 className="bg-transparent text-white px-8 py-4 rounded-2xl font-semibold text-lg border-2 border-white/30 hover:bg-white/10 hover:shadow-[0_0_20px_rgba(255,255,255,0.1)] transition-all duration-300 flex items-center justify-center"
               >
                 <Mail className="w-5 h-5 mr-2" />
