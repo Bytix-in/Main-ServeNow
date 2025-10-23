@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { RestaurantProtectedRoute } from '@/components/auth/RestaurantProtectedRoute'
 import { useAuth } from '@/contexts/AuthContext'
+import GlobalOrderNotifications from '@/components/restaurant/GlobalOrderNotifications'
 
 export default function RestaurantLayout({
   children,
@@ -28,6 +29,7 @@ export default function RestaurantLayout({
       <RestaurantLayoutContent>
         {children}
       </RestaurantLayoutContent>
+      <GlobalOrderNotifications />
     </RestaurantProtectedRoute>
   )
 }

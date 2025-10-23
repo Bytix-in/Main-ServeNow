@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { supabase } from '@/lib/supabase';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/contexts/AuthContext';
-import { usePaidOrderNotifications } from '@/hooks/usePaidOrderNotifications';
+// import { usePaidOrderNotifications } from '@/hooks/usePaidOrderNotifications'; // Disabled - using GlobalOrderNotifications instead
 import { useRealTimeOrders } from '@/hooks/useRealTimeOrders';
 import { useWaiterCallNotifications } from '@/hooks/useWaiterCallNotifications';
 import OrderDetailsModal from '@/components/restaurant/OrderDetailsModal';
@@ -53,11 +53,11 @@ export default function OrdersManagementPage() {
   const [updatingOrders, setUpdatingOrders] = useState<Set<string>>(new Set());
   const { user } = useAuth();
 
-  // Initialize paid order notifications (after user is available)
-  usePaidOrderNotifications({
-    restaurantId: user?.restaurantId || '',
-    enabled: !!user?.restaurantId
-  });
+  // Paid order notifications disabled - now handled by GlobalOrderNotifications component
+  // usePaidOrderNotifications({
+  //   restaurantId: user?.restaurantId || '',
+  //   enabled: !!user?.restaurantId
+  // });
 
   // Initialize waiter call notifications
   const {
