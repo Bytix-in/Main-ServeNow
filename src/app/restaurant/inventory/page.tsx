@@ -370,6 +370,66 @@ export default function InventoryPage() {
     }
   }, [selectedDishId, recipeViewMode])
 
+  // Realtime subscriptions for inventory updates
+  useEffect(() => {
+    if (!restaurantId) return
+
+    const supabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    )
+
+    // Subscribe to inventory_items changes
+    const inventoryChannel = supabase
+      .channel('inventory-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'inventory_items',
+          filter: `restaurant_id=eq.${restaurantId}`
+        },
+        (payload) => {
+          console.log('Inventory change detected:', payload)
+          // Refresh items when any change occurs
+          fetchItems()
+          fetchSummary()
+        }
+      )
+      .subscribe((status) => {
+        console.log('Inventory subscription status:', status)
+      })
+
+    // Subscribe to stock_logs changes for history
+    const historyChannel = supabase
+      .channel('history-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'stock_logs',
+          filter: `restaurant_id=eq.${restaurantId}`
+        },
+        (payload) => {
+          console.log('Stock log change detected:', payload)
+          // Refresh history when new logs are added
+          if (tab === 'history') {
+            fetchInventoryHistory()
+          }
+        }
+      )
+      .subscribe((status) => {
+        console.log('History subscription status:', status)
+      })
+
+    // Cleanup subscriptions on unmount
+    return () => {
+      supabase.removeChannel(inventoryChannel)
+      supabase.removeChannel(historyChannel)
+    }
+  }, [restaurantId, tab])
 
   function resetForm() {
     setForm({ item_id: '', item_name: '', category: '', unit: '', quantity_available: 0, minimum_threshold: 0 })

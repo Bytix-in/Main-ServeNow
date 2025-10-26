@@ -19,179 +19,183 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'restaurant_id is required' }, { status: 400 })
     }
 
-    // First, try to get stock logs without joins to see if they exist
-    const { data: basicLogs, error: basicError } = await supabaseAdmin
-      .from('stock_logs')
-      .select('*')
-      .eq('restaurant_id', restaurantId)
-      .order('timestamp', { ascending: false })
-      .limit(10)
+    const history: any[] = []
+    const errors: string[] = []
 
-    // Basic stock logs check completed
-
-    // Build the query for stock logs with joins
-    let query = supabaseAdmin
-      .from('stock_logs')
-      .select(`
-        log_id,
-        item_id,
-        quantity_changed,
-        change_type,
-        reason,
-        timestamp,
-        inventory_items(
-          item_name,
-          unit
-        )
-      `)
-      .eq('restaurant_id', restaurantId)
-      .order('timestamp', { ascending: false })
-
-    // Add date filters
-    if (fromDate) {
-      query = query.gte('timestamp', `${fromDate}T00:00:00.000Z`)
-    }
-    if (toDate) {
-      query = query.lte('timestamp', `${toDate}T23:59:59.999Z`)
-    }
-
-    // Add item filter
-    if (itemFilter) {
-      query = query.ilike('inventory_items.item_name', `%${itemFilter}%`)
-    }
-
-    const { data: stockLogs, error: logsError } = await query
-
-    // Inventory history query completed
-
-    if (logsError) {
-      // Stock logs query error
-      
-      // Fallback: try without joins if the join failed
-      const { data: fallbackLogs, error: fallbackError } = await supabaseAdmin
+    // Try to get stock logs (legacy system)
+    try {
+      let stockQuery = supabaseAdmin
         .from('stock_logs')
         .select('*')
         .eq('restaurant_id', restaurantId)
         .order('timestamp', { ascending: false })
-        .limit(100)
+        .limit(500)
 
-      if (fallbackError) {
-        throw new Error(fallbackError.message)
+      if (fromDate) {
+        stockQuery = stockQuery.gte('timestamp', `${fromDate}T00:00:00.000Z`)
+      }
+      if (toDate) {
+        stockQuery = stockQuery.lte('timestamp', `${toDate}T23:59:59.999Z`)
       }
 
-      // Manually get inventory item names
-      const itemIds = [...new Set(fallbackLogs?.map(log => log.item_id) || [])]
-      const { data: inventoryItems } = await supabaseAdmin
-        .from('inventory_items')
-        .select('item_id, item_name, unit')
-        .in('item_id', itemIds)
+      const { data: stockLogs, error: stockError } = await stockQuery
 
-      const itemMap = (inventoryItems || []).reduce((acc, item) => {
-        acc[item.item_id] = { item_name: item.item_name, unit: item.unit }
-        return acc
-      }, {} as any)
+      if (stockError) {
+        errors.push(`Stock logs error: ${stockError.message}`)
+      } else if (stockLogs && stockLogs.length > 0) {
+        // Get inventory item names
+        const itemIds = [...new Set(stockLogs.map(log => log.item_id))]
+        const { data: items } = await supabaseAdmin
+          .from('inventory_items')
+          .select('item_id, item_name, unit')
+          .in('item_id', itemIds)
 
-      // Map the fallback logs
-      const mappedLogs = fallbackLogs?.map(log => ({
-        ...log,
-        inventory_items: itemMap[log.item_id] || { item_name: 'Unknown Item', unit: '' }
-      })) || []
-
-      return NextResponse.json({ 
-        success: true, 
-        history: mappedLogs.map(log => ({
-          log_id: log.log_id,
-          item_id: log.item_id,
-          item_name: log.inventory_items.item_name,
-          unit: log.inventory_items.unit,
-          quantity_changed: log.quantity_changed,
-          change_type: log.change_type,
-          reason: log.reason,
-          timestamp: log.timestamp
-        }))
-      })
-    }
-
-    // Get order information for used items
-    const usedLogs = stockLogs?.filter(log => log.change_type === 'used') || []
-    const orderIds = [...new Set(usedLogs.map(log => {
-      // Extract order ID from reason if it contains order information
-      const orderMatch = log.reason?.match(/Order #(\w+)/i)
-      return orderMatch ? orderMatch[1] : null
-    }).filter(Boolean))]
-
-    let orderDetails: any = {}
-    if (orderIds.length > 0) {
-      const { data: orders, error: ordersError } = await supabaseAdmin
-        .from('orders')
-        .select(`
-          id,
-          unique_order_id,
-          customer_name,
-          items
-        `)
-        .in('unique_order_id', orderIds)
-
-      if (!ordersError && orders) {
-        orderDetails = orders.reduce((acc, order) => {
-          acc[order.unique_order_id] = {
-            order_id: order.id,
-            unique_order_id: order.unique_order_id,
-            customer_name: order.customer_name,
-            items: order.items
-          }
+        const itemMap = (items || []).reduce((acc, item) => {
+          acc[item.item_id] = { name: item.item_name, unit: item.unit }
           return acc
         }, {} as any)
-      }
-    }
 
-    // Enhance the logs with order information and dish details
-    const enhancedLogs = stockLogs?.map(log => {
-      const enhanced: any = {
-        log_id: log.log_id,
-        item_id: log.item_id,
-        item_name: log.inventory_items.item_name,
-        unit: log.inventory_items.unit,
-        quantity_changed: log.quantity_changed,
-        change_type: log.change_type,
-        reason: log.reason,
-        timestamp: log.timestamp
-      }
+        // Get order information
+        const orderIds = [...new Set(stockLogs
+          .filter(log => log.order_id)
+          .map(log => log.order_id))]
+        
+        let orderMap: any = {}
+        if (orderIds.length > 0) {
+          const { data: orders } = await supabaseAdmin
+            .from('orders')
+            .select('id, unique_order_id, customer_name')
+            .in('id', orderIds)
 
-      // Add order details for used items
-      if (log.change_type === 'used') {
-        const orderMatch = log.reason?.match(/Order #(\w+)/i)
-        if (orderMatch) {
-          const orderId = orderMatch[1]
-          const order = orderDetails[orderId]
-          if (order) {
-            enhanced.order_id = order.order_id
-            enhanced.order_unique_id = order.unique_order_id
-            enhanced.customer_name = order.customer_name
+          orderMap = (orders || []).reduce((acc, order) => {
+            acc[order.id] = order
+            return acc
+          }, {} as any)
+        }
 
-            // Try to find the dish name from the order items
-            if (order.items && Array.isArray(order.items)) {
-              const item = order.items.find((item: any) => 
-                item.menu_item_id === log.item_id || 
-                item.name?.toLowerCase().includes(log.inventory_items.item_name.toLowerCase())
-              )
-              if (item) {
-                enhanced.dish_name = item.name || item.dish_name
-                if (item.selected_option?.label) {
-                  enhanced.portion_info = item.selected_option.label
-                }
-              }
-            }
-          }
+        for (const log of stockLogs) {
+          const item = itemMap[log.item_id]
+          const order = log.order_id ? orderMap[log.order_id] : null
+
+          history.push({
+            log_id: log.log_id,
+            item_id: log.item_id,
+            item_name: item?.name || 'Unknown Item',
+            unit: item?.unit || '',
+            quantity_changed: Math.abs(log.quantity_changed || 0),
+            change_type: log.change_type || 'adjustment',
+            reason: log.reason || 'Manual adjustment',
+            timestamp: log.timestamp,
+            order_id: order?.id,
+            order_unique_id: order?.unique_order_id,
+            customer_name: order?.customer_name
+          })
         }
       }
+    } catch (e: any) {
+      errors.push(`Stock logs exception: ${e.message}`)
+    }
 
-      return enhanced
-    }) || []
+    // Try to get enhanced deduction logs
+    try {
+      // First check if table exists
+      const { data: deductionLogs, error: deductionError } = await supabaseAdmin
+        .from('inventory_deduction_log')
+        .select('*')
+        .eq('restaurant_id', restaurantId)
+        .order('created_at', { ascending: false })
+        .limit(500)
+
+      if (!deductionError && deductionLogs && deductionLogs.length > 0) {
+        // Get details for each log
+        const logIds = deductionLogs.map(log => log.id)
+        const { data: details } = await supabaseAdmin
+          .from('inventory_deduction_details')
+          .select('*')
+          .in('deduction_log_id', logIds)
+
+        // Get ingredient names
+        const ingredientIds = [...new Set((details || []).map(d => d.ingredient_id))]
+        const { data: ingredients } = await supabaseAdmin
+          .from('inventory_items')
+          .select('item_id, item_name')
+          .in('item_id', ingredientIds)
+
+        const ingredientMap = (ingredients || []).reduce((acc, ing) => {
+          acc[ing.item_id] = ing.item_name
+          return acc
+        }, {} as any)
+
+        // Get order and menu item info
+        const orderIds = [...new Set(deductionLogs.map(log => log.order_id))]
+        const menuItemIds = [...new Set(deductionLogs.map(log => log.menu_item_id))]
+
+        const { data: orders } = await supabaseAdmin
+          .from('orders')
+          .select('id, unique_order_id, customer_name')
+          .in('id', orderIds)
+
+        const { data: menuItems } = await supabaseAdmin
+          .from('menu_items')
+          .select('id, name')
+          .in('id', menuItemIds)
+
+        const orderMap = (orders || []).reduce((acc, o) => {
+          acc[o.id] = o
+          return acc
+        }, {} as any)
+
+        const menuItemMap = (menuItems || []).reduce((acc, m) => {
+          acc[m.id] = m.name
+          return acc
+        }, {} as any)
+
+        // Process each detail
+        for (const detail of details || []) {
+          const log = deductionLogs.find(l => l.id === detail.deduction_log_id)
+          if (!log) continue
+
+          const order = orderMap[log.order_id]
+          const dishName = menuItemMap[log.menu_item_id]
+
+          history.push({
+            log_id: detail.id,
+            item_id: detail.ingredient_id,
+            item_name: ingredientMap[detail.ingredient_id] || 'Unknown Item',
+            unit: detail.unit,
+            quantity_changed: detail.quantity_deducted,
+            change_type: 'used',
+            reason: `Order deduction - Order #${order?.unique_order_id || 'N/A'}`,
+            timestamp: detail.created_at,
+            order_id: log.order_id,
+            order_unique_id: order?.unique_order_id,
+            customer_name: order?.customer_name,
+            dish_name: dishName,
+            portion_info: log.portion_label
+          })
+        }
+      }
+    } catch (e: any) {
+      // Enhanced tables might not exist yet, that's okay
+      errors.push(`Enhanced logs: ${e.message}`)
+    }
+
+    // Sort by timestamp descending
+    history.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+
+    // Apply item filter if specified
+    let filteredHistory = history
+    if (itemFilter) {
+      const filterLower = itemFilter.toLowerCase()
+      filteredHistory = history.filter(h => 
+        h.item_name?.toLowerCase().includes(filterLower) ||
+        h.dish_name?.toLowerCase().includes(filterLower)
+      )
+    }
 
     return NextResponse.json({ 
       success: true, 
-      history: enhancedLogs 
+      history: filteredHistory
     })
 
   } catch (error: any) {

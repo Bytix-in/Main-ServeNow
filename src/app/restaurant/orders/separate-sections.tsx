@@ -1,6 +1,8 @@
 // This is the separate sections implementation for orders
 // Replace the orders display section in page.tsx with this code
 
+import { motion } from 'framer-motion'
+
 {/* Dine-In Orders Section */}
 <div className="max-w-4xl bg-white rounded-xl shadow p-8 border mx-auto mb-8">
   <div className="flex items-center justify-between mb-6">

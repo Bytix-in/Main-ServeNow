@@ -1567,13 +1567,23 @@ export default function PublicMenuPage() {
 
               dish_id: item.dish.id,
 
+              menu_item_id: item.dish.id,
+
               dish_name: item.dish.name,
 
               quantity: item.quantity,
 
               price: item.dish.price,
 
-              total: item.dish.price * item.quantity
+              total: item.dish.price * item.quantity,
+
+              selected_option: item.dish.selectedOption ? {
+
+                label: item.dish.selectedOption.label,
+
+                price: item.dish.selectedOption.price
+
+              } : undefined
 
             })),
 

@@ -31,8 +31,6 @@ export async function POST(request: NextRequest) {
 
     // Validate availability for each menu item before creating the order
     try {
-      const { improvedInventoryService } = await import('@/lib/improved-inventory-service')
-      
       // Transform items for availability check
       const orderItems = (items || []).map((it: any) => ({
         menu_item_id: it.menu_item_id || it.menuItemId || it.id,
@@ -40,13 +38,35 @@ export async function POST(request: NextRequest) {
         selected_option: it.selected_option || it.selectedOption
       }))
       
-      const availability = await improvedInventoryService.checkMenuItemsAvailability(restaurant_id, orderItems)
-      if (!availability.available) {
-        const shortageMessages = availability.shortages.map(s => `${s.ingredientName}: need ${s.required}, have ${s.available} ${s.unit}`)
-        return NextResponse.json(
-          { error: `Items unavailable due to insufficient inventory: ${shortageMessages.join(', ')}` },
-          { status: 409 }
-        )
+      // Check if any items have portion selections
+      const hasPortions = orderItems.some((item: any) => item.selected_option?.label)
+      
+      if (hasPortions) {
+        // Use enhanced inventory service with portion support
+        const { enhancedInventoryService } = await import('@/lib/enhanced-inventory-service')
+        const availability = await enhancedInventoryService.checkOrderAvailability(restaurant_id, orderItems)
+        if (!availability.available) {
+          const unavailableItems = availability.unavailableItems.map((item: any) => 
+            `${item.portion || 'Item'}: ${item.missingIngredients.map((ing: any) => 
+              `${ing.name} (need ${ing.required}, have ${ing.available} ${ing.unit})`
+            ).join(', ')}`
+          )
+          return NextResponse.json(
+            { error: `Items unavailable: ${unavailableItems.join('; ')}` },
+            { status: 409 }
+          )
+        }
+      } else {
+        // Use legacy inventory service for backward compatibility
+        const { improvedInventoryService } = await import('@/lib/improved-inventory-service')
+        const availability = await improvedInventoryService.checkMenuItemsAvailability(restaurant_id, orderItems)
+        if (!availability.available) {
+          const shortageMessages = availability.shortages.map(s => `${s.ingredientName}: need ${s.required}, have ${s.available} ${s.unit}`)
+          return NextResponse.json(
+            { error: `Items unavailable due to insufficient inventory: ${shortageMessages.join(', ')}` },
+            { status: 409 }
+          )
+        }
       }
     } catch (e) {
       console.warn('Availability check failed, proceeding:', e)
@@ -93,9 +113,11 @@ export async function POST(request: NextRequest) {
         selected_option: i.selected_option || i.selectedOption
       }))
       
-      const { deductInventoryForCompletedOrder } = await import('@/lib/improved-inventory-service')
-      await deductInventoryForCompletedOrder(restaurant_id, order.id, mappedItems)
+      // Use enhanced inventory service with portion support
+      const { enhancedInventoryService } = await import('@/lib/enhanced-inventory-service')
+      await enhancedInventoryService.deductInventoryForOrder(order.id, restaurant_id, mappedItems)
     } catch (e) {
+      console.error('[INVENTORY] Deduction exception:', e)
       // Inventory deduction failed but order was created successfully
     }
 
