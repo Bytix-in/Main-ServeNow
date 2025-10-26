@@ -509,13 +509,30 @@ export default function DishManagementPage() {
                   {form.quantityOptions.map((option, index) => (
                     <div key={index} className="flex items-center gap-3 p-3 border rounded-lg bg-gray-50">
                       <div className="flex-1">
-                        <input
-                          type="text"
-                          placeholder="e.g., Half, Full, 500gm, 1kg"
+                        <select
                           value={option.label}
                           onChange={(e) => updateQuantityOption(index, 'label', e.target.value)}
-                          className="w-full border rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black"
-                        />
+                          className="w-full border rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black bg-white"
+                        >
+                          <option value="">Select portion size</option>
+                          <option value="Small">Small (0.6x)</option>
+                          <option value="Medium">Medium (1.0x)</option>
+                          <option value="Large">Large (1.4x)</option>
+                          <option value="XL">XL (1.8x)</option>
+                          <option value="Family">Family (2.5x)</option>
+                          <option value="Quarter">Quarter (0.5x)</option>
+                          <option value="Half">Half (0.5x)</option>
+                          <option value="Full">Full (1.0x)</option>
+                          <option value="Custom">Custom (type below)</option>
+                        </select>
+                        {option.label === 'Custom' && (
+                          <input
+                            type="text"
+                            placeholder="Enter custom portion name"
+                            onChange={(e) => updateQuantityOption(index, 'label', e.target.value)}
+                            className="w-full border rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black mt-2"
+                          />
+                        )}
                       </div>
                       <div className="flex-1">
                         <div className="relative">
@@ -553,16 +570,50 @@ export default function DishManagementPage() {
                     </div>
                   ))}
                 </div>
-                <button
-                  type="button"
-                  onClick={addQuantityOption}
-                  className="mt-3 flex items-center gap-2 text-sm text-black hover:text-gray-700 font-medium"
-                >
-                  <Plus className="w-4 h-4" />
-                  Add Another Option
-                </button>
+                <div className="flex items-center gap-2 mt-3">
+                  <button
+                    type="button"
+                    onClick={addQuantityOption}
+                    className="flex items-center gap-2 text-sm text-black hover:text-gray-700 font-medium"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Add Another Option
+                  </button>
+                  <span className="text-gray-300">|</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForm({
+                        ...form,
+                        quantityOptions: [
+                          { label: 'Small', price: '', isDefault: false },
+                          { label: 'Medium', price: '', isDefault: true },
+                          { label: 'Large', price: '', isDefault: false }
+                        ]
+                      })
+                    }}
+                    className="text-sm text-blue-600 hover:text-blue-700 font-medium"
+                  >
+                    Quick Add: S/M/L
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForm({
+                        ...form,
+                        quantityOptions: [
+                          { label: 'Half', price: '', isDefault: false },
+                          { label: 'Full', price: '', isDefault: true }
+                        ]
+                      })
+                    }}
+                    className="text-sm text-blue-600 hover:text-blue-700 font-medium"
+                  >
+                    Quick Add: Half/Full
+                  </button>
+                </div>
                 <p className="text-xs text-gray-500 mt-2">
-                  Add different quantity options with their respective prices. Mark one as default.
+                  Select portion sizes from dropdown or use Quick Add buttons. Mark one as default.
                 </p>
               </div>
             )}

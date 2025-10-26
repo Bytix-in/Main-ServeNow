@@ -33,6 +33,7 @@ interface OrderDetails {
     address: string
     phone_number: string
     email: string
+    slug?: string
   }
 }
 
@@ -203,7 +204,7 @@ function PaymentSuccessContent() {
         // Always update the order with the latest data
         const { data: restaurantData } = await supabase
           .from('restaurants')
-          .select('name, address, phone_number, email')
+          .select('name, address, phone_number, email, slug')
           .eq('id', data.order.restaurant_id)
           .single()
 
@@ -280,7 +281,7 @@ function PaymentSuccessContent() {
 
         const { data: restaurantData, error: restaurantError } = await supabase
           .from('restaurants')
-          .select('name, address, phone_number, email')
+          .select('name, address, phone_number, email, slug')
           .eq('id', data.order.restaurant_id)
           .single()
 
@@ -701,12 +702,19 @@ function PaymentSuccessContent() {
           className="flex flex-col sm:flex-row gap-3"
         >
           <Button
-            onClick={() => router.push('/')}
+            onClick={() => {
+              const restaurantSlug = order?.restaurant?.slug
+              if (restaurantSlug) {
+                router.push(`/${restaurantSlug}/menu`)
+              } else {
+                router.push('/')
+              }
+            }}
             variant="outline"
             className="flex-1"
           >
             <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Home
+            Back to Menu
           </Button>
 
           <Button

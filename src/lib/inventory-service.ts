@@ -158,13 +158,14 @@ export async function upsertRecipeItem(recipe: Partial<RecipeItem> & { restauran
 }
 
 export async function listRecipeForMenuItem(menuItemId: string) {
-  // Extract base menu item ID if it contains composite ID (e.g., "uuid_uuid" -> "uuid")
-  const baseMenuItemId = menuItemId.includes('_') ? menuItemId.split('_')[0] : menuItemId
+  // Extract dish ID from composite ID (format: dish_id_variant_id)
+  // Use the first part (dish_id = menu_items.id) if it's a composite ID
+  const dishId = menuItemId.includes('_') ? menuItemId.split('_')[0] : menuItemId
   
   const { data, error } = await supabaseAdmin
     .from('recipes')
     .select('*')
-    .eq('dish_id', baseMenuItemId)
+    .eq('dish_id', dishId)
   if (error) throw new Error(error.message)
   return data as RecipeItem[]
 }
