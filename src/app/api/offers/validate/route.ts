@@ -29,6 +29,7 @@ export async function POST(request: NextRequest) {
     }
 
     const data = validationResult.data as ApplyOfferInput
+    const restaurantId = body.restaurant_id // Get restaurant_id from body
     let offer
 
     // Find offer by ID or coupon code
@@ -42,6 +43,7 @@ export async function POST(request: NextRequest) {
           )
         `)
         .eq('id', data.offer_id)
+        .eq('status', 'active')
         .single()
 
       if (error || !offerData) {
@@ -52,8 +54,20 @@ export async function POST(request: NextRequest) {
           applicable_items: []
         })
       }
+      
+      // Verify offer belongs to the restaurant
+      if (restaurantId && offerData.restaurant_id !== restaurantId) {
+        return NextResponse.json({
+          valid: false,
+          error: 'Invalid offer for this restaurant',
+          discount_amount: 0,
+          applicable_items: []
+        })
+      }
+      
       offer = offerData
     } else if (data.coupon_code) {
+      // Case-insensitive coupon code lookup
       const { data: offerData, error } = await supabaseAdmin
         .from('offers')
         .select(`
@@ -62,11 +76,20 @@ export async function POST(request: NextRequest) {
             menu_item_id
           )
         `)
-        .eq('code', data.coupon_code)
+        .ilike('code', data.coupon_code)
         .eq('type', 'coupon')
-        .single()
+        .eq('status', 'active')
 
-      if (error || !offerData) {
+      if (error) {
+        return NextResponse.json({
+          valid: false,
+          error: 'Failed to validate coupon',
+          discount_amount: 0,
+          applicable_items: []
+        })
+      }
+
+      if (!offerData || offerData.length === 0) {
         return NextResponse.json({
           valid: false,
           error: 'Invalid coupon code',
@@ -74,7 +97,9 @@ export async function POST(request: NextRequest) {
           applicable_items: []
         })
       }
-      offer = offerData
+
+      // If multiple coupons match (shouldn't happen), take the first one
+      offer = Array.isArray(offerData) ? offerData[0] : offerData
     }
 
     if (!offer) {
@@ -258,7 +283,7 @@ function calculateDiscount(offer: any, cartItems: CartItem[], subtotal: number) 
       case 'combo':
         // Check if all required items are in cart
         const requiredItemIds = offerItemIds
-        const hasAllItems = requiredItemIds.every(itemId =>
+        const hasAllItems = requiredItemIds.every((itemId: string) =>
           cartItems.some(cartItem => cartItem.menu_item_id === itemId)
         )
 
