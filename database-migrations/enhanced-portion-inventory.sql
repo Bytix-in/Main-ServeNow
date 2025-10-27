@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS portion_sizes (
   created_at TIMESTAMP DEFAULT NOW(),
   updated_at TIMESTAMP DEFAULT NOW(),
   UNIQUE(restaurant_id, label)
-);
+); 
 
 -- 2. Ingredient Scaling Rules
 CREATE TABLE IF NOT EXISTS ingredient_scaling_rules (

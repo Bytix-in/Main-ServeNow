@@ -23,8 +23,6 @@ export async function GET(request: NextRequest) {
     const type = searchParams.get('type')
     const includeItems = searchParams.get('include_items') === 'true'
 
-    console.log('GET /api/offers called with:', { restaurantId, status, type, includeItems })
-
     if (!restaurantId) {
       return NextResponse.json(
         { error: 'Restaurant ID is required' },
@@ -98,12 +96,10 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    console.log('Received offer creation request:', body)
     
     // Validate input
     const validationResult = createOfferSchema.safeParse(body)
     if (!validationResult.success) {
-      console.error('Validation failed:', validationResult.error.errors)
       return NextResponse.json(
         { error: 'Invalid input', details: validationResult.error.errors },
         { status: 400 }

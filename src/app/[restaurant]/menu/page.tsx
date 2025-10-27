@@ -208,6 +208,8 @@ export default function PublicMenuPage() {
 
   const [couponError, setCouponError] = useState('')
 
+  const [userRemovedAutoOffer, setUserRemovedAutoOffer] = useState(false)
+
 
 
   // Discount calculation functions
@@ -310,6 +312,8 @@ export default function PublicMenuPage() {
 
         body: JSON.stringify({
 
+          restaurant_id: restaurant.id,
+
           coupon_code: promoCode,
 
           customer_phone: customerInfo.phone,
@@ -375,6 +379,8 @@ export default function PublicMenuPage() {
       setAppliedCoupon(coupon)
 
       setCouponError('')
+
+      setUserRemovedAutoOffer(false) // Reset flag when manual coupon applied
 
       
 
@@ -442,6 +448,8 @@ export default function PublicMenuPage() {
 
         body: JSON.stringify({
 
+          restaurant_id: restaurant.id,
+
           coupon_code: code,
 
           customer_phone: customerInfo.phone,
@@ -507,6 +515,8 @@ export default function PublicMenuPage() {
       setAppliedCoupon(coupon)
 
       setCouponError('')
+
+      setUserRemovedAutoOffer(false) // Reset flag when manual coupon applied
 
       
 
@@ -862,6 +872,216 @@ export default function PublicMenuPage() {
 
 
 
+  // Auto-apply best offer when cart changes
+
+  useEffect(() => {
+
+    const autoApplyBestOffer = async () => {
+
+      // Don't auto-apply if no restaurant, empty cart, or no phone
+
+      if (!restaurant?.id || cart.length === 0 || !customerInfo.phone || customerInfo.phone.length < 10) {
+
+        return
+
+      }
+
+
+
+      // Don't auto-apply if user already has a manually applied coupon
+
+      if (appliedCoupon && !appliedCoupon.is_auto_applied) {
+
+        return
+
+      }
+
+
+
+      // Don't auto-apply if user manually removed the auto-offer
+
+      if (userRemovedAutoOffer) {
+
+        return
+
+      }
+
+
+
+      // Find best qualifying offer (type: 'offer', not 'coupon')
+
+      const subtotal = getCartSubtotal()
+
+      const qualifyingOffers = offers.filter(offer => {
+
+        // Must be type 'offer' (automatic), not 'coupon' (manual)
+
+        if (offer.type !== 'offer') return false
+
+        
+
+        // Must meet minimum order value
+
+        if (subtotal < offer.minimum_order_value) return false
+
+        
+
+        // If applies to specific items, check if cart has them
+
+        if (offer.applies_to === 'items') {
+
+          const offerItemIds = offer.applicable_items?.map(i => i.menu_item_id) || []
+
+          const hasMatchingItems = cart.some(item => offerItemIds.includes(item.dish.id))
+
+          if (!hasMatchingItems) return false
+
+        }
+
+        
+
+        return true
+
+      })
+
+
+
+      if (qualifyingOffers.length === 0) {
+
+        // No qualifying offers, remove auto-applied coupon if any
+
+        if (appliedCoupon?.is_auto_applied) {
+
+          setAppliedCoupon(null)
+
+        }
+
+        return
+
+      }
+
+
+
+      // Sort by discount amount (highest first)
+
+      qualifyingOffers.sort((a, b) => {
+
+        const discountA = a.discount_type === 'percentage' 
+
+          ? (subtotal * a.discount_value) / 100 
+
+          : a.discount_value
+
+        const discountB = b.discount_type === 'percentage' 
+
+          ? (subtotal * b.discount_value) / 100 
+
+          : b.discount_value
+
+        return discountB - discountA
+
+      })
+
+
+
+      const bestOffer = qualifyingOffers[0]
+
+      
+
+      // Check if this is already applied
+
+      if (appliedCoupon?.offer_id === bestOffer.id) {
+
+        return
+
+      }
+
+
+
+      // Auto-apply the best offer
+
+      try {
+
+        const response = await fetch('/api/offers/validate', {
+
+          method: 'POST',
+
+          headers: { 'Content-Type': 'application/json' },
+
+          body: JSON.stringify({
+
+            restaurant_id: restaurant.id,
+
+            offer_id: bestOffer.id,
+
+            customer_phone: customerInfo.phone,
+
+            cart_items: cart.map(item => ({
+
+              menu_item_id: item.dish.id,
+
+              name: item.dish.name,
+
+              price: item.dish.price,
+
+              quantity: item.quantity,
+
+              total: item.dish.price * item.quantity
+
+            })),
+
+            subtotal
+
+          })
+
+        })
+
+
+
+        const result = await response.json()
+
+        
+
+        if (result.valid) {
+
+          setAppliedCoupon({
+
+            code: bestOffer.code || 'AUTO',
+
+            type: bestOffer.discount_type === 'percentage' ? 'percentage' : 'fixed',
+
+            value: bestOffer.discount_value,
+
+            minOrder: bestOffer.minimum_order_value,
+
+            description: bestOffer.title,
+
+            offer_id: bestOffer.id,
+
+            is_auto_applied: true
+
+          })
+
+          setCouponError('')
+
+        }
+
+      } catch (error) {
+
+        console.error('Failed to auto-apply offer:', error)
+
+      }
+
+    }
+
+
+
+    autoApplyBestOffer()
+
+  }, [cart, customerInfo.phone, restaurant?.id, offers, appliedCoupon])
+
+
+
   // Filter dishes based on search and category
 
   useEffect(() => {
@@ -1146,6 +1366,10 @@ export default function PublicMenuPage() {
 
     })
 
+    // Reset the flag when cart changes - allow auto-apply again
+
+    setUserRemovedAutoOffer(false)
+
   }
 
 
@@ -1301,6 +1525,10 @@ export default function PublicMenuPage() {
       return prevCart.filter(item => item.dish.id !== dishId)
 
     })
+
+    // Reset the flag when cart changes - allow auto-apply again
+
+    setUserRemovedAutoOffer(false)
 
   }
 
@@ -4001,9 +4229,49 @@ export default function PublicMenuPage() {
 
                   {appliedCoupon && (
 
-                    <div className="flex justify-between text-sm text-green-600 bg-green-50 px-2 py-1 rounded">
+                    <div className={`flex justify-between text-sm px-2 py-1 rounded ${
 
-                      <span className="font-medium">Discount ({appliedCoupon.code}):</span>
+                      appliedCoupon.is_auto_applied 
+
+                        ? 'text-purple-600 bg-purple-50 border border-purple-200' 
+
+                        : 'text-green-600 bg-green-50'
+
+                    }`}>
+
+                      <div className="flex flex-col">
+
+                        <span className="font-medium">
+
+                          {appliedCoupon.is_auto_applied ? '🎁 Auto-Applied: ' : 'Discount: '}
+
+                          {appliedCoupon.description || appliedCoupon.code}
+
+                        </span>
+
+                        {appliedCoupon.is_auto_applied && (
+
+                          <button
+
+                            onClick={() => {
+
+                              setAppliedCoupon(null)
+
+                              setUserRemovedAutoOffer(true)
+
+                            }}
+
+                            className="text-xs text-purple-600 underline text-left mt-1"
+
+                          >
+
+                            Remove offer
+
+                          </button>
+
+                        )}
+
+                      </div>
 
                       <div className="flex items-center font-semibold">
 

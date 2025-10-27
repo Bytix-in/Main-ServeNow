@@ -215,6 +215,7 @@ export const updateOfferSchema = baseOfferSchema.partial().extend({
 export const applyOfferSchema = z.object({
   offer_id: z.string().optional(),
   coupon_code: z.string().optional(),
+  restaurant_id: z.string().optional(), // Optional but recommended for validation
   customer_phone: z.string().min(10),
   cart_items: z.array(z.object({
     menu_item_id: z.string(),
