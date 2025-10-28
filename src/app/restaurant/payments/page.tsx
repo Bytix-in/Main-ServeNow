@@ -12,9 +12,18 @@ import { useRestaurant } from '@/hooks/useRestaurant'
 import { supabase } from '@/lib/supabase'
 
 const paymentSettingsSchema = z.object({
-  cashfree_client_id: z.string().min(1, 'Client ID is required'),
-  cashfree_client_secret: z.string().min(1, 'Client Secret is required'),
-  cashfree_environment: z.enum(['sandbox', 'production']).default('sandbox')
+  razorpay_test_key_id: z.string().optional(),
+  razorpay_test_key_secret: z.string().optional(),
+  razorpay_live_key_id: z.string().optional(),
+  razorpay_live_key_secret: z.string().optional(),
+  payment_mode: z.enum(['test', 'live']).default('test')
+}).refine((data) => {
+  // At least one set of credentials must be provided
+  const hasTestCreds = data.razorpay_test_key_id && data.razorpay_test_key_secret
+  const hasLiveCreds = data.razorpay_live_key_id && data.razorpay_live_key_secret
+  return hasTestCreds || hasLiveCreds
+}, {
+  message: 'Please provide at least test or live credentials'
 })
 
 type PaymentSettingsFormValues = z.infer<typeof paymentSettingsSchema>
@@ -22,8 +31,10 @@ type PaymentSettingsFormValues = z.infer<typeof paymentSettingsSchema>
 type PaymentSettings = {
   id?: string
   restaurant_id: string
-  cashfree_client_id: string | null
-  cashfree_environment: string
+  razorpay_test_key_id?: string | null
+  razorpay_live_key_id?: string | null
+  payment_mode?: string
+  payment_gateway: string
   is_payment_enabled: boolean
   cash_payment_enabled?: boolean
 }
@@ -38,19 +49,26 @@ export default function PaymentSettingsPage() {
 
   const { restaurant, loading: restaurantLoading, error: restaurantError } = useRestaurant()
 
+  const [paymentMode, setPaymentMode] = useState<'test' | 'live'>('test')
+
   const {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors, isSubmitting }
   } = useForm<PaymentSettingsFormValues>({
     resolver: zodResolver(paymentSettingsSchema),
     defaultValues: {
-      cashfree_client_id: '',
-      cashfree_client_secret: '',
-      cashfree_environment: 'sandbox'
+      razorpay_test_key_id: '',
+      razorpay_test_key_secret: '',
+      razorpay_live_key_id: '',
+      razorpay_live_key_secret: '',
+      payment_mode: 'test'
     }
   })
+
+  const watchedMode = watch('payment_mode')
 
   // Load existing payment settings
   useEffect(() => {
@@ -73,10 +91,13 @@ export default function PaymentSettingsPage() {
 
         if (data) {
           setPaymentSettings(data)
+          setPaymentMode((data.payment_mode as 'test' | 'live') || 'test')
           reset({
-            cashfree_client_id: data.cashfree_client_id || '',
-            cashfree_client_secret: '', // Don't populate secret for security
-            cashfree_environment: data.cashfree_environment as 'sandbox' | 'production'
+            razorpay_test_key_id: data.razorpay_test_key_id || '',
+            razorpay_test_key_secret: '', // Don't populate secret for security
+            razorpay_live_key_id: data.razorpay_live_key_id || '',
+            razorpay_live_key_secret: '', // Don't populate secret for security
+            payment_mode: (data.payment_mode as 'test' | 'live') || 'test'
           })
         }
       } catch (error) {
@@ -95,7 +116,7 @@ export default function PaymentSettingsPage() {
     try {
       setSaving(true)
 
-      // Call API to save payment settings (we'll create this API route)
+      // Call API to save payment settings
       const response = await fetch('/api/payment-settings', {
         method: 'POST',
         headers: {
@@ -119,7 +140,7 @@ export default function PaymentSettingsPage() {
       // Clear the secret field for security
       reset({
         ...data,
-        cashfree_client_secret: ''
+        razorpay_key_secret: ''
       })
 
     } catch (error) {
@@ -131,7 +152,7 @@ export default function PaymentSettingsPage() {
   }
 
   const testConnection = async () => {
-    if (!paymentSettings?.cashfree_client_id) {
+    if (!paymentSettings?.razorpay_key_id) {
       alert('Please save your payment settings first')
       return
     }
@@ -229,7 +250,6 @@ export default function PaymentSettingsPage() {
     )
   }
 
-  // Error state
   if (restaurantError) {
     const isAuthError = restaurantError?.includes('logged in') || restaurantError?.includes('session')
     
@@ -274,7 +294,7 @@ export default function PaymentSettingsPage() {
               <div>
                 <h3 className="text-lg font-semibold text-yellow-800 mb-1">Payment Setup Required</h3>
                 <p className="text-yellow-700">
-                  You need to configure your Cashfree credentials to accept payments from customers.
+                  You need to configure your Razorpay credentials to accept payments from customers.
                 </p>
               </div>
             </div>
@@ -338,82 +358,157 @@ export default function PaymentSettingsPage() {
           </div>
         )}
 
-        {/* Cashfree Configuration */}
+        {/* Razorpay Configuration */}
         <div className="bg-white p-6 rounded-lg shadow-md">
           <div className="flex items-center gap-2 mb-6">
             <Settings className="w-5 h-5" />
-            <h2 className="text-xl font-semibold">Cashfree Configuration</h2>
+            <h2 className="text-xl font-semibold">Razorpay Configuration</h2>
           </div>
 
           <div className="bg-blue-50 p-4 rounded-lg mb-6">
-            <h3 className="font-medium text-blue-900 mb-2">How to get your Cashfree credentials:</h3>
+            <h3 className="font-medium text-blue-900 mb-2">How to get your Razorpay credentials:</h3>
             <ol className="text-sm text-blue-800 space-y-1">
-              <li>1. Sign up at <a href="https://www.cashfree.com" target="_blank" rel="noopener noreferrer" className="underline">cashfree.com</a></li>
+              <li>1. Sign up at <a href="https://razorpay.com" target="_blank" rel="noopener noreferrer" className="underline">razorpay.com</a></li>
               <li>2. Complete your KYC verification</li>
-              <li>3. Go to Developers → API Keys in your Cashfree dashboard</li>
-              <li>4. Copy your Client ID and Client Secret</li>
-              <li>5. Start with Sandbox mode for testing</li>
+              <li>3. Go to Settings → API Keys in your Razorpay dashboard</li>
+              <li>4. Generate or copy your Key ID and Key Secret</li>
+              <li>5. Test mode is automatically enabled for new accounts</li>
             </ol>
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-            {/* Environment Selection */}
-            <div>
-              <Label htmlFor="cashfree_environment">Environment</Label>
-              <select
-                id="cashfree_environment"
-                {...register('cashfree_environment')}
-                className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="sandbox">Sandbox (Testing)</option>
-                <option value="production">Production (Live)</option>
-              </select>
-              <p className="text-sm text-gray-500 mt-1">
-                Use Sandbox for testing, Production for live transactions
-              </p>
-            </div>
-
-            {/* Client ID */}
-            <div>
-              <Label htmlFor="cashfree_client_id">Cashfree Client ID</Label>
-              <Input
-                id="cashfree_client_id"
-                type="text"
-                placeholder="Enter your Cashfree Client ID"
-                {...register('cashfree_client_id')}
-                className={errors.cashfree_client_id ? 'border-red-500' : ''}
-              />
-              {errors.cashfree_client_id && (
-                <p className="text-red-500 text-sm mt-1">{errors.cashfree_client_id.message}</p>
-              )}
-            </div>
-
-            {/* Client Secret */}
-            <div>
-              <Label htmlFor="cashfree_client_secret">Cashfree Client Secret</Label>
-              <div className="relative">
-                <Input
-                  id="cashfree_client_secret"
-                  type={showSecret ? 'text' : 'password'}
-                  placeholder="Enter your Cashfree Client Secret"
-                  {...register('cashfree_client_secret')}
-                  className={errors.cashfree_client_secret ? 'border-red-500 pr-10' : 'pr-10'}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowSecret(!showSecret)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                >
-                  {showSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
+            {/* Mode Selection */}
+            <div className="bg-gray-50 p-4 rounded-lg border">
+              <Label className="text-base font-semibold mb-3 block">Payment Mode</Label>
+              <div className="flex gap-4">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="radio"
+                    value="test"
+                    {...register('payment_mode')}
+                    className="w-4 h-4 text-blue-600"
+                  />
+                  <span className="text-sm font-medium">
+                    Test Mode
+                    <span className="block text-xs text-gray-500">For testing with test cards</span>
+                  </span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="radio"
+                    value="live"
+                    {...register('payment_mode')}
+                    className="w-4 h-4 text-green-600"
+                  />
+                  <span className="text-sm font-medium">
+                    Live Mode
+                    <span className="block text-xs text-gray-500">For real transactions (KYC required)</span>
+                  </span>
+                </label>
               </div>
-              {errors.cashfree_client_secret && (
-                <p className="text-red-500 text-sm mt-1">{errors.cashfree_client_secret.message}</p>
-              )}
-              <p className="text-sm text-gray-500 mt-1">
-                Your secret is encrypted and stored securely
-              </p>
             </div>
+
+            {/* Test Credentials */}
+            <div className={`space-y-4 p-4 rounded-lg border-2 ${watchedMode === 'test' ? 'border-blue-500 bg-blue-50' : 'border-gray-200 bg-gray-50'}`}>
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold text-lg">Test Credentials</h3>
+                {watchedMode === 'test' && (
+                  <span className="text-xs bg-blue-600 text-white px-2 py-1 rounded">ACTIVE</span>
+                )}
+              </div>
+              
+              <div>
+                <Label htmlFor="razorpay_test_key_id">Test Key ID</Label>
+                <Input
+                  id="razorpay_test_key_id"
+                  type="text"
+                  placeholder="rzp_test_..."
+                  {...register('razorpay_test_key_id')}
+                  className={errors.razorpay_test_key_id ? 'border-red-500' : ''}
+                />
+                {errors.razorpay_test_key_id && (
+                  <p className="text-red-500 text-sm mt-1">{errors.razorpay_test_key_id.message}</p>
+                )}
+              </div>
+
+              <div>
+                <Label htmlFor="razorpay_test_key_secret">Test Key Secret</Label>
+                <div className="relative">
+                  <Input
+                    id="razorpay_test_key_secret"
+                    type={showSecret ? 'text' : 'password'}
+                    placeholder="Enter test key secret"
+                    {...register('razorpay_test_key_secret')}
+                    className={errors.razorpay_test_key_secret ? 'border-red-500 pr-10' : 'pr-10'}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSecret(!showSecret)}
+                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  >
+                    {showSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                {errors.razorpay_test_key_secret && (
+                  <p className="text-red-500 text-sm mt-1">{errors.razorpay_test_key_secret.message}</p>
+                )}
+              </div>
+            </div>
+
+            {/* Live Credentials */}
+            <div className={`space-y-4 p-4 rounded-lg border-2 ${watchedMode === 'live' ? 'border-green-500 bg-green-50' : 'border-gray-200 bg-gray-50'}`}>
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold text-lg">Live Credentials</h3>
+                {watchedMode === 'live' && (
+                  <span className="text-xs bg-green-600 text-white px-2 py-1 rounded">ACTIVE</span>
+                )}
+              </div>
+              
+              <div className="bg-yellow-50 border border-yellow-200 p-3 rounded text-sm text-yellow-800">
+                ⚠️ <strong>Important:</strong> Complete KYC verification before using live mode
+              </div>
+
+              <div>
+                <Label htmlFor="razorpay_live_key_id">Live Key ID</Label>
+                <Input
+                  id="razorpay_live_key_id"
+                  type="text"
+                  placeholder="rzp_live_..."
+                  {...register('razorpay_live_key_id')}
+                  className={errors.razorpay_live_key_id ? 'border-red-500' : ''}
+                />
+                {errors.razorpay_live_key_id && (
+                  <p className="text-red-500 text-sm mt-1">{errors.razorpay_live_key_id.message}</p>
+                )}
+              </div>
+
+              <div>
+                <Label htmlFor="razorpay_live_key_secret">Live Key Secret</Label>
+                <div className="relative">
+                  <Input
+                    id="razorpay_live_key_secret"
+                    type={showSecret ? 'text' : 'password'}
+                    placeholder="Enter live key secret"
+                    {...register('razorpay_live_key_secret')}
+                    className={errors.razorpay_live_key_secret ? 'border-red-500 pr-10' : 'pr-10'}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSecret(!showSecret)}
+                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  >
+                    {showSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                {errors.razorpay_live_key_secret && (
+                  <p className="text-red-500 text-sm mt-1">{errors.razorpay_live_key_secret.message}</p>
+                )}
+              </div>
+            </div>
+
+            <p className="text-sm text-gray-500 text-center">
+              Your secrets are encrypted and stored securely
+            </p>
 
             {/* Save Button */}
             <Button
@@ -426,12 +521,12 @@ export default function PaymentSettingsPage() {
           </form>
 
           {/* Test Connection */}
-          {paymentSettings?.cashfree_client_id && (
+          {(paymentSettings?.razorpay_test_key_id || paymentSettings?.razorpay_live_key_id) && (
             <div className="mt-6 pt-6 border-t border-gray-200">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-medium">Test Connection</h3>
-                  <p className="text-sm text-gray-600">Verify your Cashfree credentials</p>
+                  <p className="text-sm text-gray-600">Verify your Razorpay credentials</p>
                 </div>
                 <div className="flex items-center gap-3">
                   {connectionStatus === 'success' && (

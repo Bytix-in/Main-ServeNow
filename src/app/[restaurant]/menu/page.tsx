@@ -38,7 +38,9 @@ import {
 
   CreditCard,
 
-  ChevronDown
+  ChevronDown,
+
+  Store
 
 } from 'lucide-react'
 
@@ -1718,10 +1720,10 @@ export default function PublicMenuPage() {
 
 
 
-  // Function to wait for Cashfree SDK to load
-  const waitForCashfreeSDK = (): Promise<boolean> => {
+  // Function to wait for Razorpay SDK to load
+  const waitForRazorpaySDK = (): Promise<boolean> => {
     return new Promise((resolve) => {
-      if (typeof window !== 'undefined' && (window as any).Cashfree) {
+      if (typeof window !== 'undefined' && (window as any).Razorpay) {
         resolve(true);
         return;
       }
@@ -1731,10 +1733,10 @@ export default function PublicMenuPage() {
       
       const checkSDK = () => {
         attempts++;
-        if (typeof window !== 'undefined' && (window as any).Cashfree) {
+        if (typeof window !== 'undefined' && (window as any).Razorpay) {
           resolve(true);
         } else if (attempts >= maxAttempts) {
-          console.error('Cashfree SDK failed to load after 5 seconds');
+          console.error('Razorpay SDK failed to load after 5 seconds');
           resolve(false);
         } else {
           setTimeout(checkSDK, 100);
@@ -1975,77 +1977,88 @@ export default function PublicMenuPage() {
 
         console.log('🔍 Payment data received:', paymentData);
 
-        // Wait for Cashfree SDK to load
-        const sdkLoaded = await waitForCashfreeSDK();
-        console.log('🔍 Cashfree SDK loaded:', sdkLoaded);
+        // Wait for Razorpay SDK to load
+        const sdkLoaded = await waitForRazorpaySDK();
+        console.log('🔍 Razorpay SDK loaded:', sdkLoaded);
 
-        // Initialize Cashfree Checkout
+        // Initialize Razorpay Checkout
 
         if (sdkLoaded) {
 
-          console.log('Initializing Cashfree checkout in mode:', paymentData.environment);
-
-          console.log('Payment session ID:', paymentData.payment_session_id);
+          console.log('Initializing Razorpay checkout');
+          console.log('Razorpay Order ID:', paymentData.razorpay_order_id);
 
           
 
           try {
 
-            const cashfree = (window as any).Cashfree({
+            const options = {
 
-              mode: paymentData.environment === 'production' ? 'production' : 'sandbox'
+              key: paymentData.razorpay_key_id,
 
-            })
+              amount: paymentData.amount,
 
+              currency: paymentData.currency || 'INR',
 
+              name: restaurantData?.name || 'Restaurant',
 
-            const checkoutOptions = {
+              description: 'Order Payment',
 
-              paymentSessionId: paymentData.payment_session_id,
+              order_id: paymentData.razorpay_order_id,
 
-              returnUrl: `${window.location.origin}/payment/success?order_id=${paymentData.order_id}`,
+              handler: function (response: any) {
 
-              // Add these options for better compatibility
+                console.log('Payment successful:', response);
 
-              components: ["order-details", "card", "upi", "netbanking", "app", "creditcardemi"],
+                window.location.href = `/payment/success?order_id=${paymentData.order_id}&payment_id=${response.razorpay_payment_id}`;
 
-              style: {
+              },
 
-                backgroundColor: "#ffffff",
+              prefill: {
 
-                color: "#11385b",
+                name: customerName,
 
-                fontSize: "14px",
+                contact: customerPhone
 
-                errorColor: "#ff0000",
+              },
 
-                theme: "light" // or "dark"
+              theme: {
+
+                color: '#3B82F6'
+
+              },
+
+              modal: {
+
+                ondismiss: function() {
+
+                  console.log('Payment cancelled by user');
+
+                  window.location.href = `/payment/failure?order_id=${paymentData.order_id}`;
+
+                }
 
               }
 
-            }
+            };
 
-            console.log('🔍 Checkout options:', checkoutOptions);
+            console.log('🔍 Razorpay options:', options);
 
-            cashfree.checkout(checkoutOptions).then((result: any) => {
+            const razorpay = new (window as any).Razorpay(options);
 
-              console.log('🔍 Checkout result:', result);
+            
 
-              if (result.error) {
+            razorpay.on('payment.failed', function (response: any) {
 
-                console.error('Payment failed:', result.error)
+              console.error('Payment failed:', response.error);
 
-                alert('Payment failed. Please try again.')
-
-              }
-
-            }).catch((error: any) => {
-
-              console.error('🔍 Checkout error:', error);
-
-              alert('Payment initialization failed. Please try again.');
+              window.location.href = `/payment/failure?order_id=${paymentData.order_id}&error=${response.error.description}`;
 
             });
+
+            
+
+            razorpay.open();
 
           } catch (error) {
 
@@ -2285,7 +2298,27 @@ export default function PublicMenuPage() {
 
         <div className="flex items-center justify-between mb-6">
 
-          <h1 className="text-3xl font-bold text-purple-700">Menu</h1>
+          <div className="flex items-center gap-3">
+
+            <h1 className="text-3xl font-bold text-purple-700">Menu</h1>
+
+            <Button
+
+              onClick={() => router.push('/restaurants')}
+
+              variant="outline"
+
+              className="flex items-center gap-2 text-sm"
+
+            >
+
+              <Store className="w-4 h-4" />
+
+              <span className="hidden sm:inline">All Restaurants</span>
+
+            </Button>
+
+          </div>
 
           <div className="flex items-center gap-3">
 
