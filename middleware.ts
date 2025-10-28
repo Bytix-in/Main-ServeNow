@@ -12,19 +12,22 @@ export function middleware(request: NextRequest) {
   ) {
     // Redirect ONLY root to main domain /restaurants page
     if (url.pathname === '/') {
+      console.log('🔄 Redirecting from restaurants subdomain root to /restaurants page')
       const mainDomainUrl = new URL(url)
       
       if (hostname.includes('servenow.in')) {
         mainDomainUrl.host = 'www.servenow.in'
         mainDomainUrl.pathname = '/restaurants'
+        console.log('🔄 Redirect target:', mainDomainUrl.toString())
       } else {
         // For localhost
         const port = hostname.includes(':') ? hostname.split(':')[1] : '3000'
         mainDomainUrl.host = `localhost:${port}`
         mainDomainUrl.pathname = '/restaurants'
+        console.log('🔄 Redirect target (localhost):', mainDomainUrl.toString())
       }
       
-      return NextResponse.redirect(mainDomainUrl, 307) // 307 = Temporary redirect
+      return NextResponse.redirect(mainDomainUrl, 302) // 302 = Temporary redirect (better for testing)
     }
 
     // If already on /restaurant path, continue
