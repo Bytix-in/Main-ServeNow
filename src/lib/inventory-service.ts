@@ -158,6 +158,11 @@ export async function upsertRecipeItem(recipe: Partial<RecipeItem> & { restauran
 }
 
 export async function listRecipeForMenuItem(menuItemId: string) {
+  // Validate menuItemId
+  if (!menuItemId || menuItemId === 'undefined' || menuItemId === 'null') {
+    return []
+  }
+  
   // Extract dish ID from composite ID (format: dish_id_variant_id)
   // Use the first part (dish_id = menu_items.id) if it's a composite ID
   const dishId = menuItemId.includes('_') ? menuItemId.split('_')[0] : menuItemId
@@ -251,11 +256,6 @@ export async function deductInventoryForOrder(order: {
     }
   }> 
 }) {
-  console.log('🔍 Inventory Deduction - Order Data:', {
-    restaurant_id: order.restaurant_id,
-    items: order.items
-  })
-
   let totalItemsProcessed = 0
   let totalItemsSkipped = 0
   let totalIngredientsDeducted = 0
@@ -265,27 +265,21 @@ export async function deductInventoryForOrder(order: {
   for (const it of order.items) {
     // Validate required fields
     if (!it.menu_item_id || it.menu_item_id === 'undefined' || it.menu_item_id === 'null') {
-      console.error(`❌ Skipping inventory deduction for invalid menu_item_id: ${it.menu_item_id}`)
       skippedItems.push(`Invalid menu_item_id: ${it.menu_item_id}`)
       totalItemsSkipped++
       continue
     }
     
     if (!it.quantity || it.quantity <= 0) {
-      console.error(`❌ Skipping inventory deduction for invalid quantity: ${it.quantity}`)
       skippedItems.push(`Invalid quantity: ${it.quantity}`)
       totalItemsSkipped++
       continue
     }
     
-    console.log(`🔍 Processing item: ${it.menu_item_id}, quantity: ${it.quantity}, selected_option:`, it.selected_option)
-    
     try {
       const recipe = await listRecipeForMenuItem(it.menu_item_id)
-      console.log(`🔍 Recipe found for ${it.menu_item_id}:`, recipe)
       
       if (!recipe || recipe.length === 0) {
-        console.warn(`⚠️ No recipes found for menu item ${it.menu_item_id} - skipping inventory deduction`)
         skippedItems.push(`No recipes for menu item: ${it.menu_item_id}`)
         totalItemsSkipped++
         continue
@@ -313,9 +307,6 @@ export async function deductInventoryForOrder(order: {
         const finalMultiplier = portionMultiplier * recipeMultiplier
         const requiredQty = r.quantity_required * finalMultiplier * it.quantity
         
-        console.log(`🔍 Deducting ingredient: ${r.ingredient_id}`)
-        console.log(`🔍 Calculation: ${r.quantity_required} × ${finalMultiplier} × ${it.quantity} = ${requiredQty}`)
-        
         // Use direct SQL update since RPC might not be available
         const { data: currentItem, error: fetchError } = await supabaseAdmin
           .from('inventory_items')
@@ -326,7 +317,6 @@ export async function deductInventoryForOrder(order: {
           .single()
 
         if (fetchError || !currentItem) {
-          console.error(`❌ Ingredient not found: ${r.ingredient_id}`)
           errors.push(`Ingredient not found: ${r.ingredient_id}`)
           continue
         }
@@ -344,12 +334,10 @@ export async function deductInventoryForOrder(order: {
           .eq('status', 'active')
         
         if (decError) {
-          console.error(`❌ Inventory deduction failed for ${r.ingredient_id}:`, decError.message)
           errors.push(`Failed to deduct ${r.ingredient_id}: ${decError.message}`)
           continue
         }
         
-        console.log(`✅ Successfully deducted ${requiredQty} of ${r.ingredient_id}`)
         totalIngredientsDeducted++
         
         await logStockChange({
@@ -364,33 +352,9 @@ export async function deductInventoryForOrder(order: {
       totalItemsProcessed++
       
     } catch (error: any) {
-      console.error(`❌ Error processing menu item ${it.menu_item_id}:`, error.message)
       errors.push(`Error processing ${it.menu_item_id}: ${error.message}`)
       totalItemsSkipped++
     }
-  }
-
-  // Log summary
-  console.log(`📊 Inventory Deduction Summary:`)
-  console.log(`   ✅ Items processed: ${totalItemsProcessed}`)
-  console.log(`   ⚠️ Items skipped: ${totalItemsSkipped}`)
-  console.log(`   🧾 Ingredients deducted: ${totalIngredientsDeducted}`)
-  
-  if (skippedItems.length > 0) {
-    console.log(`   ⚠️ Skipped items:`, skippedItems)
-  }
-  
-  if (errors.length > 0) {
-    console.log(`   ❌ Errors:`, errors)
-  }
-
-  // If no items were processed, this might indicate a configuration issue
-  if (totalItemsProcessed === 0 && order.items.length > 0) {
-    console.warn(`⚠️ WARNING: No items were processed for inventory deduction. This usually means:`)
-    console.warn(`   1. No recipes are set up for the menu items`)
-    console.warn(`   2. Menu item IDs don't match the recipe dish_ids`)
-    console.warn(`   3. Invalid menu_item_id or quantity values`)
-    console.warn(`   Check the debug API: /api/debug-inventory-deduction?restaurant_id=${order.restaurant_id}`)
   }
 
   // Check for low stock after deduction and send email notification
@@ -419,11 +383,9 @@ export async function deductInventoryForOrder(order: {
 
       if (restaurant?.email) {
         await sendLowStockNotification(restaurant.email, restaurant.name, lowStockItems)
-        console.log(`📧 Low stock notification sent for ${lowStockItems.length} items`)
       }
     }
   } catch (emailError) {
-    console.error('Failed to send low stock notification:', emailError)
     // Don't throw error - email failure shouldn't break order processing
   }
 }
