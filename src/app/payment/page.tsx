@@ -1,34 +1,26 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
-
-declare global {
-  interface Window {
-    Razorpay: any;
-  }
-}
+import { useSearchParams } from 'next/navigation';
 
 export default function PaymentPage() {
   const searchParams = useSearchParams();
-  const router = useRouter();
+  const sessionId = searchParams.get('session_id');
   const orderId = searchParams.get('order_id');
-  const razorpayOrderId = searchParams.get('razorpay_order_id');
-  const razorpayKeyId = searchParams.get('razorpay_key_id');
-  const amount = searchParams.get('amount');
+  const environment = searchParams.get('environment');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!orderId || !razorpayOrderId || !razorpayKeyId) {
-      setError('Missing payment information');
+    if (!sessionId || !orderId) {
+      setError('Missing payment session information');
       setLoading(false);
       return;
     }
 
-    // Load Razorpay SDK
+    // Load Cashfree SDK
     const script = document.createElement('script');
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
     script.async = true;
     
     script.onload = () => {
@@ -43,59 +35,37 @@ export default function PaymentPage() {
     document.head.appendChild(script);
 
     return () => {
-      if (document.head.contains(script)) {
-        document.head.removeChild(script);
-      }
+      document.head.removeChild(script);
     };
-  }, [orderId, razorpayOrderId, razorpayKeyId, amount]);
+  }, [sessionId, orderId, environment]);
 
   const initializePayment = async () => {
     try {
-      console.log('🔍 Payment page - Initializing Razorpay payment');
+      console.log('🔍 Payment page - Initializing payment');
+      console.log('🔍 Session ID:', sessionId);
       console.log('🔍 Order ID:', orderId);
-      console.log('🔍 Razorpay Order ID:', razorpayOrderId);
-      console.log('🔍 Razorpay Key ID:', razorpayKeyId);
+      console.log('🔍 Environment:', environment);
+      console.log('🔍 Cashfree SDK available:', typeof window !== 'undefined' && (window as any).Cashfree);
       
-      if (typeof window !== 'undefined' && window.Razorpay) {
-        const options = {
-          key: razorpayKeyId,
-          amount: amount,
-          currency: 'INR',
-          name: 'ServeNow',
-          description: 'Order Payment',
-          order_id: razorpayOrderId,
-          handler: function (response: any) {
-            console.log('Payment successful:', response);
-            // Redirect to success page
-            window.location.href = `/payment/success?order_id=${orderId}&payment_id=${response.razorpay_payment_id}`;
-          },
-          prefill: {
-            name: '',
-            email: '',
-            contact: ''
-          },
-          theme: {
-            color: '#3B82F6'
-          },
-          modal: {
-            ondismiss: function() {
-              console.log('Payment cancelled by user');
-              window.location.href = `/payment/failure?order_id=${orderId}`;
-            }
-          }
-        };
-
-        const razorpay = new window.Razorpay(options);
-        razorpay.on('payment.failed', function (response: any) {
-          console.error('Payment failed:', response.error);
-          window.location.href = `/payment/failure?order_id=${orderId}&error=${response.error.description}`;
+      if (typeof window !== 'undefined' && (window as any).Cashfree) {
+        const cashfree = new (window as any).Cashfree({
+          mode: environment === 'production' ? 'production' : 'sandbox'
         });
 
+        const checkoutOptions = {
+          paymentSessionId: sessionId,
+          redirectTarget: '_self'
+        };
+
+        console.log('🔍 Checkout options:', checkoutOptions);
         setLoading(false);
-        razorpay.open();
+
+        // Initialize payment
+        const result = await cashfree.checkout(checkoutOptions);
+        console.log('🔍 Checkout result:', result);
         
       } else {
-        throw new Error('Razorpay SDK not loaded');
+        throw new Error('Cashfree SDK not loaded');
       }
     } catch (error) {
       console.error('Payment initialization failed:', error);

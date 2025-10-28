@@ -47,9 +47,8 @@ update-order-workflow.sql
 /docs
 
 # database migrations
-database_migrations/
-./database-migrations/
+/database-migrations
+/database_migrations
 
 /Main-database
 /Optional-database
-/database_migrations
