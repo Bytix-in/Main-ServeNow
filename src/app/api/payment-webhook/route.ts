@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
     const transactionData = {
       restaurant_id: order.restaurant_id,
       order_id: order.id,
-      payment_gateway: 'cashfree',
+      payment_gateway: 'razorpay',
       gateway_transaction_id: cf_payment_id,
       gateway_order_id: order_id,
       amount: parseFloat(order_amount),

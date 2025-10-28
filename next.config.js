@@ -48,6 +48,24 @@ const nextConfig = {
       },
     ]
   },
+  // Async rewrites for subdomain routing
+  async rewrites() {
+    return {
+      beforeFiles: [
+        // Rewrite restaurant subdomain to /restaurant path
+        {
+          source: '/:path*',
+          has: [
+            {
+              type: 'host',
+              value: 'restaurants.servenow.in',
+            },
+          ],
+          destination: '/restaurant/:path*',
+        },
+      ],
+    }
+  },
 }
 
 module.exports = nextConfig
