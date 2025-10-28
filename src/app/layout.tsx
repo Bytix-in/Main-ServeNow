@@ -29,10 +29,37 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+        <link rel="preconnect" href="https://checkout.razorpay.com" />
+        <link rel="dns-prefetch" href="https://checkout.razorpay.com" />
+        <script 
+          src="https://checkout.razorpay.com/v1/checkout.js" 
+          async
+        ></script>
         <script
           dangerouslySetInnerHTML={{
             __html: `
+              // Preload Razorpay SDK
+              window.razorpayLoaded = false;
+              window.razorpayLoadPromise = new Promise((resolve) => {
+                if (window.Razorpay) {
+                  window.razorpayLoaded = true;
+                  resolve(true);
+                } else {
+                  const checkRazorpay = setInterval(() => {
+                    if (window.Razorpay) {
+                      window.razorpayLoaded = true;
+                      clearInterval(checkRazorpay);
+                      resolve(true);
+                    }
+                  }, 50);
+                  // Timeout after 10 seconds
+                  setTimeout(() => {
+                    clearInterval(checkRazorpay);
+                    resolve(false);
+                  }, 10000);
+                }
+              });
+              
               // Register service worker for notifications
               if ('serviceWorker' in navigator) {
                 window.addEventListener('load', () => {

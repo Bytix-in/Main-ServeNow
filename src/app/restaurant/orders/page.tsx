@@ -591,12 +591,6 @@ export default function OrdersManagementPage() {
     if ('Notification' in window) {
       setNotificationPermission(Notification.permission);
     }
-    
-    // Load Cashfree SDK
-    const script = document.createElement('script');
-    script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
-    script.async = true;
-    document.head.appendChild(script);
   }, []);
 
   // Calculate status cards from real-time data
