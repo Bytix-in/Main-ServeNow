@@ -10,18 +10,30 @@ export function middleware(request: NextRequest) {
     hostname === 'restaurants.servenow.in' ||
     hostname.startsWith('restaurants.localhost')
   ) {
+    // Redirect ONLY root to main domain /restaurants page
+    if (url.pathname === '/') {
+      const mainDomainUrl = new URL(url)
+      
+      if (hostname.includes('servenow.in')) {
+        mainDomainUrl.host = 'www.servenow.in'
+        mainDomainUrl.pathname = '/restaurants'
+      } else {
+        // For localhost
+        const port = hostname.includes(':') ? hostname.split(':')[1] : '3000'
+        mainDomainUrl.host = `localhost:${port}`
+        mainDomainUrl.pathname = '/restaurants'
+      }
+      
+      return NextResponse.redirect(mainDomainUrl, 307) // 307 = Temporary redirect
+    }
+
     // If already on /restaurant path, continue
     if (url.pathname.startsWith('/restaurant')) {
       return NextResponse.next()
     }
 
-    // Rewrite root to /restaurant
-    if (url.pathname === '/') {
-      url.pathname = '/restaurant'
-      return NextResponse.rewrite(url)
-    }
-
-    // Rewrite other paths to /restaurant/*
+    // Rewrite other paths to /restaurant/* (keeps dashboard working)
+    // e.g., restaurants.servenow.in/orders → /restaurant/orders
     url.pathname = `/restaurant${url.pathname}`
     return NextResponse.rewrite(url)
   }
