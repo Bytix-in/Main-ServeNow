@@ -39,6 +39,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       setLoading(true)
       
+      // Set a timeout to prevent infinite loading
+      const timeoutId = setTimeout(() => {
+        console.warn('Auth check timeout - setting loading to false')
+        setLoading(false)
+        setUser(null)
+      }, 5000) // 5 second timeout
+      
       // Check for restaurant session first
       const restaurantSession = localStorage.getItem('restaurant_session')
       if (restaurantSession) {
@@ -50,6 +57,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           .select('id, name, slug, restaurant_username')
           .eq('id', session.restaurantId)
           .single()
+
+        clearTimeout(timeoutId)
 
         if (!error && restaurant) {
           setUser({
@@ -71,7 +80,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Check for admin session
       const { data: { session }, error } = await supabase.auth.getSession()
       
+      clearTimeout(timeoutId)
+      
       if (error) {
+        console.error('Auth session error:', error)
         setUser(null)
         setLoading(false)
         return
@@ -88,9 +100,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } else {
         setUser(null)
       }
+      
+      setLoading(false)
     } catch (error) {
+      console.error('Auth check error:', error)
       setUser(null)
-    } finally {
       setLoading(false)
     }
   }
