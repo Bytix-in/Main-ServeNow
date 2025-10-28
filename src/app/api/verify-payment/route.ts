@@ -73,25 +73,30 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    // Check payment status with Razorpay
+    // Check payment status with Cashfree
+    const baseUrl = credentials.environment === 'production'
+      ? 'https://api.cashfree.com'
+      : 'https://sandbox.cashfree.com'
+
     try {
-      const authString = Buffer.from(`${credentials.key_id.trim()}:${credentials.key_secret.trim()}`).toString('base64');
-      
-      const response = await fetch(`https://api.razorpay.com/v1/orders/${order.payment_gateway_order_id}`, {
+      const response = await fetch(`${baseUrl}/pg/orders/${order.payment_gateway_order_id}`, {
         method: 'GET',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Basic ${authString}`
+          'Accept': 'application/json',
+          'x-client-id': credentials.client_id.trim(),
+          'x-client-secret': credentials.client_secret.trim(),
+          'x-api-version': '2022-09-01'
         }
       })
 
       if (!response.ok) {
         const errorText = await response.text()
-        console.error(`Razorpay API error: ${response.status} - ${errorText}`)
+        console.error(`Cashfree API error: ${response.status} - ${errorText}`)
         
+        // Return error for proper handling
         return NextResponse.json({
           success: false,
-          error: `Razorpay API error: ${response.status}`,
+          error: `Cashfree API error: ${response.status}`,
           details: errorText,
           payment_status: order.payment_status,
           order: order
@@ -100,16 +105,17 @@ export async function POST(request: NextRequest) {
 
       const paymentData = await response.json()
       
-      // Update order based on Razorpay response
+      // Update order based on Cashfree response
       let newPaymentStatus = order.payment_status
       let newOrderStatus = order.status
 
-      if (paymentData.status === 'paid') {
+      if (paymentData.order_status === 'PAID') {
         newPaymentStatus = 'completed'
         newOrderStatus = 'pending' // Order is placed, waiting for restaurant to accept
-      } else if (paymentData.status === 'attempted') {
-        newPaymentStatus = 'pending'
-      } else if (paymentData.status === 'created') {
+      } else if (paymentData.order_status === 'EXPIRED' || paymentData.order_status === 'CANCELLED') {
+        newPaymentStatus = 'failed'
+        newOrderStatus = 'cancelled'
+      } else if (paymentData.order_status === 'ACTIVE') {
         newPaymentStatus = 'pending'
       }
 
@@ -151,11 +157,11 @@ export async function POST(request: NextRequest) {
         success: true,
         payment_status: newPaymentStatus,
         order: order,
-        razorpay_status: paymentData.status
+        cashfree_status: paymentData.order_status
       })
 
     } catch (apiError) {
-      console.error('Razorpay API error:', apiError)
+      console.error('Cashfree API error:', apiError)
       
       return NextResponse.json({
         success: false,

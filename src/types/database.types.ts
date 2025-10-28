@@ -247,54 +247,30 @@ export type Database = {
         Row: {
           id: string
           restaurant_id: string
-          razorpay_test_key_id: string | null
-          razorpay_test_key_secret_encrypted: string | null
-          razorpay_live_key_id: string | null
-          razorpay_live_key_secret_encrypted: string | null
-          payment_mode: string
-          payment_gateway: string
-          is_payment_enabled: boolean
-          cash_payment_enabled: boolean | null
-          // Legacy Cashfree fields (kept for backward compatibility)
           cashfree_client_id: string | null
           cashfree_client_secret_encrypted: string | null
-          cashfree_environment: string | null
+          cashfree_environment: string
+          is_payment_enabled: boolean
           created_at: string
           updated_at: string
         }
         Insert: {
           id?: string
           restaurant_id: string
-          razorpay_test_key_id?: string | null
-          razorpay_test_key_secret_encrypted?: string | null
-          razorpay_live_key_id?: string | null
-          razorpay_live_key_secret_encrypted?: string | null
-          payment_mode?: string
-          payment_gateway?: string
-          is_payment_enabled?: boolean
-          cash_payment_enabled?: boolean | null
-          // Legacy Cashfree fields
           cashfree_client_id?: string | null
           cashfree_client_secret_encrypted?: string | null
-          cashfree_environment?: string | null
+          cashfree_environment?: string
+          is_payment_enabled?: boolean
           created_at?: string
           updated_at?: string
         }
         Update: {
           id?: string
           restaurant_id?: string
-          razorpay_test_key_id?: string | null
-          razorpay_test_key_secret_encrypted?: string | null
-          razorpay_live_key_id?: string | null
-          razorpay_live_key_secret_encrypted?: string | null
-          payment_mode?: string
-          payment_gateway?: string
-          is_payment_enabled?: boolean
-          cash_payment_enabled?: boolean | null
-          // Legacy Cashfree fields
           cashfree_client_id?: string | null
           cashfree_client_secret_encrypted?: string | null
-          cashfree_environment?: string | null
+          cashfree_environment?: string
+          is_payment_enabled?: boolean
           updated_at?: string
         }
       }

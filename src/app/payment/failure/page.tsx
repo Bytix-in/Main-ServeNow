@@ -119,35 +119,24 @@ function PaymentFailureContent() {
       if (response.ok) {
         const paymentData = await response.json()
         
-        if (paymentData.razorpay_order_id) {
-          // Initialize Razorpay Checkout for retry
-          if (typeof window !== 'undefined' && (window as any).Razorpay) {
-            const options = {
-              key: paymentData.razorpay_key_id,
-              amount: paymentData.amount,
-              currency: paymentData.currency || 'INR',
-              name: 'ServeNow',
-              description: 'Order Payment',
-              order_id: paymentData.razorpay_order_id,
-              handler: function (response: any) {
-                window.location.href = `/payment/success?order_id=${paymentData.order_id}&payment_id=${response.razorpay_payment_id}`;
-              },
-              theme: {
-                color: '#3B82F6'
-              },
-              modal: {
-                ondismiss: function() {
-                  alert('Payment cancelled. Please try again.');
-                }
-              }
-            };
+        if (paymentData.payment_session_id) {
+          // Initialize Cashfree Checkout for retry
+          if (typeof window !== 'undefined' && (window as any).Cashfree) {
+            const cashfree = (window as any).Cashfree({
+              mode: paymentData.environment === 'production' ? 'production' : 'sandbox'
+            })
 
-            const razorpay = new (window as any).Razorpay(options);
-            razorpay.on('payment.failed', function (response: any) {
-              console.error('Payment retry failed:', response.error);
-              alert('Payment retry failed. Please try again.');
-            });
-            razorpay.open();
+            const checkoutOptions = {
+              paymentSessionId: paymentData.payment_session_id,
+              returnUrl: `${window.location.origin}/payment/success?order_id=${paymentData.order_id}`,
+            }
+
+            cashfree.checkout(checkoutOptions).then((result: any) => {
+              if (result.error) {
+                console.error('Payment retry failed:', result.error)
+                alert('Payment retry failed. Please try again.')
+              }
+            })
           }
         }
       } else {

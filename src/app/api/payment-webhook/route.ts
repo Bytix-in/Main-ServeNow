@@ -14,46 +14,21 @@ const supabaseAdmin = createClient(
 
 export async function POST(request: NextRequest) {
   try {
-    // Get raw body for signature verification
-    const rawBody = await request.text()
-    const body = JSON.parse(rawBody)
+    const body = await request.json()
     
-    // Verify webhook signature (optional but recommended)
-    const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET
-    if (webhookSecret) {
-      const signature = request.headers.get('x-razorpay-signature')
-      
-      if (signature) {
-        const crypto = require('crypto')
-        const expectedSignature = crypto
-          .createHmac('sha256', webhookSecret)
-          .update(rawBody)
-          .digest('hex')
-        
-        if (signature !== expectedSignature) {
-          console.error('Invalid webhook signature')
-          return NextResponse.json({ error: 'Invalid signature' }, { status: 400 })
-        }
-        console.log('Webhook signature verified successfully')
-      }
-    }
-    
-    // Razorpay webhook payload structure
-    const event = body.event
-    const payload = body.payload?.payment?.entity || body.payload?.order?.entity
-    
-    if (!payload) {
-      return NextResponse.json({ error: 'Invalid webhook payload' }, { status: 400 })
-    }
-
+    // Cashfree webhook payload structure
     const {
       order_id,
-      id: payment_id,
-      amount,
-      currency,
-      status,
-      method
-    } = payload
+      order_status,
+      payment_status,
+      cf_payment_id,
+      order_amount,
+      order_currency,
+      payment_time,
+      payment_completion_time,
+      payment_method,
+      payment_group
+    } = body
 
     if (!order_id) {
       return NextResponse.json({ error: 'Missing order_id' }, { status: 400 })
@@ -75,18 +50,18 @@ export async function POST(request: NextRequest) {
       updated_at: new Date().toISOString()
     }
 
-    // Handle different Razorpay events
-    if (event === 'payment.captured' || status === 'captured' || status === 'paid') {
+    if (payment_status === 'SUCCESS' || order_status === 'PAID') {
       updateData.payment_status = 'completed'
       updateData.status = 'confirmed'
-    } else if (event === 'payment.failed' || status === 'failed') {
+    } else if (payment_status === 'FAILED' || order_status === 'FAILED') {
       updateData.payment_status = 'failed'
       updateData.payment_error = JSON.stringify(body)
-    } else if (status === 'authorized') {
-      updateData.payment_status = 'verifying'
-    } else {
-      // For any other status, keep as pending
+    } else if (payment_status === 'PENDING') {
       updateData.payment_status = 'pending'
+    } else {
+      // For any other status, mark as failed to be safe
+      updateData.payment_status = 'failed'
+      updateData.payment_error = JSON.stringify(body)
     }
 
     // Update the order
@@ -103,12 +78,12 @@ export async function POST(request: NextRequest) {
     const transactionData = {
       restaurant_id: order.restaurant_id,
       order_id: order.id,
-      payment_gateway: 'razorpay',
-      gateway_transaction_id: payment_id,
+      payment_gateway: 'cashfree',
+      gateway_transaction_id: cf_payment_id,
       gateway_order_id: order_id,
-      amount: amount ? amount / 100 : order.total_amount, // Convert from paise to rupees
-      currency: currency || 'INR',
-      status: status || 'pending',
+      amount: parseFloat(order_amount),
+      currency: order_currency || 'INR',
+      status: payment_status.toLowerCase(),
       gateway_response: body,
       updated_at: new Date().toISOString()
     }
