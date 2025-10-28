@@ -22,7 +22,7 @@ export function PaymentSetupBanner() {
           <div>
             <h3 className="font-semibold text-yellow-800">Payment Setup Required</h3>
             <p className="text-sm text-yellow-700">
-              Configure your Cashfree credentials to start accepting payments from customers.
+              Configure your Razorpay credentials to start accepting payments from customers.
             </p>
           </div>
         </div>

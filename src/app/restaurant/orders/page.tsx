@@ -586,15 +586,15 @@ export default function OrdersManagementPage() {
     }
   });
 
-  // Initialize notification permission and Cashfree SDK
+  // Initialize notification permission and Razorpay SDK
   useEffect(() => {
     if ('Notification' in window) {
       setNotificationPermission(Notification.permission);
     }
     
-    // Load Cashfree SDK
+    // Load Razorpay SDK
     const script = document.createElement('script');
-    script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
     script.async = true;
     document.head.appendChild(script);
   }, []);
@@ -853,7 +853,7 @@ export default function OrdersManagementPage() {
           // Provide more specific error messages
           if (result.error?.includes('credentials')) {
             errorMessage = 'Payment gateway not configured. Please contact administrator.';
-          } else if (result.error?.includes('Cashfree')) {
+          } else if (result.error?.includes('Razorpay')) {
             errorMessage = 'Payment gateway error. Please try again or contact support.';
           }
           
@@ -879,8 +879,8 @@ export default function OrdersManagementPage() {
             setPaymentOrderId(result.order_id);
             setWaitingForPayment(true);
             
-            // Create payment URL for new tab
-            const paymentUrl = `/payment?session_id=${result.payment_session_id}&order_id=${result.order_id}&environment=${result.environment}`;
+            // Create payment URL for new tab with Razorpay parameters
+            const paymentUrl = `/payment?order_id=${result.order_id}&razorpay_order_id=${result.razorpay_order_id}&razorpay_key_id=${result.razorpay_key_id}&amount=${result.amount}`;
             
             // Open payment in new tab (not popup window)
             const newWindow = window.open(paymentUrl, '_blank');
