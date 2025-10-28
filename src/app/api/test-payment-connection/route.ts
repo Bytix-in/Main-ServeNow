@@ -103,19 +103,30 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Test Razorpay API connection by fetching payment methods
+    // Test Razorpay API connection by creating a test order
     try {
       const authString = Buffer.from(`${credentials.key_id}:${credentials.key_secret}`).toString('base64')
       
       console.log('Testing Razorpay connection with Key ID:', credentials.key_id.substring(0, 15) + '...')
       console.log('Auth string length:', authString.length)
       
-      const response = await fetch('https://api.razorpay.com/v1/methods', {
-        method: 'GET',
+      // Create a test order to verify credentials
+      const testOrderPayload = {
+        amount: 100, // ₹1 in paise
+        currency: 'INR',
+        receipt: `test_${Date.now()}`,
+        notes: {
+          test: 'connection_test'
+        }
+      }
+      
+      const response = await fetch('https://api.razorpay.com/v1/orders', {
+        method: 'POST',
         headers: {
           'Authorization': `Basic ${authString}`,
           'Content-Type': 'application/json'
-        }
+        },
+        body: JSON.stringify(testOrderPayload)
       })
 
       if (!response.ok) {
@@ -142,13 +153,15 @@ export async function POST(request: NextRequest) {
       const data = await response.json()
       
       console.log('Razorpay connection successful!')
+      console.log('Test order created:', data.id)
 
       return NextResponse.json({
         success: true,
-        message: `Connection successful! Your Razorpay ${credentials.mode} credentials are valid.`,
+        message: `✅ Connection successful! Your Razorpay ${credentials.mode} credentials are valid. Test order created: ${data.id}`,
         gateway: 'razorpay',
         mode: credentials.mode,
-        key_id: credentials.key_id
+        key_id: credentials.key_id,
+        test_order_id: data.id
       })
 
     } catch (apiError: any) {

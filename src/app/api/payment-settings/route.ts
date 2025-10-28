@@ -26,9 +26,6 @@ export async function POST(request: NextRequest) {
       payment_mode = 'test'
     } = body
 
-    console.log('Saving payment settings for restaurant:', restaurant_id)
-    console.log('Payment mode:', payment_mode)
-
     if (!restaurant_id) {
       return NextResponse.json(
         { 
@@ -60,20 +57,13 @@ export async function POST(request: NextRequest) {
     try {
       if (razorpay_test_key_secret) {
         const trimmedSecret = razorpay_test_key_secret.trim()
-        console.log('Test secret length before trim:', razorpay_test_key_secret.length)
-        console.log('Test secret length after trim:', trimmedSecret.length)
         encryptedTestSecret = encrypt(trimmedSecret)
-        console.log('Test secret encrypted successfully')
       }
       if (razorpay_live_key_secret) {
         const trimmedSecret = razorpay_live_key_secret.trim()
-        console.log('Live secret length before trim:', razorpay_live_key_secret.length)
-        console.log('Live secret length after trim:', trimmedSecret.length)
         encryptedLiveSecret = encrypt(trimmedSecret)
-        console.log('Live secret encrypted successfully')
       }
     } catch (encryptError: any) {
-      console.error('Encryption error:', encryptError)
       return NextResponse.json(
         { 
           success: false,
@@ -106,7 +96,6 @@ export async function POST(request: NextRequest) {
     if (encryptedLiveSecret) updateData.razorpay_live_key_secret_encrypted = encryptedLiveSecret
 
     if (existingSettings) {
-      console.log('Updating existing payment settings, ID:', existingSettings.id)
       // Update existing settings
       const { data, error } = await supabaseAdmin
         .from('payment_settings')
@@ -116,13 +105,10 @@ export async function POST(request: NextRequest) {
         .single()
 
       if (error) {
-        console.error('Update error:', error)
         throw error
       }
       result = data
-      console.log('Payment settings updated successfully')
     } else {
-      console.log('Creating new payment settings')
       // Use upsert to handle race conditions
       const { data, error } = await supabaseAdmin
         .from('payment_settings')
@@ -138,11 +124,9 @@ export async function POST(request: NextRequest) {
         .single()
 
       if (error) {
-        console.error('Upsert error:', error)
         throw error
       }
       result = data
-      console.log('Payment settings created successfully')
     }
 
     // Return settings without the encrypted secrets
@@ -159,7 +143,6 @@ export async function POST(request: NextRequest) {
     })
 
   } catch (error: any) {
-    console.error('Error saving payment settings:', error)
     return NextResponse.json(
       { 
         success: false,
@@ -193,7 +176,6 @@ export async function GET(request: NextRequest) {
       .single()
 
     if (error && error.code !== 'PGRST116') {
-      console.error('Error fetching payment settings:', error)
       throw error
     }
 
@@ -203,7 +185,6 @@ export async function GET(request: NextRequest) {
     })
 
   } catch (error: any) {
-    console.error('Error fetching payment settings:', error)
     return NextResponse.json(
       { 
         success: false,

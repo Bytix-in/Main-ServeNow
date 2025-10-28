@@ -100,16 +100,26 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Test the credentials immediately
+    // Test the credentials immediately by creating a test order
     try {
       const authString = Buffer.from(`${key_id}:${key_secret}`).toString('base64')
       
-      const testResponse = await fetch('https://api.razorpay.com/v1/methods', {
-        method: 'GET',
+      const testOrderPayload = {
+        amount: 100, // ₹1 in paise
+        currency: 'INR',
+        receipt: `test_${Date.now()}`,
+        notes: {
+          test: 'credential_validation'
+        }
+      }
+      
+      const testResponse = await fetch('https://api.razorpay.com/v1/orders', {
+        method: 'POST',
         headers: {
           'Authorization': `Basic ${authString}`,
           'Content-Type': 'application/json'
-        }
+        },
+        body: JSON.stringify(testOrderPayload)
       })
 
       if (!testResponse.ok) {
@@ -124,11 +134,14 @@ export async function POST(request: NextRequest) {
         )
       }
 
+      const orderData = await testResponse.json()
+      
       return NextResponse.json({
         success: true,
-        message: 'Credentials saved and validated successfully!',
+        message: `✅ Credentials saved and validated successfully! Test order created: ${orderData.id}`,
         mode: mode,
-        key_id: key_id
+        key_id: key_id,
+        test_order_id: orderData.id
       })
 
     } catch (testError: any) {

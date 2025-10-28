@@ -1973,20 +1973,23 @@ export default function PublicMenuPage() {
 
         return
 
-      } else if (paymentData.payment_session_id) {
+      } else if (paymentData.razorpay_order_id) {
 
-        console.log('🔍 Payment data received:', paymentData);
+        console.log('✅ Payment data received:', paymentData);
+        console.log('✅ Razorpay Order ID:', paymentData.razorpay_order_id);
+        console.log('✅ Razorpay Key ID:', paymentData.razorpay_key_id);
 
         // Wait for Razorpay SDK to load
+        console.log('⏳ Waiting for Razorpay SDK...');
         const sdkLoaded = await waitForRazorpaySDK();
-        console.log('🔍 Razorpay SDK loaded:', sdkLoaded);
+        console.log('✅ Razorpay SDK loaded:', sdkLoaded);
+        console.log('✅ window.Razorpay available:', typeof (window as any).Razorpay);
 
         // Initialize Razorpay Checkout
 
         if (sdkLoaded) {
 
-          console.log('Initializing Razorpay checkout');
-          console.log('Razorpay Order ID:', paymentData.razorpay_order_id);
+          console.log('🚀 Initializing Razorpay checkout...');
 
           
 
@@ -2000,7 +2003,7 @@ export default function PublicMenuPage() {
 
               currency: paymentData.currency || 'INR',
 
-              name: restaurantData?.name || 'Restaurant',
+              name: restaurant?.name || 'Restaurant',
 
               description: 'Order Payment',
 
@@ -2008,7 +2011,7 @@ export default function PublicMenuPage() {
 
               handler: function (response: any) {
 
-                console.log('Payment successful:', response);
+                console.log('✅ Payment successful:', response);
 
                 window.location.href = `/payment/success?order_id=${paymentData.order_id}&payment_id=${response.razorpay_payment_id}`;
 
@@ -2016,9 +2019,9 @@ export default function PublicMenuPage() {
 
               prefill: {
 
-                name: customerName,
+                name: customerInfo.name,
 
-                contact: customerPhone
+                contact: customerInfo.phone
 
               },
 
@@ -2032,7 +2035,7 @@ export default function PublicMenuPage() {
 
                 ondismiss: function() {
 
-                  console.log('Payment cancelled by user');
+                  console.log('❌ Payment cancelled by user');
 
                   window.location.href = `/payment/failure?order_id=${paymentData.order_id}`;
 
@@ -2042,9 +2045,13 @@ export default function PublicMenuPage() {
 
             };
 
-            console.log('🔍 Razorpay options:', options);
+            console.log('✅ Razorpay options:', options);
+            console.log('🚀 Creating Razorpay instance...');
 
             const razorpay = new (window as any).Razorpay(options);
+            
+            console.log('✅ Razorpay instance created:', razorpay);
+            console.log('🚀 Opening Razorpay modal...');
 
             
 
@@ -2062,23 +2069,29 @@ export default function PublicMenuPage() {
 
           } catch (error) {
 
-            console.error('🔍 Cashfree initialization error:', error);
+            console.error('🔍 Razorpay initialization error:', error);
 
-            // Fallback: redirect to payment page
+            // Show error message
 
-            window.location.href = `/payment?session_id=${paymentData.payment_session_id}&order_id=${paymentData.order_id}&environment=${paymentData.environment}`;
+            alert('Failed to initialize payment. Please try again.');
+
+            setOrderLoading(false);
+
+            return;
 
           }
 
         } else {
 
-          console.log('🔍 Cashfree SDK not available, using fallback redirect');
+          console.log('🔍 Razorpay SDK not loaded');
 
-          // Fallback: redirect to payment page
+          // Show error message
 
-          const fallbackUrl = `/payment?session_id=${paymentData.payment_session_id}&order_id=${paymentData.order_id}&environment=${paymentData.environment}`;
-          console.log('🔍 Redirecting to:', fallbackUrl);
-          window.location.href = fallbackUrl;
+          alert('Payment system is loading. Please try again in a moment.');
+
+          setOrderLoading(false);
+
+          return;
 
         }
 

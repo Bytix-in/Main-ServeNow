@@ -46,6 +46,7 @@ export default function PaymentSettingsPage() {
   const [paymentSettings, setPaymentSettings] = useState<PaymentSettings | null>(null)
   const [testingConnection, setTestingConnection] = useState(false)
   const [connectionStatus, setConnectionStatus] = useState<'success' | 'error' | null>(null)
+  const [showCredentialForm, setShowCredentialForm] = useState(false)
 
   const { restaurant, loading: restaurantLoading, error: restaurantError } = useRestaurant()
 
@@ -137,10 +138,14 @@ export default function PaymentSettingsPage() {
       
       alert('Payment settings saved successfully!')
       
-      // Clear the secret field for security
+      // Hide the credential form after saving
+      setShowCredentialForm(false)
+      
+      // Clear the secret fields for security
       reset({
         ...data,
-        razorpay_key_secret: ''
+        razorpay_test_key_secret: '',
+        razorpay_live_key_secret: ''
       })
 
     } catch (error) {
@@ -152,7 +157,7 @@ export default function PaymentSettingsPage() {
   }
 
   const testConnection = async () => {
-    if (!paymentSettings?.razorpay_key_id) {
+    if (!paymentSettings?.razorpay_test_key_id && !paymentSettings?.razorpay_live_key_id) {
       alert('Please save your payment settings first')
       return
     }
@@ -210,6 +215,30 @@ export default function PaymentSettingsPage() {
     } catch (error) {
       console.error('Error updating payment status:', error)
       alert('Failed to update payment status')
+    }
+  }
+
+  const handleModeChange = async (newMode: 'test' | 'live') => {
+    if (!paymentSettings?.id) return
+
+    try {
+      const { error } = await supabase
+        .from('payment_settings')
+        .update({ 
+          payment_mode: newMode,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', paymentSettings.id)
+
+      if (error) throw error
+
+      setPaymentSettings(prev => prev ? { ...prev, payment_mode: newMode } : null)
+      
+      alert(`Switched to ${newMode} mode successfully!`)
+
+    } catch (error) {
+      console.error('Error updating payment mode:', error)
+      alert('Failed to update payment mode')
     }
   }
 
@@ -335,9 +364,6 @@ export default function PaymentSettingsPage() {
                   <p className="text-gray-600">
                     Cash payment option is currently {paymentSettings.cash_payment_enabled ? 'enabled' : 'disabled'} for your restaurant
                   </p>
-                  <p className="text-sm text-gray-500 mt-1">
-                    When enabled, customers can choose to pay with cash and place orders without online payment
-                  </p>
                 </div>
                 <div className="flex items-center gap-3">
                   {paymentSettings.cash_payment_enabled ? (
@@ -365,60 +391,95 @@ export default function PaymentSettingsPage() {
             <h2 className="text-xl font-semibold">Razorpay Configuration</h2>
           </div>
 
-          <div className="bg-blue-50 p-4 rounded-lg mb-6">
-            <h3 className="font-medium text-blue-900 mb-2">How to get your Razorpay credentials:</h3>
-            <ol className="text-sm text-blue-800 space-y-1">
-              <li>1. Sign up at <a href="https://razorpay.com" target="_blank" rel="noopener noreferrer" className="underline">razorpay.com</a></li>
-              <li>2. Complete your KYC verification</li>
-              <li>3. Go to Settings → API Keys in your Razorpay dashboard</li>
-              <li>4. Generate or copy your Key ID and Key Secret</li>
-              <li>5. Test mode is automatically enabled for new accounts</li>
-            </ol>
-          </div>
+
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-            {/* Mode Selection */}
-            <div className="bg-gray-50 p-4 rounded-lg border">
-              <Label className="text-base font-semibold mb-3 block">Payment Mode</Label>
-              <div className="flex gap-4">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="radio"
-                    value="test"
-                    {...register('payment_mode')}
-                    className="w-4 h-4 text-blue-600"
-                  />
-                  <span className="text-sm font-medium">
-                    Test Mode
-                    <span className="block text-xs text-gray-500">For testing with test cards</span>
-                  </span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="radio"
-                    value="live"
-                    {...register('payment_mode')}
-                    className="w-4 h-4 text-green-600"
-                  />
-                  <span className="text-sm font-medium">
-                    Live Mode
-                    <span className="block text-xs text-gray-500">For real transactions (KYC required)</span>
-                  </span>
-                </label>
-              </div>
-            </div>
+            {/* Active Mode Selection - Only shows after credentials are saved */}
+            {paymentSettings && (paymentSettings.razorpay_test_key_id || paymentSettings.razorpay_live_key_id) && !showCredentialForm && (
+              <div className="bg-gradient-to-r from-blue-50 to-green-50 p-5 rounded-lg border-2 border-gray-200">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex-1">
+                    <Label htmlFor="payment_mode" className="text-base font-semibold mb-2 block">
+                      Active Payment Mode
+                    </Label>
+                    <select
+                      id="payment_mode"
+                      {...register('payment_mode')}
+                      onChange={(e) => handleModeChange(e.target.value as 'test' | 'live')}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-gray-900 font-medium"
+                    >
+                      <option value="test">🧪 Test Mode - For testing with test cards</option>
+                      <option value="live">🔴 Live Mode - For real transactions</option>
+                    </select>
+                    <p className="text-sm text-gray-600 mt-2">
+                      Switch between test and live modes. Customers will use the selected mode for payments.
+                    </p>
+                  </div>
+                  
+                  <div className="ml-6 flex flex-col items-end gap-2">
+                    <Label className="text-sm font-medium text-gray-700">
+                      Payment Status
+                    </Label>
+                    <Button
+                      type="button"
+                      onClick={togglePaymentStatus}
+                      variant={paymentSettings.is_payment_enabled ? "default" : "outline"}
+                      size="sm"
+                      className={`min-w-[120px] ${
+                        paymentSettings.is_payment_enabled 
+                          ? 'bg-green-600 hover:bg-green-700' 
+                          : 'border-gray-300 text-gray-700 hover:bg-gray-100'
+                      }`}
+                    >
+                      {paymentSettings.is_payment_enabled ? (
+                        <span className="flex items-center gap-2">
+                          <CheckCircle className="w-4 h-4" />
+                          Enabled
+                        </span>
+                      ) : (
+                        <span className="flex items-center gap-2">
+                          <XCircle className="w-4 h-4" />
+                          Disabled
+                        </span>
+                      )}
+                    </Button>
+                  </div>
+                </div>
 
-            {/* Test Credentials */}
-            <div className={`space-y-4 p-4 rounded-lg border-2 ${watchedMode === 'test' ? 'border-blue-500 bg-blue-50' : 'border-gray-200 bg-gray-50'}`}>
-              <div className="flex items-center justify-between">
-                <h3 className="font-semibold text-lg">Test Credentials</h3>
-                {watchedMode === 'test' && (
-                  <span className="text-xs bg-blue-600 text-white px-2 py-1 rounded">ACTIVE</span>
+                {/* Edit Credentials Button */}
+                <div className="pt-4 border-t border-gray-200">
+                  <Button
+                    type="button"
+                    onClick={() => setShowCredentialForm(true)}
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                  >
+                    <Settings className="w-4 h-4 mr-2" />
+                    Edit Credentials
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Credential Form - Show when no credentials saved OR when editing */}
+            {(!paymentSettings || !paymentSettings.razorpay_test_key_id || showCredentialForm) && (
+              <>
+            {/* Test Credentials Section */}
+            <div className="space-y-4 p-6 rounded-lg border-2 border-blue-500 bg-blue-50">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-semibold text-lg text-gray-900">Test Credentials</h3>
+                {watchedMode === 'test' && paymentSettings?.razorpay_test_key_id && (
+                  <span className="text-xs font-semibold px-3 py-1 rounded-full bg-blue-600 text-white">
+                    ACTIVE MODE
+                  </span>
                 )}
               </div>
               
               <div>
-                <Label htmlFor="razorpay_test_key_id">Test Key ID</Label>
+                <Label htmlFor="razorpay_test_key_id" className="font-medium">
+                  Test Key ID
+                </Label>
                 <Input
                   id="razorpay_test_key_id"
                   type="text"
@@ -432,14 +493,16 @@ export default function PaymentSettingsPage() {
               </div>
 
               <div>
-                <Label htmlFor="razorpay_test_key_secret">Test Key Secret</Label>
+                <Label htmlFor="razorpay_test_key_secret" className="font-medium">
+                  Test Key Secret
+                </Label>
                 <div className="relative">
                   <Input
                     id="razorpay_test_key_secret"
                     type={showSecret ? 'text' : 'password'}
                     placeholder="Enter test key secret"
                     {...register('razorpay_test_key_secret')}
-                    className={errors.razorpay_test_key_secret ? 'border-red-500 pr-10' : 'pr-10'}
+                    className={`pr-10 ${errors.razorpay_test_key_secret ? 'border-red-500' : ''}`}
                   />
                   <button
                     type="button"
@@ -455,21 +518,27 @@ export default function PaymentSettingsPage() {
               </div>
             </div>
 
-            {/* Live Credentials */}
-            <div className={`space-y-4 p-4 rounded-lg border-2 ${watchedMode === 'live' ? 'border-green-500 bg-green-50' : 'border-gray-200 bg-gray-50'}`}>
-              <div className="flex items-center justify-between">
-                <h3 className="font-semibold text-lg">Live Credentials</h3>
-                {watchedMode === 'live' && (
-                  <span className="text-xs bg-green-600 text-white px-2 py-1 rounded">ACTIVE</span>
+            {/* Live Credentials Section */}
+            <div className="space-y-4 p-6 rounded-lg border-2 border-green-500 bg-green-50">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-semibold text-lg text-gray-900">Live Credentials</h3>
+                {watchedMode === 'live' && paymentSettings?.razorpay_live_key_id && (
+                  <span className="text-xs font-semibold px-3 py-1 rounded-full bg-green-600 text-white">
+                    ACTIVE MODE
+                  </span>
                 )}
               </div>
-              
-              <div className="bg-yellow-50 border border-yellow-200 p-3 rounded text-sm text-yellow-800">
-                ⚠️ <strong>Important:</strong> Complete KYC verification before using live mode
-              </div>
 
+              <div className="bg-yellow-50 border border-yellow-200 p-3 rounded-lg mb-4">
+                <p className="text-sm text-yellow-800">
+                  ⚠️ <strong>Important:</strong> Complete KYC verification before using live mode
+                </p>
+              </div>
+              
               <div>
-                <Label htmlFor="razorpay_live_key_id">Live Key ID</Label>
+                <Label htmlFor="razorpay_live_key_id" className="font-medium">
+                  Live Key ID
+                </Label>
                 <Input
                   id="razorpay_live_key_id"
                   type="text"
@@ -483,14 +552,16 @@ export default function PaymentSettingsPage() {
               </div>
 
               <div>
-                <Label htmlFor="razorpay_live_key_secret">Live Key Secret</Label>
+                <Label htmlFor="razorpay_live_key_secret" className="font-medium">
+                  Live Key Secret
+                </Label>
                 <div className="relative">
                   <Input
                     id="razorpay_live_key_secret"
                     type={showSecret ? 'text' : 'password'}
                     placeholder="Enter live key secret"
                     {...register('razorpay_live_key_secret')}
-                    className={errors.razorpay_live_key_secret ? 'border-red-500 pr-10' : 'pr-10'}
+                    className={`pr-10 ${errors.razorpay_live_key_secret ? 'border-red-500' : ''}`}
                   />
                   <button
                     type="button"
@@ -506,18 +577,50 @@ export default function PaymentSettingsPage() {
               </div>
             </div>
 
-            <p className="text-sm text-gray-500 text-center">
-              Your secrets are encrypted and stored securely
-            </p>
+            {/* Security Notice */}
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 flex items-center gap-3">
+              <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+                <svg className="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+              </div>
+              <p className="text-sm text-gray-700">
+                Your credentials are <strong className="font-semibold">encrypted with AES-256</strong> and stored securely
+              </p>
+            </div>
 
             {/* Save Button */}
-            <Button
-              type="submit"
-              disabled={isSubmitting || saving}
-              className="w-full"
-            >
-              {saving ? 'Saving...' : 'Save Payment Settings'}
-            </Button>
+            <div className="flex gap-3">
+              {showCredentialForm && (
+                <Button
+                  type="button"
+                  onClick={() => setShowCredentialForm(false)}
+                  variant="outline"
+                  className="flex-1"
+                >
+                  Cancel
+                </Button>
+              )}
+              <Button
+                type="submit"
+                disabled={isSubmitting || saving}
+                className={`h-12 text-base font-semibold ${showCredentialForm ? 'flex-1' : 'w-full'}`}
+              >
+                {saving ? (
+                  <span className="flex items-center gap-2">
+                    <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    Saving Settings...
+                  </span>
+                ) : (
+                  'Save Payment Settings'
+                )}
+              </Button>
+            </div>
+            </>
+            )}
           </form>
 
           {/* Test Connection */}

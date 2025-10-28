@@ -27,7 +27,6 @@ export function decrypt(encryptedText: string): string {
   try {
     // Check if it's plain text (for testing) - Razorpay secrets are 24 chars and alphanumeric
     if (encryptedText.length === 24 && /^[a-zA-Z0-9]+$/.test(encryptedText)) {
-      console.log('Detected plain text secret (testing mode)')
       return encryptedText
     }
     

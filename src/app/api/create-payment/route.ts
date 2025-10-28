@@ -134,26 +134,20 @@ export async function POST(request: NextRequest) {
 
         // Deduct inventory (best-effort)
         try {
-          console.log('🔍 Manual payment - Original items structure:', JSON.stringify(items, null, 2))
-          
-          const mappedItems = (items || []).map((i: any) => {
-            const mappedItem = { 
-              menu_item_id: i.menu_item_id || i.menuItemId || i.id || i.dish_id, 
-              quantity: i.quantity || 1,
-              selected_option: i.selected_option || i.selectedOption
-            }
-            console.log('🔍 Manual payment - Mapped item:', mappedItem)
-            return mappedItem
-          })
+          const mappedItems = (items || []).map((i: any) => ({ 
+            menu_item_id: i.menu_item_id || i.menuItemId || i.id || i.dish_id, 
+            quantity: i.quantity || 1,
+            selected_option: i.selected_option || i.selectedOption
+          }))
           
           const { improvedInventoryService } = await import('@/lib/improved-inventory-service')
           await improvedInventoryService.deductInventoryForOrder(
             restaurant_id,
-            order.id, // Pass the actual order ID
+            order.id,
             mappedItems
           )
         } catch (e) {
-          console.error('Inventory deduction failed (manual payment):', e)
+          // Inventory deduction failed, continuing with order
         }
 
         return NextResponse.json({
@@ -187,7 +181,7 @@ export async function POST(request: NextRequest) {
         }
       }
     } catch (e) {
-      console.warn('Availability check failed, proceeding:', e)
+      // Availability check failed, proceeding with order
     }
 
     // Handling charge is already included in total_amount from frontend
@@ -217,7 +211,6 @@ export async function POST(request: NextRequest) {
     })
 
     if (!orderResult.success) {
-      console.error('Order creation failed:', orderResult.error)
       throw new Error(orderResult.error || 'Failed to create order')
     }
 
@@ -225,28 +218,20 @@ export async function POST(request: NextRequest) {
 
     // Deduct inventory (best-effort)
     try {
-      console.log('🔍 Original items structure:', JSON.stringify(items, null, 2))
-      
-      const mappedItems = (items || []).map((i: any) => {
-        const mappedItem = { 
-          menu_item_id: i.menu_item_id || i.menuItemId || i.id || i.dish_id, 
-          quantity: i.quantity || 1,
-          selected_option: i.selected_option || i.selectedOption
-        }
-        console.log('🔍 Mapped item:', mappedItem)
-        return mappedItem
-      })
-      
-      console.log('🔍 Final mapped items for inventory:', JSON.stringify(mappedItems, null, 2))
+      const mappedItems = (items || []).map((i: any) => ({ 
+        menu_item_id: i.menu_item_id || i.menuItemId || i.id || i.dish_id, 
+        quantity: i.quantity || 1,
+        selected_option: i.selected_option || i.selectedOption
+      }))
       
       const { improvedInventoryService } = await import('@/lib/improved-inventory-service')
       await improvedInventoryService.deductInventoryForOrder(
         restaurant_id,
-        order.id, // Pass the actual order ID
+        order.id,
         mappedItems
       )
     } catch (e) {
-      console.error('Inventory deduction failed:', e)
+      // Inventory deduction failed, continuing with order
     }
 
 
@@ -359,7 +344,8 @@ export async function POST(request: NextRequest) {
       razorpay_order_id: razorpayOrder.id,
       razorpay_key_id: credentials.key_id,
       amount: razorpayOrder.amount,
-      currency: razorpayOrder.currency
+      currency: razorpayOrder.currency,
+      payment_configured: true
     })
 
   } catch (error: any) {
