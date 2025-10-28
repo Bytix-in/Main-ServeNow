@@ -12,24 +12,30 @@ export function RestaurantProtectedRoute({ children }: RestaurantProtectedRouteP
   const { user, loading, isRestaurant } = useAuth()
   const router = useRouter()
 
+  // Immediate redirect check - runs before auth completes
   useEffect(() => {
-    // Check if we're on the subdomain root without authentication
     if (typeof window !== 'undefined') {
       const hostname = window.location.hostname
       const pathname = window.location.pathname
       
-      // If on restaurants subdomain root and not logged in, redirect to restaurants listing
+      // If on restaurants subdomain root, immediately redirect to restaurants listing
+      // Don't wait for auth to complete
       if (
         (hostname === 'restaurants.servenow.in' || hostname.startsWith('restaurants.localhost')) &&
-        pathname === '/' &&
-        !loading &&
-        !user
+        pathname === '/'
       ) {
-        window.location.href = 'https://www.servenow.in/restaurants'
+        console.log('🔄 Client-side redirect: restaurants subdomain root → /restaurants page')
+        if (hostname.includes('servenow.in')) {
+          window.location.href = 'https://www.servenow.in/restaurants'
+        } else {
+          window.location.href = 'http://localhost:3000/restaurants'
+        }
         return
       }
     }
+  }, []) // Empty dependency array - runs once on mount
 
+  useEffect(() => {
     if (!loading && (!user || !isRestaurant)) {
       router.push('/auth/restaurant-login')
     }
