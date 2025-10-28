@@ -114,6 +114,16 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                     Pricing
                   </Link>
                   <Link
+                    href="/restaurants"
+                    className={`font-semibold transition-all duration-200 ease-out tracking-tight ${scrolled ? 'text-sm' : 'text-base'
+                      } ${isActivePath('/restaurants')
+                        ? 'text-white font-bold border-b-2 border-white pb-1'
+                        : 'text-gray-300 hover:text-white'
+                      }`}
+                  >
+                    Restaurants
+                  </Link>
+                  <Link
                     href="/blogs"
                     className={`font-semibold transition-all duration-200 ease-out tracking-tight ${scrolled ? 'text-sm' : 'text-base'
                       } ${isActivePath('/blogs')
@@ -213,6 +223,16 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                   }`}
               >
                 Pricing
+              </Link>
+              <Link
+                href="/restaurants"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`font-semibold text-base transition-colors duration-200 py-2 ${isActivePath('/restaurants')
+                    ? 'text-white font-bold border-l-4 border-white pl-4'
+                    : 'text-gray-300 hover:text-white pl-4'
+                  }`}
+              >
+                Restaurants
               </Link>
               <Link
                 href="/blogs"
