@@ -1,171 +1,78 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { supabase } from '@/lib/supabase'
 import { encrypt } from '@/lib/payment-utils'
-
-// Create admin client for database operations
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false
-    }
-  }
-)
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { 
-      restaurant_id, 
-      razorpay_test_key_id, 
-      razorpay_test_key_secret,
-      razorpay_live_key_id,
-      razorpay_live_key_secret,
-      payment_mode = 'test'
-    } = body
+    const { restaurant_id, cashfree_client_id, cashfree_client_secret, cashfree_environment } = body
 
-    console.log('Saving payment settings for restaurant:', restaurant_id)
-    console.log('Payment mode:', payment_mode)
-
-    if (!restaurant_id) {
+    if (!restaurant_id || !cashfree_client_id || !cashfree_client_secret) {
       return NextResponse.json(
-        { 
-          success: false,
-          error: 'Restaurant ID is required' 
-        },
+        { error: 'Missing required fields' },
         { status: 400 }
       )
     }
 
-    // Validate that at least one set of credentials is provided
-    const hasTestCreds = razorpay_test_key_id && razorpay_test_key_secret
-    const hasLiveCreds = razorpay_live_key_id && razorpay_live_key_secret
+    // Encrypt the client secret
+    const encryptedSecret = encrypt(cashfree_client_secret)
 
-    if (!hasTestCreds && !hasLiveCreds) {
-      return NextResponse.json(
-        { 
-          success: false,
-          error: 'Please provide at least test or live credentials' 
-        },
-        { status: 400 }
-      )
-    }
-
-    // Encrypt the secrets (trim whitespace first)
-    let encryptedTestSecret = null
-    let encryptedLiveSecret = null
-
-    try {
-      if (razorpay_test_key_secret) {
-        const trimmedSecret = razorpay_test_key_secret.trim()
-        console.log('Test secret length before trim:', razorpay_test_key_secret.length)
-        console.log('Test secret length after trim:', trimmedSecret.length)
-        encryptedTestSecret = encrypt(trimmedSecret)
-        console.log('Test secret encrypted successfully')
-      }
-      if (razorpay_live_key_secret) {
-        const trimmedSecret = razorpay_live_key_secret.trim()
-        console.log('Live secret length before trim:', razorpay_live_key_secret.length)
-        console.log('Live secret length after trim:', trimmedSecret.length)
-        encryptedLiveSecret = encrypt(trimmedSecret)
-        console.log('Live secret encrypted successfully')
-      }
-    } catch (encryptError: any) {
-      console.error('Encryption error:', encryptError)
-      return NextResponse.json(
-        { 
-          success: false,
-          error: 'Failed to encrypt credentials',
-          details: encryptError.message
-        },
-        { status: 500 }
-      )
-    }
-
-    // Check if payment settings already exist (don't use .single() to avoid error)
-    const { data: existingSettings, error: checkError } = await supabaseAdmin
+    // Check if payment settings already exist
+    const { data: existingSettings, error: checkError } = await supabase
       .from('payment_settings')
       .select('id')
       .eq('restaurant_id', restaurant_id)
-      .maybeSingle() // Use maybeSingle() instead of single() to avoid error when not found
+      .single()
 
     let result
 
-    // Prepare update data (trim key IDs too)
-    const updateData: any = {
-      payment_gateway: 'razorpay',
-      payment_mode,
-      updated_at: new Date().toISOString()
-    }
-
-    if (razorpay_test_key_id) updateData.razorpay_test_key_id = razorpay_test_key_id.trim()
-    if (encryptedTestSecret) updateData.razorpay_test_key_secret_encrypted = encryptedTestSecret
-    if (razorpay_live_key_id) updateData.razorpay_live_key_id = razorpay_live_key_id.trim()
-    if (encryptedLiveSecret) updateData.razorpay_live_key_secret_encrypted = encryptedLiveSecret
-
     if (existingSettings) {
-      console.log('Updating existing payment settings, ID:', existingSettings.id)
       // Update existing settings
-      const { data, error } = await supabaseAdmin
+      const { data, error } = await supabase
         .from('payment_settings')
-        .update(updateData)
+        .update({
+          cashfree_client_id,
+          cashfree_client_secret_encrypted: encryptedSecret,
+          cashfree_environment,
+          updated_at: new Date().toISOString()
+        })
         .eq('restaurant_id', restaurant_id)
         .select()
         .single()
 
-      if (error) {
-        console.error('Update error:', error)
-        throw error
-      }
+      if (error) throw error
       result = data
-      console.log('Payment settings updated successfully')
     } else {
-      console.log('Creating new payment settings')
-      // Use upsert to handle race conditions
-      const { data, error } = await supabaseAdmin
+      // Create new settings
+      const { data, error } = await supabase
         .from('payment_settings')
-        .upsert({
+        .insert([{
           restaurant_id,
-          ...updateData,
+          cashfree_client_id,
+          cashfree_client_secret_encrypted: encryptedSecret,
+          cashfree_environment,
           is_payment_enabled: false,
           cash_payment_enabled: false
-        }, {
-          onConflict: 'restaurant_id'
-        })
+        }])
         .select()
         .single()
 
-      if (error) {
-        console.error('Upsert error:', error)
-        throw error
-      }
+      if (error) throw error
       result = data
-      console.log('Payment settings created successfully')
     }
 
-    // Return settings without the encrypted secrets
-    const { 
-      razorpay_test_key_secret_encrypted, 
-      razorpay_live_key_secret_encrypted,
-      ...safeResult 
-    } = result
+    // Return settings without the encrypted secret
+    const { cashfree_client_secret_encrypted, ...safeResult } = result
     
     return NextResponse.json({
       success: true,
-      message: 'Payment settings saved successfully',
       data: safeResult
     })
 
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error saving payment settings:', error)
     return NextResponse.json(
-      { 
-        success: false,
-        error: 'Failed to save payment settings',
-        details: error.message
-      },
+      { error: 'Failed to save payment settings' },
       { status: 500 }
     )
   }
@@ -178,22 +85,18 @@ export async function GET(request: NextRequest) {
 
     if (!restaurant_id) {
       return NextResponse.json(
-        { 
-          success: false,
-          error: 'Restaurant ID is required' 
-        },
+        { error: 'Restaurant ID is required' },
         { status: 400 }
       )
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await supabase
       .from('payment_settings')
-      .select('id, restaurant_id, razorpay_test_key_id, razorpay_live_key_id, payment_mode, payment_gateway, is_payment_enabled, cash_payment_enabled, created_at, updated_at')
+      .select('id, restaurant_id, cashfree_client_id, cashfree_environment, is_payment_enabled, cash_payment_enabled, created_at, updated_at')
       .eq('restaurant_id', restaurant_id)
       .single()
 
     if (error && error.code !== 'PGRST116') {
-      console.error('Error fetching payment settings:', error)
       throw error
     }
 
@@ -202,15 +105,13 @@ export async function GET(request: NextRequest) {
       data: data || null
     })
 
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error fetching payment settings:', error)
     return NextResponse.json(
-      { 
-        success: false,
-        error: 'Failed to fetch payment settings',
-        details: error.message
-      },
+      { error: 'Failed to fetch payment settings' },
       { status: 500 }
     )
   }
 }
+
+// The getDecryptedCredentials function has been moved to /src/lib/payment-utils.ts

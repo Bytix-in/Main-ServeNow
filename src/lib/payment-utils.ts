@@ -25,12 +25,6 @@ export function encrypt(text: string): string {
 
 export function decrypt(encryptedText: string): string {
   try {
-    // Check if it's plain text (for testing) - Razorpay secrets are 24 chars and alphanumeric
-    if (encryptedText.length === 24 && /^[a-zA-Z0-9]+$/.test(encryptedText)) {
-      console.log('Detected plain text secret (testing mode)')
-      return encryptedText
-    }
-    
     // Check if it's the old format (base64) or new format (hex:encrypted)
     if (!encryptedText.includes(':')) {
       // Old format - base64 decode
@@ -51,17 +45,17 @@ export function decrypt(encryptedText: string): string {
     try {
       return Buffer.from(encryptedText, 'base64').toString('utf8')
     } catch {
-      return encryptedText // Return as-is if all else fails (plain text)
+      return encryptedText // Return as-is if all else fails
     }
   }
 }
 
-// Helper function to get decrypted Razorpay credentials
+// Helper function to get decrypted credentials
 export async function getDecryptedCredentials(restaurant_id: string) {
   try {
     const { data, error } = await supabase
       .from('payment_settings')
-      .select('razorpay_test_key_id, razorpay_test_key_secret_encrypted, razorpay_live_key_id, razorpay_live_key_secret_encrypted, payment_mode, payment_gateway, is_payment_enabled')
+      .select('cashfree_client_id, cashfree_client_secret_encrypted, cashfree_environment, is_payment_enabled')
       .eq('restaurant_id', restaurant_id)
       .single()
 
@@ -73,23 +67,10 @@ export async function getDecryptedCredentials(restaurant_id: string) {
       return null
     }
 
-    // Determine which credentials to use based on payment_mode
-    const mode = data.payment_mode || 'test'
-    const isTestMode = mode === 'test'
-
-    const keyId = isTestMode ? data.razorpay_test_key_id : data.razorpay_live_key_id
-    const keySecretEncrypted = isTestMode ? data.razorpay_test_key_secret_encrypted : data.razorpay_live_key_secret_encrypted
-
-    // Check if credentials exist for the selected mode
-    if (!keyId || !keySecretEncrypted) {
-      return null
-    }
-
     return {
-      key_id: keyId,
-      key_secret: decrypt(keySecretEncrypted),
-      gateway: data.payment_gateway || 'razorpay',
-      mode: mode
+      client_id: data.cashfree_client_id,
+      client_secret: decrypt(data.cashfree_client_secret_encrypted),
+      environment: data.cashfree_environment
     }
   } catch (error) {
     return null
