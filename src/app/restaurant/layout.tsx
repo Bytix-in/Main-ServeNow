@@ -18,19 +18,44 @@ import {
 import { RestaurantProtectedRoute } from '@/components/auth/RestaurantProtectedRoute'
 import { useAuth } from '@/contexts/AuthContext'
 import GlobalOrderNotifications from '@/components/restaurant/GlobalOrderNotifications'
+import { RedirectCheck } from './redirect-check'
 
 export default function RestaurantLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  // Immediate redirect for subdomain root - runs before anything else
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const hostname = window.location.hostname
+      const pathname = window.location.pathname
+      
+      // If on restaurants subdomain at /restaurant path (which is root after rewrite)
+      if (
+        (hostname === 'restaurants.servenow.in' || hostname.startsWith('restaurants.localhost')) &&
+        pathname === '/restaurant'
+      ) {
+        console.log('🔄 Layout redirect: restaurants subdomain /restaurant → /restaurants page')
+        if (hostname.includes('servenow.in')) {
+          window.location.replace('https://www.servenow.in/restaurants')
+        } else {
+          window.location.replace('http://localhost:3000/restaurants')
+        }
+      }
+    }
+  }, [])
+
   return (
-    <RestaurantProtectedRoute>
-      <RestaurantLayoutContent>
-        {children}
-      </RestaurantLayoutContent>
-      <GlobalOrderNotifications />
-    </RestaurantProtectedRoute>
+    <>
+      <RedirectCheck />
+      <RestaurantProtectedRoute>
+        <RestaurantLayoutContent>
+          {children}
+        </RestaurantLayoutContent>
+        <GlobalOrderNotifications />
+      </RestaurantProtectedRoute>
+    </>
   )
 }
 
