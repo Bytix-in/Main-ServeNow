@@ -2427,11 +2427,11 @@ export default function PublicMenuPage() {
 
       {/* Modern Header Section */}
 
-      <div className="bg-white/90 backdrop-blur-sm px-4 py-3 sticky top-0 z-40 border-b border-green-200 shadow-sm">
+      <div className="bg-white/90 backdrop-blur-sm px-4 lg:px-8 py-3 sticky top-0 z-40 border-b border-green-200 shadow-sm">
 
         {/* Top Row - ServeNow and Call Waiter */}
 
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between mb-3 lg:mb-4">
 
           {/* ServeNow Branding - Left */}
 
@@ -2441,11 +2441,11 @@ export default function PublicMenuPage() {
 
             animate={{ opacity: 1, x: 0 }}
 
-            className="flex items-center"
+            className="flex items-center lg:justify-start"
 
           >
 
-            <span className="font-semibold text-sm">
+            <span className="font-semibold text-sm lg:text-lg">
 
               <span className="text-black">Serve</span>
 
@@ -2461,7 +2461,7 @@ export default function PublicMenuPage() {
 
           <motion.button
 
-            className="flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-lg shadow-md transition-all text-xs"
+            className="flex items-center gap-1 lg:gap-2 bg-green-600 hover:bg-green-700 text-white px-3 py-2 lg:px-4 lg:py-3 rounded-lg shadow-md transition-all text-xs lg:text-sm lg:ml-auto"
 
             whileTap={{ scale: 0.95 }}
 
@@ -2475,7 +2475,7 @@ export default function PublicMenuPage() {
 
           >
 
-            <Bell className="w-3 h-3" />
+            <Bell className="w-3 h-3 lg:w-4 lg:h-4" />
 
             <span className="font-medium">Call Waiter</span>
 
@@ -2495,7 +2495,7 @@ export default function PublicMenuPage() {
 
             <motion.div 
 
-              className="text-gray-600 text-xs font-medium mb-0.5 h-4 flex items-center relative"
+              className="text-gray-600 text-xs lg:text-sm font-medium mb-0.5 h-4 lg:h-5 flex items-center relative w-full lg:w-auto"
 
               initial={{ opacity: 0, y: 10 }}
 
@@ -2525,7 +2525,7 @@ export default function PublicMenuPage() {
 
                   }}
 
-                  className="absolute"
+                  className="absolute whitespace-nowrap"
 
                 >
 
@@ -2543,7 +2543,7 @@ export default function PublicMenuPage() {
 
             <motion.h1 
 
-              className="text-lg sm:text-xl font-bold text-green-700"
+              className="text-lg sm:text-xl lg:text-2xl font-bold text-green-700"
 
               initial={{ opacity: 0, scale: 0.9 }}
 
@@ -2565,7 +2565,13 @@ export default function PublicMenuPage() {
 
         </div>
 
+      </div>
 
+
+
+      {/* Main Content Container */}
+
+      <div className="px-4 lg:px-8">
 
         {/* Promotions Section - Scroll-based hiding */}
 
@@ -2807,7 +2813,7 @@ export default function PublicMenuPage() {
 
         {/* Search Bar */}
 
-        <div className="relative mb-6">
+        <div className="relative mb-6 mt-4 max-w-md lg:max-w-lg mx-auto">
 
           <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-green-500" />
 
@@ -2821,7 +2827,7 @@ export default function PublicMenuPage() {
 
             onChange={(e) => setSearchQuery(e.target.value)}
 
-            className="pl-12 py-4 bg-white/80 backdrop-blur-sm border-2 border-green-200 rounded-2xl text-gray-700 placeholder-gray-500 focus:ring-2 focus:ring-green-400 focus:border-green-400 shadow-sm"
+            className="pl-12 py-4 lg:py-3 bg-white/80 backdrop-blur-sm border-2 border-green-200 rounded-2xl text-gray-700 placeholder-gray-500 focus:ring-2 focus:ring-green-400 focus:border-green-400 shadow-sm w-full"
 
           />
 
@@ -2831,7 +2837,7 @@ export default function PublicMenuPage() {
 
         {/* Dynamic Category Icons */}
 
-        <div className="flex gap-3 overflow-x-auto pb-2 mb-6" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+        <div className="flex gap-3 overflow-x-auto lg:overflow-x-visible lg:flex-wrap lg:justify-center pb-2 mb-4 max-w-4xl mx-auto" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
 
           {/* All Category */}
 
@@ -3065,7 +3071,7 @@ export default function PublicMenuPage() {
 
           // Dishes Grid
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-5 xl:grid-cols-6 gap-4 lg:gap-5">
 
             <AnimatePresence mode="popLayout">
 
@@ -3343,23 +3349,25 @@ export default function PublicMenuPage() {
 
         </div>
 
+      </div>
 
 
-        {/* Enhanced Floating Go to Cart Button */}
 
-        {getCartItemCount() > 0 && (
+      {/* Enhanced Floating Go to Cart Button */}
 
-          <motion.div
+      {getCartItemCount() > 0 && (
 
-            initial={{ opacity: 0, y: 100, scale: 0.9 }}
+        <motion.div
 
-            animate={{ opacity: 1, y: 0, scale: 1 }}
+          initial={{ opacity: 0, y: 100, scale: 0.9 }}
 
-            exit={{ opacity: 0, y: 100, scale: 0.9 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
 
-            className="fixed bottom-20 left-4 right-4 z-40"
+          exit={{ opacity: 0, y: 100, scale: 0.9 }}
 
-          >
+          className="fixed bottom-20 left-4 right-4 lg:left-1/2 lg:transform lg:-translate-x-1/2 lg:max-w-sm z-40"
+
+        >
 
             <motion.button
 
@@ -3616,12 +3624,6 @@ export default function PublicMenuPage() {
           </div>
 
         </div>
-
-      </div>
-
-
-
-
 
 
 
@@ -6108,9 +6110,10 @@ export default function PublicMenuPage() {
 
       {/* Dedicated Menu View */}
       {showDedicatedMenu && (
-        <div className="fixed inset-0 bg-white z-50 flex flex-col">
+        <div className="fixed inset-0 bg-white z-40 flex flex-col pb-20">
           {/* Header */}
-          <div className="bg-white shadow-sm border-b border-gray-200 px-4 py-4 flex items-center justify-between">
+          <div className="bg-white shadow-sm border-b border-gray-200 px-4 lg:px-8 py-4">
+            <div className="max-w-4xl mx-auto flex items-center justify-between">
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setShowDedicatedMenu(false)}
@@ -6125,7 +6128,7 @@ export default function PublicMenuPage() {
             </div>
             
             {/* Search in menu */}
-            <div className="flex-1 max-w-md mx-4">
+            <div className="flex-1 max-w-md lg:max-w-lg mx-4">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <Input
@@ -6133,15 +6136,17 @@ export default function PublicMenuPage() {
                   placeholder="Search dishes..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 py-2 bg-gray-50 border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-green-400 focus:border-green-400"
+                  className="pl-10 py-2 bg-gray-50 border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-green-400 focus:border-green-400 w-full"
                 />
               </div>
+            </div>
             </div>
           </div>
 
           {/* Category Filter */}
-          <div className="bg-white border-b border-gray-100 px-4 py-3">
-            <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+          <div className="bg-white border-b border-gray-100 px-4 lg:px-6 py-3">
+            <div className="max-w-4xl mx-auto">
+              <div className="flex gap-2 overflow-x-auto lg:overflow-x-visible lg:flex-wrap lg:justify-start pb-1" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
               {getCategories().map((category) => {
                 const isActive = selectedCategory === category.toLowerCase();
                 return (
@@ -6159,12 +6164,14 @@ export default function PublicMenuPage() {
                   </motion.button>
                 );
               })}
+              </div>
             </div>
           </div>
 
           {/* Menu Items List */}
           <div className="flex-1 overflow-y-auto bg-gray-50">
-            <div className="p-4 space-y-3">
+            <div className="p-4 lg:p-6 max-w-4xl mx-auto">
+              <div className="space-y-3 lg:space-y-4">
               {filteredDishes.length === 0 ? (
                 <div className="text-center py-12">
                   <div className="text-4xl mb-4">🔍</div>
@@ -6313,12 +6320,14 @@ export default function PublicMenuPage() {
                   ))}
                 </AnimatePresence>
               )}
+              </div>
             </div>
           </div>
 
           {/* Bottom Cart Button (if items in cart) */}
           {getCartItemCount() > 0 && (
-            <div className="bg-white border-t border-gray-200 p-4">
+            <div className="bg-white border-t border-gray-200 p-4 lg:p-6">
+              <div className="max-w-md mx-auto">
               <motion.button
                 onClick={() => {
                   setShowDedicatedMenu(false)
@@ -6339,6 +6348,7 @@ export default function PublicMenuPage() {
                   <span className="font-bold">{getFinalTotal().toFixed(2)}</span>
                 </div>
               </motion.button>
+              </div>
             </div>
           )}
         </div>
