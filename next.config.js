@@ -52,16 +52,16 @@ const nextConfig = {
   async rewrites() {
     return {
       beforeFiles: [
-        // Rewrite restaurant subdomain to /restaurant path
+        // Rewrite restaurant subdomain to /restaurant path (except root)
         {
-          source: '/:path*',
+          source: '/:path+', // Changed from /:path* to /:path+ to exclude root
           has: [
             {
               type: 'host',
               value: 'restaurants.servenow.in',
             },
           ],
-          destination: '/restaurant/:path*',
+          destination: '/restaurant/:path+',
         },
       ],
     }

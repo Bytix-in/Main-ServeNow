@@ -10,6 +10,17 @@ import PeakHoursAnalysis from '@/components/restaurant/PeakHoursAnalysis'
 import MenuPerformanceRanking from '@/components/restaurant/MenuPerformanceRanking'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
+
+// Immediate redirect check - runs before component mounts
+if (typeof window !== 'undefined') {
+  const hostname = window.location.hostname
+  if (hostname === 'restaurants.servenow.in' || hostname.startsWith('restaurants.localhost')) {
+    const targetUrl = hostname.includes('servenow.in') 
+      ? 'https://www.servenow.in/restaurants'
+      : 'http://localhost:3000/restaurants'
+    window.location.replace(targetUrl)
+  }
+}
 import {
   Users,
   BarChart3,
