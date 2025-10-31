@@ -7,6 +7,8 @@ const nextConfig = {
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error'] } : false,
   },
+  // Optimize font loading
+  optimizeFonts: true,
   // Disable linting and type checking during build for faster deployment
   eslint: {
     ignoreDuringBuilds: true,
