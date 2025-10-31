@@ -132,23 +132,25 @@ export async function POST(request: NextRequest) {
 
         const order = orderResult.order
 
-        // Deduct inventory (best-effort)
-        try {
-          const mappedItems = (items || []).map((i: any) => ({ 
-            menu_item_id: i.menu_item_id || i.menuItemId || i.id || i.dish_id, 
-            quantity: i.quantity || 1,
-            selected_option: i.selected_option || i.selectedOption
-          }))
-          
-          const { improvedInventoryService } = await import('@/lib/improved-inventory-service')
-          await improvedInventoryService.deductInventoryForOrder(
+        // Deduct inventory (best-effort) - Run asynchronously without blocking
+        const mappedItems = (items || []).map((i: any) => ({ 
+          menu_item_id: i.menu_item_id || i.menuItemId || i.id || i.dish_id, 
+          quantity: i.quantity || 1,
+          selected_option: i.selected_option || i.selectedOption
+        }))
+        
+        // Run inventory deduction in background without waiting
+        import('@/lib/improved-inventory-service').then(({ improvedInventoryService }) => {
+          improvedInventoryService.deductInventoryForOrder(
             restaurant_id,
             order.id,
             mappedItems
-          )
-        } catch (e) {
-          // Inventory deduction failed, continuing with order
-        }
+          ).catch((e) => {
+            console.error('Background inventory deduction failed:', e);
+          });
+        }).catch((e) => {
+          console.error('Failed to import inventory service:', e);
+        });
 
         return NextResponse.json({
           success: true,
@@ -216,23 +218,25 @@ export async function POST(request: NextRequest) {
 
     const order = orderResult.order
 
-    // Deduct inventory (best-effort)
-    try {
-      const mappedItems = (items || []).map((i: any) => ({ 
-        menu_item_id: i.menu_item_id || i.menuItemId || i.id || i.dish_id, 
-        quantity: i.quantity || 1,
-        selected_option: i.selected_option || i.selectedOption
-      }))
-      
-      const { improvedInventoryService } = await import('@/lib/improved-inventory-service')
-      await improvedInventoryService.deductInventoryForOrder(
+    // Deduct inventory (best-effort) - Run asynchronously without blocking
+    const mappedItems = (items || []).map((i: any) => ({ 
+      menu_item_id: i.menu_item_id || i.menuItemId || i.id || i.dish_id, 
+      quantity: i.quantity || 1,
+      selected_option: i.selected_option || i.selectedOption
+    }))
+    
+    // Run inventory deduction in background without waiting
+    import('@/lib/improved-inventory-service').then(({ improvedInventoryService }) => {
+      improvedInventoryService.deductInventoryForOrder(
         restaurant_id,
         order.id,
         mappedItems
-      )
-    } catch (e) {
-      // Inventory deduction failed, continuing with order
-    }
+      ).catch((e) => {
+        console.error('Background inventory deduction failed:', e);
+      });
+    }).catch((e) => {
+      console.error('Failed to import inventory service:', e);
+    });
 
 
     // Create Razorpay order
