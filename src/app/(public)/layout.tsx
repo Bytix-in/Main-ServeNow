@@ -3,11 +3,10 @@
 import { ReactNode, useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Comfortaa } from 'next/font/google'
 import Footer from '@/components/Footer'
 import WhatsAppPopup from '@/components/WhatsAppPopup'
 
-const comfortaa = Comfortaa({ subsets: ['latin'] })
+// Using system fonts to avoid Google Fonts timeout issues
 
 export default function PublicLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname()
@@ -57,7 +56,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className={`min-h-screen bg-gray-50 ${comfortaa.className}`}>
+    <div className="min-h-screen bg-gray-50" style={{ fontFamily: 'Comfortaa, system-ui, -apple-system, sans-serif' }}>
       <header className="fixed top-0 left-0 right-0 z-50">
         <div
           className={`mx-auto transition-all duration-300 ease-out ${scrolled

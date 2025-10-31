@@ -2,18 +2,17 @@
 
 import { motion } from 'framer-motion'
 import { Rocket, ArrowRight, Zap, Globe, BarChart3, Mail } from 'lucide-react'
-import { Comfortaa } from 'next/font/google'
 
 import Link from 'next/link'
 import HyperspeedEffect from '@/components/HyperspeedEffect'
 import { hyperspeedPresets } from '@/components/hyperspeedPresets'
 
-const comfortaa = Comfortaa({ subsets: ['latin'] })
+// Using system fonts to avoid Google Fonts timeout issues
 
 export default function HomePage() {
 
   return (
-    <div className={`min-h-screen bg-black ${comfortaa.className}`}>
+    <div className="min-h-screen bg-black" style={{ fontFamily: 'Comfortaa, system-ui, -apple-system, sans-serif' }}>
       {/* Fixed Hyperspeed Background - Throughout entire homepage */}
       <div className="fixed inset-0 -top-20 z-0 h-screen w-screen">
         <HyperspeedEffect

@@ -412,7 +412,7 @@ export default function OrdersManagementPage() {
         </div>
         
         <div class="tax-row">
-            <span>Payment Gateway Charge (2%):</span>
+            <span>Payment Gateway Charge (2.4%):</span>
             <span><strong>${formatCurrency(invoiceData.payment_gateway_charge || 0)}</strong></span>
         </div>
         
@@ -523,7 +523,7 @@ export default function OrdersManagementPage() {
     tableNumber: '',
     customerNote: '',
     paymentMethod: 'cash' as 'cash' | 'online',
-    items: [] as { menuItem: MenuItem; quantity: number }[]
+    items: [] as { menuItem: MenuItem; quantity: number; selectedOption?: any; price: number }[]
   });
 
   // Payment waiting state
@@ -586,10 +586,26 @@ export default function OrdersManagementPage() {
     }
   });
 
-  // Initialize notification permission and Cashfree SDK
+  // Initialize notification permission and preload Razorpay SDK
   useEffect(() => {
     if ('Notification' in window) {
       setNotificationPermission(Notification.permission);
+    }
+    
+    // Preload Razorpay SDK
+    if (typeof window !== 'undefined' && !(window as any).Razorpay) {
+      console.log('⏳ Waiting for Razorpay SDK to load...');
+      const checkRazorpay = setInterval(() => {
+        if ((window as any).Razorpay) {
+          console.log('✅ Razorpay SDK loaded and ready');
+          clearInterval(checkRazorpay);
+        }
+      }, 100);
+      
+      // Clear interval after 30 seconds
+      setTimeout(() => clearInterval(checkRazorpay), 30000);
+    } else if ((window as any).Razorpay) {
+      console.log('✅ Razorpay SDK already loaded');
     }
   }, []);
 
@@ -632,7 +648,16 @@ export default function OrdersManagementPage() {
     try {
       const { data, error } = await supabase
         .from('menu_items')
-        .select('*')
+        .select(`
+          *,
+          quantity_options (
+            id,
+            label,
+            price,
+            sort_order,
+            is_default
+          )
+        `)
         .eq('restaurant_id', user.restaurantId)
         .order('dish_type', { ascending: true })
         .order('name', { ascending: true });
@@ -741,10 +766,14 @@ export default function OrdersManagementPage() {
     try {
       setIsCreatingOrder(true);
 
-      // Calculate total amount
-      const totalAmount = manualOrder.items.reduce((total, item) => 
-        total + (item.menuItem.price * item.quantity), 0
+      // Calculate subtotal
+      const subtotal = manualOrder.items.reduce((total, item) => 
+        total + (item.price * item.quantity), 0
       );
+      
+      // Calculate total amount (including gateway charge for online payments)
+      const gatewayCharge = manualOrder.paymentMethod === 'online' ? subtotal * 0.024 : 0;
+      const totalAmount = subtotal + gatewayCharge;
 
       if (manualOrder.paymentMethod === 'cash') {
         // Handle cash payment - create order directly in database
@@ -770,10 +799,12 @@ export default function OrdersManagementPage() {
           payment_method: 'cash', // Cash payment method
           items: manualOrder.items.map(item => ({
             dish_id: item.menuItem.id,
-            dish_name: item.menuItem.name,
+            dish_name: item.menuItem.name + (item.selectedOption ? ` (${item.selectedOption.label})` : ''),
             quantity: item.quantity,
-            price: item.menuItem.price,
-            total: item.menuItem.price * item.quantity
+            price: item.price,
+            total: item.price * item.quantity,
+            quantity_option_id: item.selectedOption?.id || null,
+            quantity_option_label: item.selectedOption?.label || null
           })),
           total_amount: totalAmount,
           status: 'pending',
@@ -822,11 +853,14 @@ export default function OrdersManagementPage() {
           payment_method: 'online', // Online payment method
           items: manualOrder.items.map(item => ({
             dish_id: item.menuItem.id,
-            dish_name: item.menuItem.name,
+            dish_name: item.menuItem.name + (item.selectedOption ? ` (${item.selectedOption.label})` : ''),
             quantity: item.quantity,
-            price: item.menuItem.price,
-            total: item.menuItem.price * item.quantity
+            price: item.price,
+            total: item.price * item.quantity,
+            quantity_option_id: item.selectedOption?.id || null,
+            quantity_option_label: item.selectedOption?.label || null
           })),
+          subtotal: subtotal,
           total_amount: totalAmount
         };
 
@@ -866,47 +900,127 @@ export default function OrdersManagementPage() {
               items: []
             });
             setShowAddOrderModal(false);
-            alert('Order created successfully! Payment system not configured - customer will pay manually.');
+            alert('Order created successfully!\n\nNote: Online payment is not configured for your restaurant. The order has been created and customer will need to pay manually.\n\nTo enable online payments, please configure your payment gateway in Settings > Payments.');
             refreshOrders();
           } else {
-            // Open payment gateway in new tab and wait for confirmation
+            // Initialize Razorpay payment as overlay (not new tab)
+            console.log('💳 Payment result:', result);
+            console.log('💳 Razorpay Order ID:', result.razorpay_order_id);
+            console.log('💳 Razorpay Key ID:', result.razorpay_key_id);
+            console.log('💳 Amount:', result.amount);
+            
             setPaymentOrderId(result.order_id);
-            setWaitingForPayment(true);
             
-            // Create payment URL for new tab
-            const paymentUrl = `/payment?session_id=${result.payment_session_id}&order_id=${result.order_id}&environment=${result.environment}`;
-            
-            // Open payment in new tab (not popup window)
-            const newWindow = window.open(paymentUrl, '_blank');
-            setPaymentWindow(newWindow);
-
-            if (!newWindow) {
-              alert('Please allow popups to complete the payment.');
-              setWaitingForPayment(false);
-              return;
-            }
-
-            // Reset form but keep modal open to show waiting state
-            setManualOrder({
-              customerName: '',
-              customerPhone: '',
-              tableNumber: '',
-              customerNote: '',
-              paymentMethod: 'cash',
-              items: []
-            });
-
-            // Monitor payment status
-            const paymentCompleted = await monitorPaymentStatus(result.order_id);
-            
-            if (paymentCompleted) {
-              setShowAddOrderModal(false);
-              alert('Payment completed successfully! Order has been confirmed.');
-              refreshOrders();
+            // Open Razorpay immediately without waiting
+            if (typeof window !== 'undefined' && (window as any).Razorpay) {
+              // Razorpay is already loaded, open immediately
+              const options = {
+                key: result.razorpay_key_id,
+                amount: result.amount,
+                currency: result.currency || 'INR',
+                name: 'ServeNow',
+                description: 'Order Payment',
+                order_id: result.razorpay_order_id,
+                handler: async function (response: any) {
+                  console.log('✅ Payment successful:', response);
+                  
+                  // Show loading state
+                  setWaitingForPayment(true);
+                  
+                  // Verify payment
+                  try {
+                    const verifyResponse = await fetch('/api/verify-payment', {
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                      },
+                      body: JSON.stringify({
+                        orderId: result.order_id
+                      })
+                    });
+                    
+                    const verifyResult = await verifyResponse.json();
+                    
+                    console.log('🔍 Verification result:', verifyResult);
+                    
+                    if (verifyResult.success && verifyResult.payment_status === 'completed') {
+                      // Payment verified successfully
+                      setWaitingForPayment(false);
+                      setShowAddOrderModal(false);
+                      setManualOrder({
+                        customerName: '',
+                        customerPhone: '',
+                        tableNumber: '',
+                        customerNote: '',
+                        paymentMethod: 'cash',
+                        items: []
+                      });
+                      alert('Payment completed successfully! Order has been confirmed.');
+                      refreshOrders();
+                    } else if (verifyResult.success && verifyResult.payment_status === 'pending') {
+                      // Payment is still pending, wait a bit and check again
+                      console.log('⏳ Payment pending, checking again in 2 seconds...');
+                      await new Promise(resolve => setTimeout(resolve, 2000));
+                      
+                      // Check again
+                      const recheckResponse = await fetch('/api/verify-payment', {
+                        method: 'POST',
+                        headers: {
+                          'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                          orderId: result.order_id
+                        })
+                      });
+                      
+                      const recheckResult = await recheckResponse.json();
+                      console.log('🔍 Recheck result:', recheckResult);
+                      
+                      if (recheckResult.success && recheckResult.payment_status === 'completed') {
+                        setWaitingForPayment(false);
+                        setShowAddOrderModal(false);
+                        setManualOrder({
+                          customerName: '',
+                          customerPhone: '',
+                          tableNumber: '',
+                          customerNote: '',
+                          paymentMethod: 'cash',
+                          items: []
+                        });
+                        alert('Payment completed successfully! Order has been confirmed.');
+                        refreshOrders();
+                      } else {
+                        throw new Error('Payment verification still pending');
+                      }
+                    } else {
+                      throw new Error(verifyResult.error || 'Payment verification failed');
+                    }
+                  } catch (error) {
+                    console.error('Payment verification error:', error);
+                    setWaitingForPayment(false);
+                    alert('Payment verification failed. The order has been created but payment status is unclear. Please check the order details.');
+                    setShowAddOrderModal(false);
+                    refreshOrders();
+                  }
+                },
+                modal: {
+                  ondismiss: function() {
+                    console.log('❌ Payment cancelled by user');
+                    setWaitingForPayment(false);
+                    setIsCreatingOrder(false);
+                    // Don't close the modal, let user try again or cancel
+                  }
+                },
+                theme: {
+                  color: '#3B82F6'
+                }
+              };
+              
+              const razorpay = new (window as any).Razorpay(options);
+              razorpay.open();
             } else {
-              alert('Payment was not completed or timed out. Please check the order status manually.');
-              setShowAddOrderModal(false);
-              refreshOrders();
+              // Razorpay not loaded yet, show error
+              throw new Error('Payment system not ready. Please refresh the page and try again.');
             }
             
             setPaymentOrderId(null);
@@ -927,44 +1041,69 @@ export default function OrdersManagementPage() {
   };
 
   // Add item to manual order
-  const addItemToManualOrder = (menuItem: MenuItem) => {
+  const addItemToManualOrder = (menuItem: MenuItem, selectedOption?: any) => {
+    // For items with quantity options, require option selection
+    if (menuItem.has_quantity_options && menuItem.quantity_options && menuItem.quantity_options.length > 0 && !selectedOption) {
+      // If no option selected, use the default or first option
+      const defaultOption = menuItem.quantity_options.find((opt: any) => opt.is_default) || menuItem.quantity_options[0];
+      selectedOption = defaultOption;
+    }
+
+    const itemPrice = selectedOption ? selectedOption.price : menuItem.price;
+    const itemKey = selectedOption ? `${menuItem.id}-${selectedOption.id}` : menuItem.id;
+
     setManualOrder(prev => {
-      const existingItem = prev.items.find(item => item.menuItem.id === menuItem.id);
+      const existingItem = prev.items.find(item => {
+        const existingKey = item.selectedOption ? `${item.menuItem.id}-${item.selectedOption.id}` : item.menuItem.id;
+        return existingKey === itemKey;
+      });
+
       if (existingItem) {
         return {
           ...prev,
-          items: prev.items.map(item =>
-            item.menuItem.id === menuItem.id
+          items: prev.items.map(item => {
+            const existingKey = item.selectedOption ? `${item.menuItem.id}-${item.selectedOption.id}` : item.menuItem.id;
+            return existingKey === itemKey
               ? { ...item, quantity: item.quantity + 1 }
-              : item
-          )
+              : item;
+          })
         };
       } else {
         return {
           ...prev,
-          items: [...prev.items, { menuItem, quantity: 1 }]
+          items: [...prev.items, { menuItem, quantity: 1, selectedOption, price: itemPrice }]
         };
       }
     });
   };
 
   // Remove item from manual order
-  const removeItemFromManualOrder = (menuItemId: string) => {
+  const removeItemFromManualOrder = (menuItemId: string, selectedOptionId?: string) => {
+    const itemKey = selectedOptionId ? `${menuItemId}-${selectedOptionId}` : menuItemId;
+
     setManualOrder(prev => {
-      const existingItem = prev.items.find(item => item.menuItem.id === menuItemId);
+      const existingItem = prev.items.find(item => {
+        const existingKey = item.selectedOption ? `${item.menuItem.id}-${item.selectedOption.id}` : item.menuItem.id;
+        return existingKey === itemKey;
+      });
+
       if (existingItem && existingItem.quantity > 1) {
         return {
           ...prev,
-          items: prev.items.map(item =>
-            item.menuItem.id === menuItemId
+          items: prev.items.map(item => {
+            const existingKey = item.selectedOption ? `${item.menuItem.id}-${item.selectedOption.id}` : item.menuItem.id;
+            return existingKey === itemKey
               ? { ...item, quantity: item.quantity - 1 }
-              : item
-          )
+              : item;
+          })
         };
       } else {
         return {
           ...prev,
-          items: prev.items.filter(item => item.menuItem.id !== menuItemId)
+          items: prev.items.filter(item => {
+            const existingKey = item.selectedOption ? `${item.menuItem.id}-${item.selectedOption.id}` : item.menuItem.id;
+            return existingKey !== itemKey;
+          })
         };
       }
     });
@@ -973,13 +1112,13 @@ export default function OrdersManagementPage() {
   // Get manual order subtotal (without gateway charges)
   const getManualOrderSubtotal = () => {
     return manualOrder.items.reduce((total, item) => 
-      total + (item.menuItem.price * item.quantity), 0
+      total + (item.price * item.quantity), 0
     );
   };
 
-  // Get payment gateway charge (2% for online payments)
+  // Get payment gateway charge (2.4% for online payments)
   const getManualOrderGatewayCharge = () => {
-    return manualOrder.paymentMethod === 'online' ? getManualOrderSubtotal() * 0.02 : 0;
+    return manualOrder.paymentMethod === 'online' ? getManualOrderSubtotal() * 0.024 : 0;
   };
 
   // Get manual order total (subtotal + gateway charges if applicable)
@@ -2200,7 +2339,7 @@ export default function OrdersManagementPage() {
                       <div>
                         <p className="text-sm font-medium text-gray-900">Online Payment Selected</p>
                         <p className="text-xs text-gray-600 mt-1">
-                          Customer will need to complete payment online. A 2% payment gateway charge will be added to the total. Order will be pending until payment is confirmed.
+                          Customer will need to complete payment online. A 2.4% payment gateway charge will be added to the total. Order will be pending until payment is confirmed.
                         </p>
                       </div>
                     </div>
@@ -2212,39 +2351,101 @@ export default function OrdersManagementPage() {
               <div>
                 <h3 className="text-lg font-medium text-gray-900 mb-4">Select Menu Items</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-60 overflow-y-auto">
-                  {menuItems.map((item) => (
-                    <div key={item.id} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
-                      <div className="flex items-center justify-between">
-                        <div className="flex-1">
-                          <h4 className="font-medium text-gray-900">{item.name}</h4>
-                          <p className="text-sm text-gray-600">₹{item.price.toFixed(2)}</p>
-                          {item.dish_type && (
-                            <span className="inline-block px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full mt-1">
-                              {item.dish_type}
-                            </span>
-                          )}
+                  {menuItems.map((item) => {
+                    const hasQuantityOptions = item.has_quantity_options && item.quantity_options && item.quantity_options.length > 0;
+                    
+                    if (hasQuantityOptions) {
+                      // Render item with quantity options
+                      return (
+                        <div key={item.id} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                          <div className="mb-3">
+                            <h4 className="font-medium text-gray-900">{item.name}</h4>
+                            {item.dish_type && (
+                              <span className="inline-block px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full mt-1">
+                                {item.dish_type}
+                              </span>
+                            )}
+                          </div>
+                          {/* Quantity Options */}
+                          <div className="space-y-2">
+                            {item.quantity_options.sort((a: any, b: any) => a.sort_order - b.sort_order).map((option: any) => {
+                              const itemKey = `${item.id}-${option.id}`;
+                              const orderItem = manualOrder.items.find(orderItem => {
+                                const existingKey = orderItem.selectedOption ? `${orderItem.menuItem.id}-${orderItem.selectedOption.id}` : orderItem.menuItem.id;
+                                return existingKey === itemKey;
+                              });
+                              const quantity = orderItem?.quantity || 0;
+
+                              return (
+                                <div key={option.id} className="flex items-center justify-between bg-gray-50 rounded-lg p-2">
+                                  <div className="flex-1">
+                                    <span className="text-sm font-medium text-gray-700">{option.label}</span>
+                                    <span className="text-sm text-green-600 ml-2">₹{option.price.toFixed(2)}</span>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      onClick={() => removeItemFromManualOrder(item.id, option.id)}
+                                      className="w-7 h-7 bg-red-100 text-red-600 rounded-full flex items-center justify-center hover:bg-red-200 transition-colors text-sm"
+                                      disabled={quantity === 0}
+                                    >
+                                      -
+                                    </button>
+                                    <span className="w-6 text-center font-medium text-sm">
+                                      {quantity}
+                                    </span>
+                                    <button
+                                      onClick={() => addItemToManualOrder(item, option)}
+                                      className="w-7 h-7 bg-green-100 text-green-600 rounded-full flex items-center justify-center hover:bg-green-200 transition-colors text-sm"
+                                    >
+                                      +
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => removeItemFromManualOrder(item.id)}
-                            className="w-8 h-8 bg-red-100 text-red-600 rounded-full flex items-center justify-center hover:bg-red-200 transition-colors"
-                            disabled={!manualOrder.items.find(orderItem => orderItem.menuItem.id === item.id)}
-                          >
-                            -
-                          </button>
-                          <span className="w-8 text-center font-medium">
-                            {manualOrder.items.find(orderItem => orderItem.menuItem.id === item.id)?.quantity || 0}
-                          </span>
-                          <button
-                            onClick={() => addItemToManualOrder(item)}
-                            className="w-8 h-8 bg-green-100 text-green-600 rounded-full flex items-center justify-center hover:bg-green-200 transition-colors"
-                          >
-                            +
-                          </button>
+                      );
+                    } else {
+                      // Render regular item without quantity options
+                      const orderItem = manualOrder.items.find(orderItem => orderItem.menuItem.id === item.id);
+                      const quantity = orderItem?.quantity || 0;
+
+                      return (
+                        <div key={item.id} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                          <div className="flex items-center justify-between">
+                            <div className="flex-1">
+                              <h4 className="font-medium text-gray-900">{item.name}</h4>
+                              <p className="text-sm text-gray-600">₹{item.price.toFixed(2)}</p>
+                              {item.dish_type && (
+                                <span className="inline-block px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full mt-1">
+                                  {item.dish_type}
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={() => removeItemFromManualOrder(item.id)}
+                                className="w-8 h-8 bg-red-100 text-red-600 rounded-full flex items-center justify-center hover:bg-red-200 transition-colors"
+                                disabled={quantity === 0}
+                              >
+                                -
+                              </button>
+                              <span className="w-8 text-center font-medium">
+                                {quantity}
+                              </span>
+                              <button
+                                onClick={() => addItemToManualOrder(item)}
+                                className="w-8 h-8 bg-green-100 text-green-600 rounded-full flex items-center justify-center hover:bg-green-200 transition-colors"
+                              >
+                                +
+                              </button>
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    </div>
-                  ))}
+                      );
+                    }
+                  })}
                 </div>
               </div>
 
@@ -2253,10 +2454,14 @@ export default function OrdersManagementPage() {
                 <div className="bg-gray-50 rounded-lg p-4">
                   <h3 className="text-lg font-medium text-gray-900 mb-3">Order Summary</h3>
                   <div className="space-y-2">
-                    {manualOrder.items.map((item) => (
-                      <div key={item.menuItem.id} className="flex justify-between text-sm">
-                        <span>{item.menuItem.name} x{item.quantity}</span>
-                        <span>₹{(item.menuItem.price * item.quantity).toFixed(2)}</span>
+                    {manualOrder.items.map((item, index) => (
+                      <div key={`${item.menuItem.id}-${item.selectedOption?.id || 'base'}-${index}`} className="flex justify-between text-sm">
+                        <span>
+                          {item.menuItem.name}
+                          {item.selectedOption && <span className="text-gray-600"> ({item.selectedOption.label})</span>}
+                          {' x'}{item.quantity}
+                        </span>
+                        <span>₹{(item.price * item.quantity).toFixed(2)}</span>
                       </div>
                     ))}
                     <div className="border-t pt-2 mt-2 space-y-1">
@@ -2266,7 +2471,7 @@ export default function OrdersManagementPage() {
                       </div>
                       {manualOrder.paymentMethod === 'online' && getManualOrderGatewayCharge() > 0 && (
                         <div className="flex justify-between text-sm text-gray-600">
-                          <span>Payment Gateway Charge (2%):</span>
+                          <span>Payment Gateway Charge (2.4%):</span>
                           <span>₹{getManualOrderGatewayCharge().toFixed(2)}</span>
                         </div>
                       )}
@@ -2329,7 +2534,7 @@ export default function OrdersManagementPage() {
                     }`}
                   >
                     {isCreatingOrder ? (
-                      manualOrder.paymentMethod === 'cash' ? 'Creating Order...' : 'Processing Payment...'
+                      manualOrder.paymentMethod === 'cash' ? 'Creating Order...' : waitingForPayment ? 'Verifying Payment...' : 'Opening Payment Gateway...'
                     ) : (
                       manualOrder.paymentMethod === 'cash' ? 'Create Order (Cash)' : 'Create Order & Pay Online'
                     )}
