@@ -707,42 +707,7 @@ export default function RestaurantDashboard() {
       {/* Notification Setup */}
       <NotificationSetup />
 
-      {/* No Data Message */}
-      {!loading && hasNoData && (
-        <div className="bg-blue-50 border border-blue-200 rounded-3xl p-6">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
-              <ShoppingBag className="w-6 h-6 text-blue-600" />
-            </div>
-            <div>
-              <h3 className="font-semibold text-blue-900 mb-1">No Orders Yet</h3>
-              <p className="text-blue-700 text-sm mb-2">
-                Your dashboard will show real-time data once customers start placing orders.
-              </p>
-              {user?.restaurantSlug && (
-                <p className="text-blue-600 text-xs">
-                  Menu Link: <code className="bg-blue-100 px-1 rounded">/{user.restaurantSlug}/menu</code>
-                </p>
-              )}
-            </div>
-            <div className="ml-auto flex gap-2">
-              <button
-                onClick={fixRestaurantData}
-                disabled={loading}
-                className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition text-sm font-medium disabled:opacity-50"
-              >
-                Fix Data
-              </button>
-              <Link
-                href="/restaurant/orders"
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm font-medium"
-              >
-                View Orders
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
+
 
       {/* Real-time Stats Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-6">

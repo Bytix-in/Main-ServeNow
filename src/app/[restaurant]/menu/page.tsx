@@ -168,9 +168,9 @@ export default function PublicMenuPage() {
 
   const [orderLoading, setOrderLoading] = useState(false)
 
-  const [cashPaymentEnabled, setCashPaymentEnabled] = useState(false)
+  const [cashPaymentEnabled, setCashPaymentEnabled] = useState(true) // Default to true
 
-  const [paymentMethod, setPaymentMethod] = useState<'online' | 'cash'>('online')
+  const [paymentMethod, setPaymentMethod] = useState<'online' | 'cash'>('cash') // Default to cash
 
 
 
@@ -818,13 +818,17 @@ export default function PublicMenuPage() {
 
           .eq('restaurant_id', restaurant.id)
 
-          .single()
+          .maybeSingle() // Use maybeSingle to avoid error when no settings exist
 
 
 
-        if (error && error.code !== 'PGRST116') {
+        if (error) {
 
           console.error('Error fetching payment settings:', error)
+
+          // Default to enabled if there's an error
+
+          setCashPaymentEnabled(true)
 
           return
 
@@ -832,11 +836,17 @@ export default function PublicMenuPage() {
 
 
 
-        setCashPaymentEnabled(paymentSettings?.cash_payment_enabled || false)
+        // Default to true if no payment settings exist or if cash_payment_enabled is null
+
+        setCashPaymentEnabled(paymentSettings?.cash_payment_enabled ?? true)
 
       } catch (err) {
 
         console.error('Error fetching cash payment setting:', err)
+
+        // Default to enabled on error
+
+        setCashPaymentEnabled(true)
 
       }
 

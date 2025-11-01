@@ -170,6 +170,7 @@ function RestaurantLayoutContent({
               <ShoppingBag className="w-5 h-5 flex-shrink-0" />
               {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Orders</span>}
             </Link>
+
             <Link
               href="/restaurant/menu"
               className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/menu' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
@@ -177,12 +178,13 @@ function RestaurantLayoutContent({
               <Utensils className="w-5 h-5 flex-shrink-0" />
               {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Food Menu</span>}
             </Link>
+
             <Link
-              href="/restaurant/payments"
-              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/payments' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
+              href="/restaurant/dish"
+              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/dish' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
             >
-              <CreditCard className="w-5 h-5 flex-shrink-0" />
-              {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Payments</span>}
+              <Utensils className="w-5 h-5 flex-shrink-0" />
+              {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Dish</span>}
             </Link>
 
             <Link
@@ -196,14 +198,6 @@ function RestaurantLayoutContent({
             </Link>
 
             <Link
-              href="/restaurant/analytics"
-              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/analytics' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
-            >
-              <BarChart3 className="w-5 h-5 flex-shrink-0" />
-              {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Analytics</span>}
-            </Link>
-
-            <Link
               href="/restaurant/inventory"
               className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/inventory' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
             >
@@ -214,18 +208,19 @@ function RestaurantLayoutContent({
             </Link>
 
             <Link
-              href="/restaurant/dish"
-              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/dish' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
+              href="/restaurant/payments"
+              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/payments' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
             >
-              <Utensils className="w-5 h-5 flex-shrink-0" />
-              {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Dish</span>}
+              <CreditCard className="w-5 h-5 flex-shrink-0" />
+              {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Payments</span>}
             </Link>
+
             <Link
-              href="/restaurant/feedback"
-              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/feedback' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
+              href="/restaurant/analytics"
+              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/analytics' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
             >
-              <MessageSquare className="w-5 h-5 flex-shrink-0" />
-              {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Feedback</span>}
+              <BarChart3 className="w-5 h-5 flex-shrink-0" />
+              {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Analytics</span>}
             </Link>
 
           </div>
