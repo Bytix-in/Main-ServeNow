@@ -82,10 +82,10 @@ export default function PaymentRetryPage() {
           <h1 className="text-2xl font-bold text-gray-900 mb-2">Error</h1>
           <p className="text-gray-600 mb-6">{error}</p>
           <button
-            onClick={() => router.push('/')}
+            onClick={() => router.push('/restaurants')}
             className="w-full bg-purple-600 hover:bg-purple-700 text-white py-3 rounded-lg font-medium"
           >
-            Back to Home
+            Back to Restaurants
           </button>
         </div>
       </div>
