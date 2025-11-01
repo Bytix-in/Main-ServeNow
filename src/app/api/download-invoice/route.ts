@@ -77,10 +77,10 @@ function generateFallbackInvoice(order: any): string {
   // Calculate subtotal from items
   const subtotal = order.items && order.items.length > 0 
     ? order.items.reduce((sum: number, item: any) => sum + (item.total || (item.price * item.quantity) || 0), 0)
-    : order.total_amount * (100/102); // Reverse calculate if no items
+    : order.total_amount * (100/102.4); // Reverse calculate if no items
   
-  // Calculate payment gateway charge (2%)
-  const paymentGatewayCharge = subtotal * 0.02;
+  // Calculate payment gateway charge (2.4%)
+  const paymentGatewayCharge = subtotal * 0.024;
   
   const totalAmount = order.total_amount;
 
@@ -235,7 +235,7 @@ function generateFallbackInvoice(order: any): string {
         </div>
         
         <div class="tax-row">
-            <span>Payment Gateway Charge (2%):</span>
+            <span>Payment Gateway Charge (2.4%):</span>
             <span>${formatCurrency(paymentGatewayCharge)}</span>
         </div>
 

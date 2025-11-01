@@ -140,12 +140,12 @@ export async function fetchInvoiceData(orderId: string): Promise<InvoiceData> {
     const calculatedSubtotal = items.reduce((sum, item) => sum + item.total_price, 0)
     const subtotal = order.subtotal || calculatedSubtotal
     
-    // Get handling charge from database or use default ₹5
-    const handlingCharge = order.handling_charge || 5
+    // No handling charge
+    const handlingCharge = order.handling_charge || 0
     
     // For online payments, calculate gateway charge from subtotal
     // For cash payments, no gateway charge
-    const paymentGatewayCharge = (order.payment_method === 'online') ? subtotal * 0.02 : 0
+    const paymentGatewayCharge = (order.payment_method === 'online') ? subtotal * 0.024 : 0
     
     // Use the stored total amount from database (already calculated correctly during order placement)
     const totalAmount = order.total_amount
@@ -501,14 +501,9 @@ export function generateInvoiceHTML(invoiceData: InvoiceData): string {
         </div>
         ` : ''}
         
-        <div class="tax-row">
-            <span>Handling Charge:</span>
-            <span><strong>${formatCurrency(invoiceData.handling_charge)}</strong></span>
-        </div>
-        
         ${invoiceData.payment_method === 'online' && invoiceData.payment_gateway_charge > 0 ? `
         <div class="tax-row">
-            <span>Payment Gateway Charge (2%):</span>
+            <span>Payment Gateway Charge (2.4%):</span>
             <span><strong>${formatCurrency(invoiceData.payment_gateway_charge)}</strong></span>
         </div>
         ` : ''}

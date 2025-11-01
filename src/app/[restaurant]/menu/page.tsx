@@ -274,17 +274,15 @@ export default function PublicMenuPage() {
 
     const subtotalAfterDiscount = subtotal - discount
 
-    const handlingCharge = getHandlingCharge()
-
 
 
     if (paymentMethod === 'online') {
 
-      return subtotalAfterDiscount + handlingCharge + (subtotalAfterDiscount * 0.02)
+      return subtotalAfterDiscount + (subtotalAfterDiscount * 0.02)
 
     }
 
-    return subtotalAfterDiscount + handlingCharge
+    return subtotalAfterDiscount
 
   }
 
@@ -1679,7 +1677,7 @@ export default function PublicMenuPage() {
 
   const getHandlingCharge = () => {
 
-    return 5 // ₹5 handling charge for all orders
+    return 0 // No handling charge
 
   }
 
@@ -1689,7 +1687,7 @@ export default function PublicMenuPage() {
 
     const subtotalAfterDiscount = getCartSubtotal() - getDiscountAmount()
 
-    return subtotalAfterDiscount * 0.02
+    return subtotalAfterDiscount * 0.024
 
   }
 
@@ -1697,7 +1695,7 @@ export default function PublicMenuPage() {
 
   const getFinalTotal = () => {
 
-    return getCartSubtotal() + getHandlingCharge() + getPaymentGatewayCharge()
+    return getCartSubtotal() + getPaymentGatewayCharge()
 
   }
 
@@ -3773,21 +3771,7 @@ export default function PublicMenuPage() {
 
                 <div className="flex items-center justify-between">
 
-                  <span className="text-sm text-gray-600">Handling Charge:</span>
-
-                  <div className="flex items-center text-gray-900">
-
-                    <IndianRupee className="w-4 h-4" />
-
-                    <span>{getHandlingCharge().toFixed(2)}</span>
-
-                  </div>
-
-                </div>
-
-                <div className="flex items-center justify-between">
-
-                  <span className="text-sm text-gray-600">Payment Gateway Charge (2%):</span>
+                  <span className="text-sm text-gray-600">Payment Gateway Charge (2.4%):</span>
 
                   <div className="flex items-center text-gray-900">
 
@@ -4759,25 +4743,11 @@ export default function PublicMenuPage() {
 
                     )}
 
-                    <div className="flex justify-between text-sm">
-
-                      <span>Handling Charge:</span>
-
-                      <div className="flex items-center">
-
-                        <IndianRupee className="w-3 h-3" />
-
-                        <span>{getHandlingCharge().toFixed(2)}</span>
-
-                      </div>
-
-                    </div>
-
                     {paymentMethod === 'online' && (
 
                       <div className="flex justify-between text-sm">
 
-                        <span>Payment Gateway Charge (2%):</span>
+                        <span>Payment Gateway Charge (2.4%):</span>
 
                         <div className="flex items-center">
 

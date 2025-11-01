@@ -72,8 +72,8 @@ export async function POST(request: NextRequest) {
       console.warn('Availability check failed, proceeding:', e)
     }
 
-    // Handling charge is already included in total_amount from frontend
-    const handling_charge = 5 // ₹5 handling charge (for database record)
+    // No handling charge
+    const handling_charge = 0
 
     // Create order using the existing utility function
     const orderResult = await createOrderWithValidation({
