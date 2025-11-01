@@ -419,9 +419,9 @@ function PaymentSuccessContent() {
             >
               {loading ? 'Retrying...' : 'Try Again'}
             </Button>
-            <Button onClick={() => router.push('/')} className="bg-blue-600 hover:bg-blue-700">
+            <Button onClick={() => router.push('/restaurants')} className="bg-blue-600 hover:bg-blue-700">
               <ArrowLeft className="h-4 w-4 mr-2" />
-              Go Home
+              Back to Restaurants
             </Button>
           </div>
         </div>

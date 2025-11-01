@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { XCircle, Home, RefreshCw, Phone } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { supabase } from '@/lib/supabase'
 
 export default function PaymentFailurePage() {
   const searchParams = useSearchParams()
@@ -12,13 +13,47 @@ export default function PaymentFailurePage() {
   const orderId = searchParams.get('order_id')
   const error = searchParams.get('error')
   const [countdown, setCountdown] = useState(10)
+  const [restaurantSlug, setRestaurantSlug] = useState<string | null>(null)
+
+  // Fetch restaurant slug from order
+  useEffect(() => {
+    const fetchRestaurantSlug = async () => {
+      if (!orderId) return
+      
+      try {
+        const response = await fetch(`/api/orders/${orderId}`)
+        const data = await response.json()
+        
+        if (data.success && data.order?.restaurant_id) {
+          // Fetch restaurant slug from Supabase
+          const { data: restaurant } = await supabase
+            .from('restaurants')
+            .select('slug')
+            .eq('id', data.order.restaurant_id)
+            .single()
+          
+          if (restaurant?.slug) {
+            setRestaurantSlug(restaurant.slug)
+          }
+        }
+      } catch (error) {
+        console.error('Failed to fetch restaurant slug:', error)
+      }
+    }
+    
+    fetchRestaurantSlug()
+  }, [orderId])
 
   useEffect(() => {
     const timer = setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {
           clearInterval(timer)
-          router.push('/')
+          if (restaurantSlug) {
+            router.push(`/${restaurantSlug}/menu`)
+          } else {
+            router.push('/')
+          }
           return 0
         }
         return prev - 1
@@ -26,7 +61,7 @@ export default function PaymentFailurePage() {
     }, 1000)
 
     return () => clearInterval(timer)
-  }, [router])
+  }, [router, restaurantSlug])
 
   const handleRetry = () => {
     if (orderId) {
@@ -85,12 +120,18 @@ export default function PaymentFailurePage() {
           </Button>
 
           <Button
-            onClick={() => router.push('/')}
+            onClick={() => {
+              if (restaurantSlug) {
+                router.push(`/${restaurantSlug}/menu`)
+              } else {
+                router.push('/')
+              }
+            }}
             variant="outline"
             className="w-full"
           >
             <Home className="w-4 h-4 mr-2" />
-            Back to Home
+            Back to Menu
           </Button>
         </div>
 
@@ -108,7 +149,7 @@ export default function PaymentFailurePage() {
 
         {/* Auto redirect countdown */}
         <p className="text-xs text-gray-400 mt-4">
-          Redirecting to home in {countdown} seconds...
+          Redirecting to menu in {countdown} seconds...
         </p>
       </motion.div>
     </div>

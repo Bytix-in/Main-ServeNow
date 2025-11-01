@@ -35,6 +35,7 @@ interface OrderDetails {
     address: string
     phone_number: string
     email: string
+    slug?: string
   }
 }
 
@@ -217,9 +218,9 @@ function PaymentFallbackContent() {
           <div className="text-6xl mb-4">❌</div>
           <h1 className="text-2xl font-bold text-gray-900 mb-2">Order Not Found</h1>
           <p className="text-gray-600 mb-6">{error || 'Unable to load order details'}</p>
-          <Button onClick={() => router.push('/')} className="bg-blue-600 hover:bg-blue-700">
+          <Button onClick={() => router.push('/restaurants')} className="bg-blue-600 hover:bg-blue-700">
             <ArrowLeft className="h-4 w-4 mr-2" />
-            Go Home
+            Back to Restaurants
           </Button>
         </div>
       </div>
@@ -438,12 +439,19 @@ function PaymentFallbackContent() {
           className="flex flex-col sm:flex-row gap-3"
         >
           <Button
-            onClick={() => router.push('/')}
+            onClick={() => {
+              const restaurantSlug = order?.restaurant?.slug
+              if (restaurantSlug) {
+                router.push(`/${restaurantSlug}/menu`)
+              } else {
+                router.push('/restaurants')
+              }
+            }}
             variant="outline"
             className="flex-1"
           >
             <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Home
+            Back to Menu
           </Button>
           
           <Button
