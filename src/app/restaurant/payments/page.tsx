@@ -18,12 +18,25 @@ const paymentSettingsSchema = z.object({
   razorpay_live_key_secret: z.string().optional(),
   payment_mode: z.enum(['test', 'live']).default('test')
 }).refine((data) => {
-  // At least one set of credentials must be provided
-  const hasTestCreds = data.razorpay_test_key_id && data.razorpay_test_key_secret
-  const hasLiveCreds = data.razorpay_live_key_id && data.razorpay_live_key_secret
-  return hasTestCreds || hasLiveCreds
+  // If any credential is provided, validate completeness
+  const hasTestKeyId = !!data.razorpay_test_key_id
+  const hasTestSecret = !!data.razorpay_test_key_secret
+  const hasLiveKeyId = !!data.razorpay_live_key_id
+  const hasLiveSecret = !!data.razorpay_live_key_secret
+  
+  // If test credentials are partially provided, both must be present
+  if (hasTestKeyId !== hasTestSecret) {
+    return false
+  }
+  
+  // If live credentials are partially provided, both must be present
+  if (hasLiveKeyId !== hasLiveSecret) {
+    return false
+  }
+  
+  return true
 }, {
-  message: 'Please provide at least test or live credentials'
+  message: 'If providing credentials, both key ID and secret are required'
 })
 
 type PaymentSettingsFormValues = z.infer<typeof paymentSettingsSchema>
@@ -243,22 +256,36 @@ export default function PaymentSettingsPage() {
   }
 
   const toggleCashPaymentStatus = async () => {
-    if (!paymentSettings?.id) return
+    if (!restaurant?.id) return
 
     try {
-      const newStatus = !paymentSettings.cash_payment_enabled
+      const newStatus = paymentSettings ? !paymentSettings.cash_payment_enabled : true
 
-      const { error } = await supabase
-        .from('payment_settings')
-        .update({ 
-          cash_payment_enabled: newStatus,
-          updated_at: new Date().toISOString()
+      // Use the dedicated API endpoint
+      const response = await fetch('/api/enable-cash-payment', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          restaurant_id: restaurant.id,
+          enabled: newStatus
         })
-        .eq('id', paymentSettings.id)
+      })
 
-      if (error) throw error
+      const result = await response.json()
 
-      setPaymentSettings(prev => prev ? { ...prev, cash_payment_enabled: newStatus } : null)
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to update cash payment status')
+      }
+
+      // Update local state
+      if (paymentSettings) {
+        setPaymentSettings(prev => prev ? { ...prev, cash_payment_enabled: newStatus } : null)
+      } else {
+        // If no payment settings existed, create them
+        setPaymentSettings(result.data)
+      }
       
       alert(`Cash payments ${newStatus ? 'enabled' : 'disabled'} successfully!`)
 
@@ -313,17 +340,46 @@ export default function PaymentSettingsPage() {
           <h1 className="text-3xl font-bold">Payment Settings</h1>
         </div>
 
-        {/* Payment Status Card */}
-        {!paymentSettings ? (
-          <div className="bg-yellow-50 border border-yellow-200 p-6 rounded-lg mb-6">
+        {/* Cash Payment Status - Always show this */}
+        <div className="bg-white p-6 rounded-lg shadow-md mb-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-lg font-semibold mb-2">Cash Payment Option</h3>
+              <p className="text-gray-600">
+                Cash payment option is currently {paymentSettings?.cash_payment_enabled ? 'enabled' : 'disabled'} for your restaurant
+              </p>
+              <p className="text-sm text-gray-500 mt-1">
+                Enable this to allow customers to place orders and pay with cash on delivery/at table
+              </p>
+            </div>
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
-                <CreditCard className="w-6 h-6 text-yellow-600" />
+              {paymentSettings?.cash_payment_enabled ? (
+                <CheckCircle className="w-6 h-6 text-green-500" />
+              ) : (
+                <XCircle className="w-6 h-6 text-red-500" />
+              )}
+              <Button
+                onClick={toggleCashPaymentStatus}
+                variant={paymentSettings?.cash_payment_enabled ? "outline" : "default"}
+                size="sm"
+              >
+                {paymentSettings?.cash_payment_enabled ? 'Disable' : 'Enable'} Cash Payments
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Payment Status Card */}
+        {!paymentSettings || (!paymentSettings.razorpay_test_key_id && !paymentSettings.razorpay_live_key_id) ? (
+          <div className="bg-blue-50 border border-blue-200 p-6 rounded-lg mb-6">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                <CreditCard className="w-6 h-6 text-blue-600" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-yellow-800 mb-1">Payment Setup Required</h3>
-                <p className="text-yellow-700">
-                  You need to configure your Razorpay credentials to accept payments from customers.
+                <h3 className="text-lg font-semibold text-blue-800 mb-1">Online Payment Setup (Optional)</h3>
+                <p className="text-blue-700">
+                  Configure Razorpay credentials to accept online payments. Cash payments work without this setup.
                 </p>
               </div>
             </div>
@@ -356,31 +412,6 @@ export default function PaymentSettingsPage() {
               </div>
             </div>
 
-            {/* Cash Payment Status */}
-            <div className="bg-white p-6 rounded-lg shadow-md">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-lg font-semibold mb-2">Cash Payment Option</h3>
-                  <p className="text-gray-600">
-                    Cash payment option is currently {paymentSettings.cash_payment_enabled ? 'enabled' : 'disabled'} for your restaurant
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  {paymentSettings.cash_payment_enabled ? (
-                    <CheckCircle className="w-6 h-6 text-green-500" />
-                  ) : (
-                    <XCircle className="w-6 h-6 text-red-500" />
-                  )}
-                  <Button
-                    onClick={toggleCashPaymentStatus}
-                    variant={paymentSettings.cash_payment_enabled ? "outline" : "default"}
-                    size="sm"
-                  >
-                    {paymentSettings.cash_payment_enabled ? 'Disable' : 'Enable'} Cash Payments
-                  </Button>
-                </div>
-              </div>
-            </div>
           </div>
         )}
 

@@ -36,15 +36,27 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Validate that at least one set of credentials is provided
+    // Validate credentials only if provided (allow cash-only setup)
     const hasTestCreds = razorpay_test_key_id && razorpay_test_key_secret
     const hasLiveCreds = razorpay_live_key_id && razorpay_live_key_secret
+    const hasAnyCreds = hasTestCreds || hasLiveCreds
 
-    if (!hasTestCreds && !hasLiveCreds) {
+    // If credentials are partially provided, validate completeness
+    if ((razorpay_test_key_id && !razorpay_test_key_secret) || (!razorpay_test_key_id && razorpay_test_key_secret)) {
       return NextResponse.json(
         { 
           success: false,
-          error: 'Please provide at least test or live credentials' 
+          error: 'Both test key ID and secret are required for test mode' 
+        },
+        { status: 400 }
+      )
+    }
+
+    if ((razorpay_live_key_id && !razorpay_live_key_secret) || (!razorpay_live_key_id && razorpay_live_key_secret)) {
+      return NextResponse.json(
+        { 
+          success: false,
+          error: 'Both live key ID and secret are required for live mode' 
         },
         { status: 400 }
       )
@@ -115,8 +127,8 @@ export async function POST(request: NextRequest) {
         .upsert({
           restaurant_id,
           ...updateData,
-          is_payment_enabled: false,
-          cash_payment_enabled: false
+          is_payment_enabled: hasAnyCreds ? false : false, // Disable online payments if no credentials
+          cash_payment_enabled: true // Enable cash payments by default
         }, {
           onConflict: 'restaurant_id'
         })
