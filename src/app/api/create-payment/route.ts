@@ -280,6 +280,14 @@ export async function POST(request: NextRequest) {
     try {
       const authString = Buffer.from(`${credentials.key_id}:${credentials.key_secret}`).toString('base64');
       
+      console.log('🔐 Creating Razorpay order with:', {
+        key_id: credentials.key_id,
+        key_secret_length: credentials.key_secret?.length,
+        amount: orderPayload.amount,
+        currency: orderPayload.currency,
+        mode: credentials.mode
+      });
+      
       const createOrderResponse = await fetch('https://api.razorpay.com/v1/orders', {
         method: 'POST',
         headers: {
@@ -291,6 +299,12 @@ export async function POST(request: NextRequest) {
 
       if (!createOrderResponse.ok) {
         const errorData = await createOrderResponse.json();
+        
+        console.error('❌ Razorpay API error:', {
+          status: createOrderResponse.status,
+          statusText: createOrderResponse.statusText,
+          error: errorData
+        });
         
         await supabaseAdmin
           .from('orders')
@@ -305,8 +319,11 @@ export async function POST(request: NextRequest) {
       }
 
       razorpayOrder = await createOrderResponse.json();
+      console.log('✅ Razorpay order created successfully:', razorpayOrder.id);
 
     } catch (apiError: any) {
+      console.error('❌ Razorpay API call failed:', apiError);
+      
       await supabaseAdmin
         .from('orders')
         .update({
