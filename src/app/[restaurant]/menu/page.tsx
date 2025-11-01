@@ -836,7 +836,19 @@ export default function PublicMenuPage() {
 
         // Default to true if no payment settings exist or if cash_payment_enabled is null
 
-        setCashPaymentEnabled(paymentSettings?.cash_payment_enabled ?? true)
+        const isCashEnabled = paymentSettings?.cash_payment_enabled ?? true
+
+        setCashPaymentEnabled(isCashEnabled)
+
+        
+
+        // If cash payment is disabled and current payment method is cash, switch to online
+
+        if (!isCashEnabled && paymentMethod === 'cash') {
+
+          setPaymentMethod('online')
+
+        }
 
       } catch (err) {
 
@@ -854,7 +866,7 @@ export default function PublicMenuPage() {
 
     fetchCashPaymentSetting()
 
-  }, [restaurant?.id])
+  }, [restaurant?.id, paymentMethod])
 
 
 
@@ -4193,63 +4205,63 @@ export default function PublicMenuPage() {
 
 
 
-                {/* Payment Method Selection - Only show if cash payment is enabled */}
+                {/* Payment Method Selection */}
 
-                {cashPaymentEnabled && (
+                <div>
 
-                  <div>
+                  <Label className="text-base font-medium text-gray-900 mb-3 block">
 
-                    <Label className="text-base font-medium text-gray-900 mb-3 block">
+                    Payment Method <span className="text-red-500">*</span>
 
-                      Payment Method <span className="text-red-500">*</span>
+                  </Label>
 
-                    </Label>
+                  <div className="grid grid-cols-1 gap-3">
 
-                    <div className="grid grid-cols-1 gap-3">
+                    {/* Online Payment Option - Always available */}
 
-                      {/* Online Payment Option */}
+                    <motion.button
 
-                      <motion.button
+                      onClick={() => setPaymentMethod('online')}
 
-                        onClick={() => setPaymentMethod('online')}
+                      className={`py-4 px-4 rounded-xl border-2 transition-all ${paymentMethod === 'online'
 
-                        className={`py-4 px-4 rounded-xl border-2 transition-all ${paymentMethod === 'online'
+                        ? 'border-purple-600 bg-purple-50 text-purple-700 shadow-md'
 
-                          ? 'border-purple-600 bg-purple-50 text-purple-700 shadow-md'
+                        : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
 
-                          : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
+                        }`}
 
-                          }`}
+                      whileTap={{ scale: 0.98 }}
 
-                        whileTap={{ scale: 0.98 }}
+                    >
 
-                      >
+                      <div className="flex items-center gap-3">
 
-                        <div className="flex items-center gap-3">
+                        <div className={`w-10 h-10 rounded-full flex items-center justify-center ${paymentMethod === 'online' ? 'bg-purple-100' : 'bg-gray-100'
 
-                          <div className={`w-10 h-10 rounded-full flex items-center justify-center ${paymentMethod === 'online' ? 'bg-purple-100' : 'bg-gray-100'
+                          }`}>
 
-                            }`}>
-
-                            <CreditCard className="w-5 h-5" />
-
-                          </div>
-
-                          <div className="text-left">
-
-                            <span className="text-sm font-semibold block">Online Payment</span>
-
-                            <span className="text-xs text-gray-500">Pay securely with UPI, Card, or Net Banking</span>
-
-                          </div>
+                          <CreditCard className="w-5 h-5" />
 
                         </div>
 
-                      </motion.button>
+                        <div className="text-left">
+
+                          <span className="text-sm font-semibold block">Online Payment</span>
+
+                          <span className="text-xs text-gray-500">Pay securely with UPI, Card, or Net Banking</span>
+
+                        </div>
+
+                      </div>
+
+                    </motion.button>
 
 
 
-                      {/* Cash Payment Option */}
+                    {/* Cash Payment Option - Only show if enabled */}
+
+                    {cashPaymentEnabled && (
 
                       <motion.button
 
@@ -4289,49 +4301,49 @@ export default function PublicMenuPage() {
 
                       </motion.button>
 
-                    </div>
-
-
-
-                    {/* Payment method info */}
-
-                    {paymentMethod === 'online' && (
-
-                      <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-
-                        <p className="text-sm text-blue-700">
-
-                          <span className="font-medium">Secure Online Payment:</span>
-
-                          You'll be redirected to our secure payment gateway to complete your payment.
-
-                        </p>
-
-                      </div>
-
-                    )}
-
-
-
-                    {paymentMethod === 'cash' && (
-
-                      <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
-
-                        <p className="text-sm text-green-700">
-
-                          <span className="font-medium">Cash Payment:</span>
-
-                          Your order will be placed immediately. Please have exact change ready when your order arrives.
-
-                        </p>
-
-                      </div>
-
                     )}
 
                   </div>
 
-                )}
+
+
+                  {/* Payment method info */}
+
+                  {paymentMethod === 'online' && (
+
+                    <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+
+                      <p className="text-sm text-blue-700">
+
+                        <span className="font-medium">Secure Online Payment:</span>
+
+                        You'll be redirected to our secure payment gateway to complete your payment.
+
+                      </p>
+
+                    </div>
+
+                  )}
+
+
+
+                  {paymentMethod === 'cash' && cashPaymentEnabled && (
+
+                    <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
+
+                      <p className="text-sm text-green-700">
+
+                        <span className="font-medium">Cash Payment:</span>
+
+                        Your order will be placed immediately. Please have exact change ready when your order arrives.
+
+                      </p>
+
+                    </div>
+
+                  )}
+
+                </div>
 
 
 
