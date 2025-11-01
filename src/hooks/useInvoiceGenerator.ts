@@ -1006,7 +1006,7 @@ export const useInvoiceGenerator = (options: UseInvoiceGeneratorOptions = {}) =>
         </div>
         
         <div class="tax-row">
-            <span>Payment Gateway Charge (2%):</span>
+            <span>Payment Gateway Charge (2.4%):</span>
             <span><strong>${formatCurrency(invoiceData.payment_gateway_charge || 0)}</strong></span>
         </div>
         

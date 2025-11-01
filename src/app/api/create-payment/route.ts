@@ -103,8 +103,8 @@ export async function POST(request: NextRequest) {
       try {
         const { createOrderWithValidation } = await import('@/lib/order-utils')
         
-        // Handling charge is already included in total_amount from frontend
-        const handling_charge = 5 // ₹5 handling charge (for database record)
+        // No handling charge
+        const handling_charge = 0
 
         const orderResult = await createOrderWithValidation({
           restaurant_id,
@@ -186,8 +186,8 @@ export async function POST(request: NextRequest) {
       // Availability check failed, proceeding with order
     }
 
-    // Handling charge is already included in total_amount from frontend
-    const handling_charge = 5 // ₹5 handling charge (for database record)
+    // No handling charge
+    const handling_charge = 0
 
     // Create order using enhanced validation
     const { createOrderWithValidation } = await import('@/lib/order-utils')

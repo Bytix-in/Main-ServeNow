@@ -181,7 +181,7 @@ export const InvoiceTemplate = React.forwardRef<HTMLDivElement, InvoiceTemplateP
             
             {data.payment_method === 'online' && data.payment_gateway_charge > 0 && (
               <div className="flex justify-between items-center">
-                <span>Payment Gateway Charge (2%):</span>
+                <span>Payment Gateway Charge (2.4%):</span>
                 <span className="font-medium">{formatCurrency(data.payment_gateway_charge)}</span>
               </div>
             )}
