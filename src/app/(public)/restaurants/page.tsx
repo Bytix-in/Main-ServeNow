@@ -40,14 +40,22 @@ export default function RestaurantsPage() {
       const response = await fetch('/api/restaurants')
       
       if (!response.ok) {
-        throw new Error('Failed to fetch restaurants')
+        const errorData = await response.json().catch(() => ({}))
+        console.error('API Error Response:', {
+          status: response.status,
+          statusText: response.statusText,
+          errorData
+        })
+        throw new Error(`Failed to fetch restaurants: ${response.status}`)
       }
 
       const data = await response.json()
+      console.log('Fetched restaurants:', data.restaurants?.length || 0)
       setRestaurants(data.restaurants || [])
       // Don't set filteredRestaurants here - let the useEffect handle filtering
     } catch (error) {
       console.error('Error fetching restaurants:', error)
+      alert('Failed to load restaurants. Please check the console for details.')
     } finally {
       setLoading(false)
     }
