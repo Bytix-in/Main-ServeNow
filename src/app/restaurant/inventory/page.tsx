@@ -22,7 +22,7 @@ export default function InventoryPage() {
   const { user } = useAuth()
   const [restaurantId, setRestaurantId] = useState<string>('')
   const [items, setItems] = useState<InventoryItem[]>([])
-  const [tab, setTab] = useState<'overview'|'items'|'recipes'|'suppliers'|'logs'|'history'>('overview')
+  const [tab, setTab] = useState<'overview'|'items'|'recipes'|'history'>('overview')
   const [loading, setLoading] = useState<boolean>(false)
   const [error, setError] = useState<string>('')
   const [q, setQ] = useState<string>('')
@@ -579,17 +579,16 @@ export default function InventoryPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Inventory Management</h1>
-        <div className="flex gap-2">
-          <button onClick={() => setShowSetupGuide(true)} className="px-3 py-2 bg-green-500 text-white rounded-lg flex items-center gap-2"><HelpCircle className="w-4 h-4"/> Setup Guide</button>
-          <button onClick={() => setShowForm(true)} className="px-3 py-2 bg-black text-white rounded-lg flex items-center gap-2"><Plus className="w-4 h-4"/> Add Item</button>
-          <button onClick={exportCSV} className="px-3 py-2 border rounded-lg flex items-center gap-2"><Download className="w-4 h-4"/> Export CSV</button>
-          <button onClick={checkLowStock} disabled={emailLoading} className="px-3 py-2 bg-orange-500 text-white rounded-lg flex items-center gap-2 disabled:opacity-50"><AlertTriangle className="w-4 h-4"/> Check Low Stock</button>
-          <button onClick={sendTestEmail} disabled={emailLoading} className="px-3 py-2 bg-blue-500 text-white rounded-lg flex items-center gap-2 disabled:opacity-50"><RefreshCw className={`w-4 h-4 ${emailLoading ? 'animate-spin' : ''}`}/> Test Email</button>
-
-          <button onClick={() => { fetchItems(); fetchSummary() }} className="px-3 py-2 border rounded-lg flex items-center gap-2"><RefreshCw className="w-4 h-4"/> Refresh</button>
+    <div className="space-y-4 p-2 sm:p-0">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <h1 className="text-xl sm:text-2xl font-semibold">Inventory Management</h1>
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+          <button onClick={() => setShowSetupGuide(true)} className="px-2 sm:px-3 py-2 bg-green-500 text-white rounded-lg flex items-center gap-1 sm:gap-2 text-sm"><HelpCircle className="w-4 h-4"/> <span className="hidden sm:inline">Setup Guide</span><span className="sm:hidden">Guide</span></button>
+          <button onClick={() => setShowForm(true)} className="px-2 sm:px-3 py-2 bg-black text-white rounded-lg flex items-center gap-1 sm:gap-2 text-sm"><Plus className="w-4 h-4"/> <span className="hidden sm:inline">Add Item</span><span className="sm:hidden">Add</span></button>
+          <button onClick={exportCSV} className="px-2 sm:px-3 py-2 border rounded-lg flex items-center gap-1 sm:gap-2 text-sm"><Download className="w-4 h-4"/> <span className="hidden sm:inline">Export CSV</span><span className="sm:hidden">Export</span></button>
+          <button onClick={checkLowStock} disabled={emailLoading} className="px-2 sm:px-3 py-2 bg-orange-500 text-white rounded-lg flex items-center gap-1 sm:gap-2 disabled:opacity-50 text-sm"><AlertTriangle className="w-4 h-4"/> <span className="hidden sm:inline">Check Low Stock</span><span className="sm:hidden">Low Stock</span></button>
+          <button onClick={sendTestEmail} disabled={emailLoading} className="px-2 sm:px-3 py-2 bg-blue-500 text-white rounded-lg flex items-center gap-1 sm:gap-2 disabled:opacity-50 text-sm"><RefreshCw className={`w-4 h-4 ${emailLoading ? 'animate-spin' : ''}`}/> <span className="hidden sm:inline">Test Email</span><span className="sm:hidden">Test</span></button>
+          <button onClick={() => { fetchItems(); fetchSummary() }} className="px-2 sm:px-3 py-2 border rounded-lg flex items-center gap-1 sm:gap-2 text-sm"><RefreshCw className="w-4 h-4"/> <span className="hidden sm:inline">Refresh</span></button>
         </div>
       </div>
 
@@ -600,106 +599,172 @@ export default function InventoryPage() {
         </div>
       )}
 
-      <div className="flex gap-2 border-b">
-        <button className={`px-3 py-2 ${tab==='overview'?'border-b-2 border-black':''}`} onClick={()=>setTab('overview')}>Overview</button>
-        <button className={`px-3 py-2 ${tab==='items'?'border-b-2 border-black':''}`} onClick={()=>setTab('items')}>Items</button>
-        <button className={`px-3 py-2 ${tab==='recipes'?'border-b-2 border-black':''}`} onClick={()=>setTab('recipes')}>Recipes</button>
-        <button className={`px-3 py-2 ${tab==='suppliers'?'border-b-2 border-black':''}`} onClick={()=>setTab('suppliers')}>Suppliers</button>
-        <button className={`px-3 py-2 ${tab==='logs'?'border-b-2 border-black':''}`} onClick={()=>setTab('logs')}>Logs</button>
-        <button className={`px-3 py-2 ${tab==='history'?'border-b-2 border-black':''}`} onClick={()=>setTab('history')}>History</button>
+      <div className="flex gap-2 border-b overflow-x-auto">
+        <button className={`px-3 py-2 whitespace-nowrap ${tab==='overview'?'border-b-2 border-black':''}`} onClick={()=>setTab('overview')}>Overview</button>
+        <button className={`px-3 py-2 whitespace-nowrap ${tab==='items'?'border-b-2 border-black':''}`} onClick={()=>setTab('items')}>Items</button>
+        <button className={`px-3 py-2 whitespace-nowrap ${tab==='recipes'?'border-b-2 border-black':''}`} onClick={()=>setTab('recipes')}>Recipes</button>
+        <button className={`px-3 py-2 whitespace-nowrap ${tab==='history'?'border-b-2 border-black':''}`} onClick={()=>setTab('history')}>History</button>
       </div>
 
       {tab!=='overview' && (
-      <div className="flex gap-2 items-center">
-        <div className="flex items-center gap-2 border rounded-lg px-3 py-2">
-          <Filter className="w-4 h-4 text-gray-500"/>
-          <select value={category} onChange={e => setCategory(e.target.value)} className="outline-none">
+      <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+        <div className="flex items-center gap-2 border rounded-lg px-3 py-2 min-w-0">
+          <Filter className="w-4 h-4 text-gray-500 flex-shrink-0"/>
+          <select value={category} onChange={e => setCategory(e.target.value)} className="outline-none min-w-0 flex-1">
             <option value="">All categories</option>
             {categories.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
-        <input value={q} onChange={e => setQ(e.target.value)} className="border rounded-lg px-3 py-2 flex-1" placeholder="Search items..." />
+        <input value={q} onChange={e => setQ(e.target.value)} className="border rounded-lg px-3 py-2 flex-1 min-w-0" placeholder="Search items..." />
       </div>) }
 
       {error && <div className="p-3 bg-red-50 text-red-600 rounded-lg">{error}</div>}
 
       {tab==='overview' && (
-      <div className="grid md:grid-cols-4 gap-3">
-        <div className="p-4 bg-white rounded-xl border"><div className="text-xs text-gray-500">Total SKUs</div><div className="text-2xl font-semibold">{summary?.total_skus ?? '-'}</div></div>
-        <div className="p-4 bg-white rounded-xl border"><div className="text-xs text-gray-500">Inventory Value</div><div className="text-2xl font-semibold">₹{summary?.total_value ?? '-'}</div></div>
-        <div className="p-4 bg-white rounded-xl border"><div className="text-xs text-gray-500">Low Stock</div><div className="text-2xl font-semibold">{summary?.low_stock_count ?? '-'}</div></div>
-        <div className="p-4 bg-white rounded-xl border"><div className="text-xs text-gray-500">Out of Stock</div><div className="text-2xl font-semibold">{summary?.out_of_stock_count ?? '-'}</div></div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="p-3 sm:p-4 bg-white rounded-xl border"><div className="text-xs text-gray-500">Total SKUs</div><div className="text-xl sm:text-2xl font-semibold">{summary?.total_skus ?? '-'}</div></div>
+        <div className="p-3 sm:p-4 bg-white rounded-xl border"><div className="text-xs text-gray-500">Inventory Value</div><div className="text-xl sm:text-2xl font-semibold">₹{summary?.total_value ?? '-'}</div></div>
+        <div className="p-3 sm:p-4 bg-white rounded-xl border"><div className="text-xs text-gray-500">Low Stock</div><div className="text-xl sm:text-2xl font-semibold">{summary?.low_stock_count ?? '-'}</div></div>
+        <div className="p-3 sm:p-4 bg-white rounded-xl border"><div className="text-xs text-gray-500">Out of Stock</div><div className="text-xl sm:text-2xl font-semibold">{summary?.out_of_stock_count ?? '-'}</div></div>
       </div>
       )}
 
       {tab==='items' && (
-      <div className="overflow-x-auto bg-white rounded-xl border">
-        <table className="min-w-full text-sm">
-          <thead>
-            <tr className="bg-gray-50 text-left">
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Item</th>
-              <th className="px-4 py-3">Category</th>
-              <th className="px-4 py-3">Unit</th>
-              <th className="px-4 py-3">Quantity</th>
-              <th className="px-4 py-3">Threshold</th>
-              <th className="px-4 py-3">Updated</th>
-              <th className="px-4 py-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr><td className="px-4 py-6" colSpan={8}>Loading...</td></tr>
-            ) : items.length === 0 ? (
-              <tr><td className="px-4 py-6" colSpan={8}>No inventory items</td></tr>
-            ) : (
-              items.map(it => (
-                <tr key={it.item_id} className="border-t">
-                  <td className={`px-4 py-3 flex items-center gap-2 ${statusColor(it)}`}>{statusIcon(it)}
-                    <span>{Number(it.quantity_available) <= 0 ? 'Out of Stock' : Number(it.quantity_available) <= Number(it.minimum_threshold) ? 'Low' : 'Available'}</span>
-                  </td>
-                  <td className="px-4 py-3">{it.item_name}</td>
-                  <td className="px-4 py-3">{it.category}</td>
-                  <td className="px-4 py-3">{it.unit}</td>
-                  <td className="px-4 py-3">{it.quantity_available}</td>
-                  <td className="px-4 py-3">{it.minimum_threshold}</td>
-                  <td className="px-4 py-3 text-gray-500">{new Date(it.last_updated).toLocaleString()}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => editItem(it)}
-                        className="px-2 py-1 text-blue-600 hover:bg-blue-50 rounded text-sm flex items-center gap-1"
-                        title="Edit item"
-                      >
-                        <Edit className="w-3 h-3" />
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => deleteItem(it.item_id, it.item_name)}
-                        className="px-2 py-1 text-red-600 hover:bg-red-50 rounded text-sm flex items-center gap-1"
-                        title="Delete item"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                        Delete
-                      </button>
+      <div className="bg-white rounded-xl border">
+        {/* Mobile Card View */}
+        <div className="block sm:hidden">
+          {loading ? (
+            <div className="p-6 text-center">Loading...</div>
+          ) : items.length === 0 ? (
+            <div className="p-6 text-center text-gray-500">No inventory items</div>
+          ) : (
+            <div className="divide-y">
+              {items.map(it => (
+                <div key={it.item_id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <div className="font-medium text-base">{it.item_name}</div>
+                      <div className="text-sm text-gray-500">{it.category}</div>
                     </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+                    <div className={`flex items-center gap-1 text-sm ${statusColor(it)}`}>
+                      {statusIcon(it)}
+                      <span className="text-xs">
+                        {Number(it.quantity_available) <= 0 ? 'Out' : Number(it.quantity_available) <= Number(it.minimum_threshold) ? 'Low' : 'OK'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <span className="text-gray-500">Quantity:</span>
+                      <span className="ml-1 font-medium">{it.quantity_available} {it.unit}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-500">Threshold:</span>
+                      <span className="ml-1">{it.minimum_threshold}</span>
+                    </div>
+                  </div>
+                  <div className="text-xs text-gray-400">
+                    Updated: {new Date(it.last_updated).toLocaleDateString()}
+                  </div>
+                  <div className="flex gap-2 pt-2">
+                    <button
+                      onClick={() => editItem(it)}
+                      className="flex-1 px-3 py-2 text-blue-600 bg-blue-50 rounded text-sm flex items-center justify-center gap-1"
+                    >
+                      <Edit className="w-3 h-3" />
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => deleteItem(it.item_id, it.item_name)}
+                      className="flex-1 px-3 py-2 text-red-600 bg-red-50 rounded text-sm flex items-center justify-center gap-1"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Table View */}
+        <div className="hidden sm:block overflow-x-auto">
+          <table className="min-w-full text-sm">
+            <thead>
+              <tr className="bg-gray-50 text-left">
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Item</th>
+                <th className="px-4 py-3">Category</th>
+                <th className="px-4 py-3">Unit</th>
+                <th className="px-4 py-3">Quantity</th>
+                <th className="px-4 py-3">Threshold</th>
+                <th className="px-4 py-3">Updated</th>
+                <th className="px-4 py-3">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr><td className="px-4 py-6" colSpan={8}>Loading...</td></tr>
+              ) : items.length === 0 ? (
+                <tr><td className="px-4 py-6" colSpan={8}>No inventory items</td></tr>
+              ) : (
+                items.map(it => (
+                  <tr key={it.item_id} className="border-t">
+                    <td className={`px-4 py-3 ${statusColor(it)}`}>
+                      <div className="flex items-center gap-2">
+                        {statusIcon(it)}
+                        <span className="hidden lg:inline">
+                          {Number(it.quantity_available) <= 0 ? 'Out of Stock' : Number(it.quantity_available) <= Number(it.minimum_threshold) ? 'Low' : 'Available'}
+                        </span>
+                        <span className="lg:hidden">
+                          {Number(it.quantity_available) <= 0 ? 'Out' : Number(it.quantity_available) <= Number(it.minimum_threshold) ? 'Low' : 'OK'}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">{it.item_name}</td>
+                    <td className="px-4 py-3">{it.category}</td>
+                    <td className="px-4 py-3">{it.unit}</td>
+                    <td className="px-4 py-3">{it.quantity_available}</td>
+                    <td className="px-4 py-3">{it.minimum_threshold}</td>
+                    <td className="px-4 py-3 text-gray-500">{new Date(it.last_updated).toLocaleDateString()}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => editItem(it)}
+                          className="px-2 py-1 text-blue-600 hover:bg-blue-50 rounded text-sm flex items-center gap-1"
+                          title="Edit item"
+                        >
+                          <Edit className="w-3 h-3" />
+                          <span className="hidden xl:inline">Edit</span>
+                        </button>
+                        <button
+                          onClick={() => deleteItem(it.item_id, it.item_name)}
+                          className="px-2 py-1 text-red-600 hover:bg-red-50 rounded text-sm flex items-center gap-1"
+                          title="Delete item"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span className="hidden xl:inline">Delete</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>) }
 
       {tab==='recipes' && (
         <div className="space-y-3">
           {/* View Mode Toggle */}
-          <div className="flex items-center gap-4 mb-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-4">
             <div className="flex items-center gap-2">
               <label className="text-sm font-medium">View Mode:</label>
               <div className="flex border rounded-lg">
                 <button
-                  className={`px-3 py-2 text-sm rounded-l-lg ${
+                  className={`px-2 sm:px-3 py-2 text-sm rounded-l-lg ${
                     recipeViewMode === 'single' 
                       ? 'bg-black text-white' 
                       : 'bg-white text-gray-700 hover:bg-gray-50'
@@ -709,7 +774,7 @@ export default function InventoryPage() {
                   Single Dish
                 </button>
                 <button
-                  className={`px-3 py-2 text-sm rounded-r-lg ${
+                  className={`px-2 sm:px-3 py-2 text-sm rounded-r-lg ${
                     recipeViewMode === 'all' 
                       ? 'bg-black text-white' 
                       : 'bg-white text-gray-700 hover:bg-gray-50'
@@ -721,7 +786,7 @@ export default function InventoryPage() {
               </div>
             </div>
             <button 
-              className="px-3 py-2 border rounded-lg flex items-center gap-2 disabled:opacity-50" 
+              className="px-2 sm:px-3 py-2 border rounded-lg flex items-center gap-2 disabled:opacity-50 text-sm" 
               onClick={() => recipeViewMode === 'single' ? fetchRecipeForDish(selectedDishId) : fetchAllRecipes()}
               disabled={recipeLoading || (recipeViewMode === 'single' && !selectedDishId)}
             >
@@ -732,15 +797,15 @@ export default function InventoryPage() {
 
           {/* Single Dish View */}
           {recipeViewMode === 'single' && (
-          <div className="flex gap-3 items-center">
+          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
             <div className="flex-1">
               <label className="block text-xs text-gray-600 mb-1">Select Dish</label>
-              <select className="border rounded-lg px-3 py-2 w-full" value={selectedDishId} onChange={e=> setSelectedDishId(e.target.value)}>
+              <select className="border rounded-lg px-3 py-2 w-full text-sm" value={selectedDishId} onChange={e=> setSelectedDishId(e.target.value)}>
                 <option value="">-- Choose a dish --</option>
                 {dishes.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
               </select>
             </div>
-            </div>
+          </div>
           )}
 
           {/* Success and Error Messages */}
@@ -761,102 +826,106 @@ export default function InventoryPage() {
           {recipeViewMode === 'single' && (
             <>
           {selectedDishId ? (
-            <div className="bg-white rounded-xl border overflow-x-auto">
-              <table className="min-w-full text-sm">
-                <thead>
-                  <tr className="bg-gray-50 text-left">
-                    <th className="px-4 py-3">Ingredient</th>
-                    <th className="px-4 py-3">Qty Required</th>
-                    <th className="px-4 py-3">Unit</th>
-                    <th className="px-4 py-3">Actions</th>
-                  </tr>
-                </thead>
+            <div className="bg-white rounded-xl border">
+              <div className="overflow-x-auto">
+                <table className="min-w-full text-sm">
+                  <thead>
+                    <tr className="bg-gray-50 text-left">
+                      <th className="px-2 sm:px-4 py-3">Ingredient</th>
+                      <th className="px-2 sm:px-4 py-3">Qty Required</th>
+                      <th className="px-2 sm:px-4 py-3">Unit</th>
+                      <th className="px-2 sm:px-4 py-3">Actions</th>
+                    </tr>
+                  </thead>
                 <tbody>
                   {recipeRows.length === 0 && (
-                    <tr><td className="px-4 py-6" colSpan={4}>No ingredients mapped yet</td></tr>
+                    <tr><td className="px-2 sm:px-4 py-6" colSpan={4}>No ingredients mapped yet</td></tr>
                   )}
                   {recipeRows.map((r, idx) => {
                     const ing = ingredients.find(i => i.item_id === r.ingredient_id)
                     return (
                       <tr key={(r.recipe_id||'new')+idx} className="border-t">
-                        <td className="px-4 py-3">
-                          <select className="border rounded-lg px-2 py-1" value={r.ingredient_id} onChange={e=> setRecipeRows(rows => rows.map((row, i)=> i===idx? { ...row, ingredient_id: e.target.value }: row))}>
+                        <td className="px-2 sm:px-4 py-3">
+                          <select className="border rounded-lg px-2 py-1 w-full min-w-0 text-sm" value={r.ingredient_id} onChange={e=> setRecipeRows(rows => rows.map((row, i)=> i===idx? { ...row, ingredient_id: e.target.value }: row))}>
                             <option value="">-- Select ingredient --</option>
                             {ingredients.map(i => <option key={i.item_id} value={i.item_id}>{i.item_name}</option>)}
                           </select>
                         </td>
-                        <td className="px-4 py-3">
-                          <input type="number" className="border rounded-lg px-2 py-1 w-28" value={r.quantity_required} onChange={e=> setRecipeRows(rows => rows.map((row, i)=> i===idx? { ...row, quantity_required: Number(e.target.value) }: row))} />
+                        <td className="px-2 sm:px-4 py-3">
+                          <input type="number" className="border rounded-lg px-2 py-1 w-full sm:w-28 text-sm" value={r.quantity_required} onChange={e=> setRecipeRows(rows => rows.map((row, i)=> i===idx? { ...row, quantity_required: Number(e.target.value) }: row))} />
                         </td>
-                        <td className="px-4 py-3 text-gray-500">{ing?.unit || '-'}</td>
-                        <td className="px-4 py-3">
-                              <button 
-                                className="px-2 py-1 border rounded mr-2 disabled:opacity-50" 
-                                onClick={async () => {
-                                  if (!r.ingredient_id || !r.quantity_required) {
-                                    showError('Please select an ingredient and enter quantity')
-                                    return
-                                  }
-                                  try {
-                                    const res = await fetch('/api/recipes', {
-                              method: 'POST',
-                              headers: { 'Content-Type': 'application/json', 'x-role': 'owner' },
-                              body: JSON.stringify({
-                                id: r.recipe_id,
-                                restaurant_id: restaurantId,
-                                menu_item_id: selectedDishId,
-                                ingredient_item_id: r.ingredient_id,
-                                quantity_required: r.quantity_required
+                        <td className="px-2 sm:px-4 py-3 text-gray-500 text-sm">{ing?.unit || '-'}</td>
+                        <td className="px-2 sm:px-4 py-3">
+                              <div className="flex flex-col sm:flex-row gap-1">
+                                <button 
+                                  className="px-2 py-1 border rounded disabled:opacity-50 text-xs sm:text-sm" 
+                                  onClick={async () => {
+                                    if (!r.ingredient_id || !r.quantity_required) {
+                                      showError('Please select an ingredient and enter quantity')
+                                      return
+                                    }
+                                    try {
+                                      const res = await fetch('/api/recipes', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json', 'x-role': 'owner' },
+                                body: JSON.stringify({
+                                  id: r.recipe_id,
+                                  restaurant_id: restaurantId,
+                                  menu_item_id: selectedDishId,
+                                  ingredient_item_id: r.ingredient_id,
+                                  quantity_required: r.quantity_required
+                                })
                               })
-                            })
-                                    const data = await res.json()
-                                    if (res.ok) {
-                                      showSuccess('Recipe saved successfully!')
-                            await fetchRecipeForDish(selectedDishId)
-                                    } else {
-                                      showError(data.error || 'Failed to save recipe')
+                                      const data = await res.json()
+                                      if (res.ok) {
+                                        showSuccess('Recipe saved successfully!')
+                              await fetchRecipeForDish(selectedDishId)
+                                      } else {
+                                        showError(data.error || 'Failed to save recipe')
+                                      }
+                                    } catch (e: any) {
+                                      showError(e?.message || 'Failed to save recipe')
                                     }
-                                  } catch (e: any) {
-                                    showError(e?.message || 'Failed to save recipe')
-                                  }
-                                }}
-                                disabled={recipeLoading}
-                              >
-                                Save
-                              </button>
-                              <button 
-                                className="px-2 py-1 border rounded disabled:opacity-50" 
-                                onClick={async () => {
-                                  if (!r.recipe_id) {
-                                    showError('No recipe to delete')
-                                    return
-                                  }
-                                  try {
-                                    const res = await fetch(`/api/recipes?id=${encodeURIComponent(r.recipe_id)}`, { 
-                                      method: 'DELETE', 
-                                      headers: { 'x-role': 'owner' } 
-                                    })
-                                    const data = await res.json()
-                                    if (res.ok) {
-                                      showSuccess('Recipe deleted successfully!')
-                            await fetchRecipeForDish(selectedDishId)
-                                    } else {
-                                      showError(data.error || 'Failed to delete recipe')
+                                  }}
+                                  disabled={recipeLoading}
+                                >
+                                  Save
+                                </button>
+                                <button 
+                                  className="px-2 py-1 border rounded disabled:opacity-50 text-xs sm:text-sm text-red-600" 
+                                  onClick={async () => {
+                                    if (!r.recipe_id) {
+                                      showError('No recipe to delete')
+                                      return
                                     }
-                                  } catch (e: any) {
-                                    showError(e?.message || 'Failed to delete recipe')
-                                  }
-                                }}
-                                disabled={recipeLoading}
-                              >
-                                Delete
-                              </button>
+                                    try {
+                                      const res = await fetch(`/api/recipes?id=${encodeURIComponent(r.recipe_id)}`, { 
+                                        method: 'DELETE', 
+                                        headers: { 'x-role': 'owner' } 
+                                      })
+                                      const data = await res.json()
+                                      if (res.ok) {
+                                        showSuccess('Recipe deleted successfully!')
+                              await fetchRecipeForDish(selectedDishId)
+                                      } else {
+                                        showError(data.error || 'Failed to delete recipe')
+                                      }
+                                    } catch (e: any) {
+                                      showError(e?.message || 'Failed to delete recipe')
+                                    }
+                                  }}
+                                  disabled={recipeLoading}
+                                >
+                                  Delete
+                                </button>
+                              </div>
                         </td>
                       </tr>
                     )
                   })}
-                </tbody>
-              </table>
+                  </tbody>
+                </table>
+              </div>
             </div>
           ) : (
             <div className="p-4 text-gray-600">Choose a dish to manage its recipe.</div>
@@ -866,30 +935,31 @@ export default function InventoryPage() {
 
           {/* All Recipes View */}
           {recipeViewMode === 'all' && (
-            <div className="bg-white rounded-xl border overflow-x-auto">
-              <table className="min-w-full text-sm">
-                <thead>
-                  <tr className="bg-gray-50 text-left">
-                    <th className="px-4 py-3">Dish</th>
-                    <th className="px-4 py-3">Ingredient</th>
-                    <th className="px-4 py-3">Qty Required</th>
-                    <th className="px-4 py-3">Unit</th>
-                    <th className="px-4 py-3">Actions</th>
-                  </tr>
-                </thead>
+            <div className="bg-white rounded-xl border">
+              <div className="overflow-x-auto">
+                <table className="min-w-full text-sm">
+                  <thead>
+                    <tr className="bg-gray-50 text-left">
+                      <th className="px-2 sm:px-4 py-3">Dish</th>
+                      <th className="px-2 sm:px-4 py-3">Ingredient</th>
+                      <th className="px-2 sm:px-4 py-3">Qty Required</th>
+                      <th className="px-2 sm:px-4 py-3">Unit</th>
+                      <th className="px-2 sm:px-4 py-3">Actions</th>
+                    </tr>
+                  </thead>
                 <tbody>
                   {allRecipes.length === 0 && !recipeLoading && (
-                    <tr><td className="px-4 py-6" colSpan={5}>No recipes found. Add some recipes in single dish view.</td></tr>
+                    <tr><td className="px-2 sm:px-4 py-6" colSpan={5}>No recipes found. Add some recipes in single dish view.</td></tr>
                   )}
                   {allRecipes.map((recipe, idx) => (
                     <tr key={recipe.recipe_id} className="border-t">
-                      <td className="px-4 py-3 font-medium">{recipe.menu_items.name}</td>
-                      <td className="px-4 py-3">{recipe.inventory_items.item_name}</td>
-                      <td className="px-4 py-3">{recipe.quantity_required}</td>
-                      <td className="px-4 py-3 text-gray-500">{recipe.inventory_items.unit}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-2 sm:px-4 py-3 font-medium text-sm">{recipe.menu_items.name}</td>
+                      <td className="px-2 sm:px-4 py-3 text-sm">{recipe.inventory_items.item_name}</td>
+                      <td className="px-2 sm:px-4 py-3 text-sm">{recipe.quantity_required}</td>
+                      <td className="px-2 sm:px-4 py-3 text-gray-500 text-sm">{recipe.inventory_items.unit}</td>
+                      <td className="px-2 sm:px-4 py-3">
                         <button 
-                          className="px-2 py-1 border rounded text-red-600 hover:bg-red-50 disabled:opacity-50" 
+                          className="px-2 py-1 border rounded text-red-600 hover:bg-red-50 disabled:opacity-50 text-xs sm:text-sm" 
                           onClick={async () => {
                             try {
                               const res = await fetch(`/api/recipes?id=${encodeURIComponent(recipe.recipe_id)}`, { 
@@ -914,78 +984,79 @@ export default function InventoryPage() {
                       </td>
                     </tr>
                   ))}
-                </tbody>
-              </table>
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 
           {/* Action buttons for single dish view only */}
           {recipeViewMode === 'single' && (
             <>
-          <button className="px-3 py-2 border rounded-lg" onClick={()=> setRecipeRows(rows => [...rows, { ingredient_id: '', quantity_required: 1 }])}>Add Ingredient</button>
-          {selectedDishId && (
-            <div className="flex gap-2">
-                  <button 
-                    className="px-3 py-2 bg-black text-white rounded-lg disabled:opacity-50 flex items-center gap-2" 
-                    onClick={async () => {
-                      setRecipeLoading(true)
+          <div className="flex flex-col sm:flex-row gap-2">
+            <button className="px-3 py-2 border rounded-lg text-sm" onClick={()=> setRecipeRows(rows => [...rows, { ingredient_id: '', quantity_required: 1 }])}>Add Ingredient</button>
+            {selectedDishId && (
+              <button 
+                className="px-3 py-2 bg-black text-white rounded-lg disabled:opacity-50 flex items-center justify-center gap-2 text-sm" 
+                onClick={async () => {
+                  setRecipeLoading(true)
+                  try {
+                    let savedCount = 0
+                    let errorCount = 0
+                    
+            for (const r of recipeRows) {
+              if (!r.ingredient_id || !r.quantity_required) continue
+                      
                       try {
-                        let savedCount = 0
-                        let errorCount = 0
+                        const res = await fetch('/api/recipes', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-role': 'owner' },
+                body: JSON.stringify({
+                  id: r.recipe_id,
+                  restaurant_id: restaurantId,
+                  menu_item_id: selectedDishId,
+                  ingredient_item_id: r.ingredient_id,
+                  quantity_required: r.quantity_required
+                })
+              })
                         
-                for (const r of recipeRows) {
-                  if (!r.ingredient_id || !r.quantity_required) continue
-                          
-                          try {
-                            const res = await fetch('/api/recipes', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'x-role': 'owner' },
-                    body: JSON.stringify({
-                      id: r.recipe_id,
-                      restaurant_id: restaurantId,
-                      menu_item_id: selectedDishId,
-                      ingredient_item_id: r.ingredient_id,
-                      quantity_required: r.quantity_required
-                    })
-                  })
-                            
-                            if (res.ok) {
-                              savedCount++
-                            } else {
-                              errorCount++
-                            }
-                          } catch (e) {
-                            errorCount++
-                          }
+                        if (res.ok) {
+                          savedCount++
+                        } else {
+                          errorCount++
                         }
-                        
-                        if (savedCount > 0) {
-                          showSuccess(`Successfully saved ${savedCount} recipe${savedCount > 1 ? 's' : ''}!`)
-                        }
-                        if (errorCount > 0) {
-                          showError(`Failed to save ${errorCount} recipe${errorCount > 1 ? 's' : ''}`)
-                        }
-                        
-                await fetchRecipeForDish(selectedDishId)
-                      } catch (e: any) {
-                        showError(e?.message || 'Failed to save recipes')
-                      } finally {
-                        setRecipeLoading(false)
+                      } catch (e) {
+                        errorCount++
                       }
-                    }}
-                    disabled={recipeLoading}
-                  >
-                    {recipeLoading ? (
-                      <>
-                        <RefreshCw className="w-4 h-4 animate-spin" />
-                        Saving...
-                      </>
-                    ) : (
-                      'Save All'
-                    )}
-                  </button>
-                </div>
-              )}
+                    }
+                    
+                    if (savedCount > 0) {
+                      showSuccess(`Successfully saved ${savedCount} recipe${savedCount > 1 ? 's' : ''}!`)
+                    }
+                    if (errorCount > 0) {
+                      showError(`Failed to save ${errorCount} recipe${errorCount > 1 ? 's' : ''}`)
+                    }
+                    
+            await fetchRecipeForDish(selectedDishId)
+                  } catch (e: any) {
+                    showError(e?.message || 'Failed to save recipes')
+                  } finally {
+                    setRecipeLoading(false)
+                  }
+                }}
+                disabled={recipeLoading}
+              >
+                {recipeLoading ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  'Save All'
+                )}
+              </button>
+            )}
+          </div>
             </>
           )}
         </div>
@@ -995,90 +1066,72 @@ export default function InventoryPage() {
       {tab === 'history' && (
         <div className="space-y-4">
           {/* History Filters */}
-          <div className="bg-white rounded-xl border p-4">
-            <div className="flex flex-wrap gap-4 items-end">
-              <div className="flex-1 min-w-48">
+          <div className="bg-white rounded-xl border p-3 sm:p-4">
+            <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-end">
+              <div className="flex-1 min-w-0">
                 <label className="block text-sm font-medium mb-2">Date Range</label>
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <input
                     type="date"
                     value={historyDateRange.from}
                     onChange={(e) => setHistoryDateRange(prev => ({ ...prev, from: e.target.value }))}
-                    className="border rounded-lg px-3 py-2 flex-1"
+                    className="border rounded-lg px-3 py-2 flex-1 text-sm"
                   />
-                  <span className="flex items-center text-gray-500">to</span>
+                  <span className="flex items-center justify-center text-gray-500 text-sm">to</span>
                   <input
                     type="date"
                     value={historyDateRange.to}
                     onChange={(e) => setHistoryDateRange(prev => ({ ...prev, to: e.target.value }))}
-                    className="border rounded-lg px-3 py-2 flex-1"
+                    className="border rounded-lg px-3 py-2 flex-1 text-sm"
                   />
                 </div>
               </div>
-              <div className="flex-1 min-w-48">
+              <div className="flex-1 min-w-0">
                 <label className="block text-sm font-medium mb-2">Filter by Item</label>
                 <input
                   type="text"
                   value={historyItemFilter}
                   onChange={(e) => setHistoryItemFilter(e.target.value)}
                   placeholder="Search by item name..."
-                  className="border rounded-lg px-3 py-2 w-full"
+                  className="border rounded-lg px-3 py-2 w-full text-sm"
                 />
               </div>
               <button
                 onClick={fetchInventoryHistory}
                 disabled={historyLoading}
-                className="px-4 py-2 bg-black text-white rounded-lg disabled:opacity-50 flex items-center gap-2"
+                className="px-3 sm:px-4 py-2 bg-black text-white rounded-lg disabled:opacity-50 flex items-center justify-center gap-2 text-sm"
               >
                 <RefreshCw className={`w-4 h-4 ${historyLoading ? 'animate-spin' : ''}`} />
-                {historyLoading ? 'Loading...' : 'Refresh'}
+                <span className="hidden sm:inline">{historyLoading ? 'Loading...' : 'Refresh'}</span>
+                <span className="sm:hidden">Refresh</span>
               </button>
             </div>
           </div>
 
           {/* History Table */}
-          <div className="bg-white rounded-xl border overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead>
-                <tr className="bg-gray-50 text-left">
-                  <th className="px-4 py-3">Date & Time</th>
-                  <th className="px-4 py-3">Item</th>
-                  <th className="px-4 py-3">Change Type</th>
-                  <th className="px-4 py-3">Quantity</th>
-                  <th className="px-4 py-3">Order Details</th>
-                  <th className="px-4 py-3">Reason</th>
-                </tr>
-              </thead>
-              <tbody>
-                {historyLoading ? (
-                  <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
-                      <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2" />
-                      Loading inventory history...
-                    </td>
-                  </tr>
-                ) : inventoryHistory.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
-                      No inventory history found for the selected period.
-                    </td>
-                  </tr>
-                ) : (
-                  inventoryHistory.map((entry, idx) => (
-                    <tr key={entry.log_id} className="border-t hover:bg-gray-50">
-                      <td className="px-4 py-3">
-                        <div className="text-sm font-medium">
-                          {new Date(entry.timestamp).toLocaleDateString()}
+          <div className="bg-white rounded-xl border">
+            {/* Mobile Card View */}
+            <div className="block sm:hidden">
+              {historyLoading ? (
+                <div className="p-6 text-center text-gray-500">
+                  <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2" />
+                  Loading inventory history...
+                </div>
+              ) : inventoryHistory.length === 0 ? (
+                <div className="p-6 text-center text-gray-500">
+                  No inventory history found for the selected period.
+                </div>
+              ) : (
+                <div className="divide-y">
+                  {inventoryHistory.map((entry, idx) => (
+                    <div key={entry.log_id} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <div className="font-medium text-sm">{entry.item_name}</div>
+                          <div className="text-xs text-gray-500">
+                            {new Date(entry.timestamp).toLocaleDateString()} {new Date(entry.timestamp).toLocaleTimeString()}
+                          </div>
                         </div>
-                        <div className="text-xs text-gray-500">
-                          {new Date(entry.timestamp).toLocaleTimeString()}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="font-medium">{entry.item_name}</div>
-                        <div className="text-xs text-gray-500">{entry.unit}</div>
-                      </td>
-                      <td className="px-4 py-3">
                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${
                           entry.change_type === 'used' 
                             ? 'bg-red-100 text-red-800'
@@ -1090,75 +1143,161 @@ export default function InventoryPage() {
                         }`}>
                           {entry.change_type.charAt(0).toUpperCase() + entry.change_type.slice(1)}
                         </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`font-medium ${
-                          entry.change_type === 'used' || entry.change_type === 'wastage'
-                            ? 'text-red-600'
-                            : 'text-green-600'
-                        }`}>
-                          {entry.change_type === 'used' || entry.change_type === 'wastage' ? '-' : '+'}
-                          {Math.abs(entry.quantity_changed)} {entry.unit}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        {entry.order_unique_id ? (
-                          <div className="space-y-1">
-                            <div className="text-sm font-medium">
-                              Order #{entry.order_unique_id}
-                            </div>
-                            {entry.customer_name && (
-                              <div className="text-xs text-gray-600">
-                                Customer: {entry.customer_name}
-                              </div>
-                            )}
-                            {entry.dish_name && (
-                              <div className="text-xs text-gray-600">
-                                Dish: {entry.dish_name}
-                                {entry.portion_info && ` (${entry.portion_info})`}
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-gray-400 text-sm">Manual adjustment</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="text-sm text-gray-600 max-w-xs truncate">
+                      </div>
+                      <div className="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                          <span className="text-gray-500">Quantity:</span>
+                          <span className={`ml-1 font-medium ${
+                            entry.change_type === 'used' || entry.change_type === 'wastage'
+                              ? 'text-red-600'
+                              : 'text-green-600'
+                          }`}>
+                            {entry.change_type === 'used' || entry.change_type === 'wastage' ? '-' : '+'}
+                            {Math.abs(entry.quantity_changed)} {entry.unit}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-gray-500">Order:</span>
+                          <span className="ml-1">
+                            {entry.order_unique_id ? `#${entry.order_unique_id}` : 'Manual'}
+                          </span>
+                        </div>
+                      </div>
+                      {entry.reason && (
+                        <div className="text-xs text-gray-600 bg-gray-50 p-2 rounded">
                           {entry.reason}
                         </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden sm:block overflow-x-auto">
+              <table className="min-w-full text-sm">
+                <thead>
+                  <tr className="bg-gray-50 text-left">
+                    <th className="px-2 sm:px-4 py-3">Date & Time</th>
+                    <th className="px-2 sm:px-4 py-3">Item</th>
+                    <th className="px-2 sm:px-4 py-3">Change Type</th>
+                    <th className="px-2 sm:px-4 py-3">Quantity</th>
+                    <th className="px-2 sm:px-4 py-3">Order Details</th>
+                    <th className="px-2 sm:px-4 py-3">Reason</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {historyLoading ? (
+                    <tr>
+                      <td colSpan={6} className="px-2 sm:px-4 py-8 text-center text-gray-500">
+                        <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2" />
+                        Loading inventory history...
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : inventoryHistory.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-2 sm:px-4 py-8 text-center text-gray-500">
+                        No inventory history found for the selected period.
+                      </td>
+                    </tr>
+                  ) : (
+                    inventoryHistory.map((entry, idx) => (
+                      <tr key={entry.log_id} className="border-t hover:bg-gray-50">
+                        <td className="px-2 sm:px-4 py-3">
+                          <div className="text-sm font-medium">
+                            {new Date(entry.timestamp).toLocaleDateString()}
+                          </div>
+                          <div className="text-xs text-gray-500">
+                            {new Date(entry.timestamp).toLocaleTimeString()}
+                          </div>
+                        </td>
+                        <td className="px-2 sm:px-4 py-3">
+                          <div className="font-medium text-sm">{entry.item_name}</div>
+                          <div className="text-xs text-gray-500">{entry.unit}</div>
+                        </td>
+                        <td className="px-2 sm:px-4 py-3">
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                            entry.change_type === 'used' 
+                              ? 'bg-red-100 text-red-800'
+                              : entry.change_type === 'purchase'
+                              ? 'bg-green-100 text-green-800'
+                              : entry.change_type === 'wastage'
+                              ? 'bg-orange-100 text-orange-800'
+                              : 'bg-blue-100 text-blue-800'
+                          }`}>
+                            {entry.change_type.charAt(0).toUpperCase() + entry.change_type.slice(1)}
+                          </span>
+                        </td>
+                        <td className="px-2 sm:px-4 py-3">
+                          <span className={`font-medium text-sm ${
+                            entry.change_type === 'used' || entry.change_type === 'wastage'
+                              ? 'text-red-600'
+                              : 'text-green-600'
+                          }`}>
+                            {entry.change_type === 'used' || entry.change_type === 'wastage' ? '-' : '+'}
+                            {Math.abs(entry.quantity_changed)} {entry.unit}
+                          </span>
+                        </td>
+                        <td className="px-2 sm:px-4 py-3">
+                          {entry.order_unique_id ? (
+                            <div className="space-y-1">
+                              <div className="text-sm font-medium">
+                                Order #{entry.order_unique_id}
+                              </div>
+                              {entry.customer_name && (
+                                <div className="text-xs text-gray-600">
+                                  Customer: {entry.customer_name}
+                                </div>
+                              )}
+                              {entry.dish_name && (
+                                <div className="text-xs text-gray-600">
+                                  Dish: {entry.dish_name}
+                                  {entry.portion_info && ` (${entry.portion_info})`}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-gray-400 text-sm">Manual adjustment</span>
+                          )}
+                        </td>
+                        <td className="px-2 sm:px-4 py-3">
+                          <div className="text-sm text-gray-600 max-w-xs truncate">
+                            {entry.reason}
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {/* Summary Stats */}
           {inventoryHistory.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="bg-white rounded-xl border p-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+              <div className="bg-white rounded-xl border p-3 sm:p-4">
                 <div className="text-sm text-gray-600 mb-1">Total Used</div>
-                <div className="text-2xl font-bold text-red-600">
+                <div className="text-xl sm:text-2xl font-bold text-red-600">
                   {inventoryHistory
                     .filter(e => e.change_type === 'used')
                     .reduce((sum, e) => sum + e.quantity_changed, 0)
                     .toFixed(2)}
                 </div>
               </div>
-              <div className="bg-white rounded-xl border p-4">
+              <div className="bg-white rounded-xl border p-3 sm:p-4">
                 <div className="text-sm text-gray-600 mb-1">Total Purchased</div>
-                <div className="text-2xl font-bold text-green-600">
+                <div className="text-xl sm:text-2xl font-bold text-green-600">
                   {inventoryHistory
                     .filter(e => e.change_type === 'purchase')
                     .reduce((sum, e) => sum + e.quantity_changed, 0)
                     .toFixed(2)}
                 </div>
               </div>
-              <div className="bg-white rounded-xl border p-4">
+              <div className="bg-white rounded-xl border p-3 sm:p-4">
                 <div className="text-sm text-gray-600 mb-1">Total Wastage</div>
-                <div className="text-2xl font-bold text-orange-600">
+                <div className="text-xl sm:text-2xl font-bold text-orange-600">
                   {inventoryHistory
                     .filter(e => e.change_type === 'wastage')
                     .reduce((sum, e) => sum + e.quantity_changed, 0)
@@ -1171,8 +1310,8 @@ export default function InventoryPage() {
       )}
 
       {showForm && (
-        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
-          <div className="bg-white rounded-xl w-full max-w-lg p-4 space-y-3">
+        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold">
                 {form.item_id ? 'Edit Inventory Item' : 'Add Inventory Item'}
@@ -1181,15 +1320,15 @@ export default function InventoryPage() {
                 ✕
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="col-span-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="sm:col-span-2">
                 <label className="block text-xs text-gray-600 mb-1">Item name</label>
-                <input placeholder="e.g., Wheat Flour" className="border rounded-lg px-3 py-2 w-full" value={form.item_name || ''} onChange={e => setForm(f => ({ ...f, item_name: e.target.value }))} />
+                <input placeholder="e.g., Wheat Flour" className="border rounded-lg px-3 py-2 w-full text-sm" value={form.item_name || ''} onChange={e => setForm(f => ({ ...f, item_name: e.target.value }))} />
               </div>
               <div>
                 <label className="block text-xs text-gray-600 mb-1">Category</label>
                 <select 
-                  className="border rounded-lg px-3 py-2 w-full" 
+                  className="border rounded-lg px-3 py-2 w-full text-sm" 
                   value={form.category || ''} 
                   onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
                 >
@@ -1202,7 +1341,7 @@ export default function InventoryPage() {
               <div>
                 <label className="block text-xs text-gray-600 mb-1">Unit</label>
                 <select 
-                  className="border rounded-lg px-3 py-2 w-full" 
+                  className="border rounded-lg px-3 py-2 w-full text-sm" 
                   value={form.unit || ''} 
                   onChange={e => setForm(f => ({ ...f, unit: e.target.value }))}
                 >
@@ -1225,16 +1364,16 @@ export default function InventoryPage() {
               </div>
               <div>
                 <label className="block text-xs text-gray-600 mb-1">Quantity available</label>
-                <input placeholder="Current stock" type="number" className="border rounded-lg px-3 py-2 w-full" value={Number(form.quantity_available || 0)} onChange={e => setForm(f => ({ ...f, quantity_available: Number(e.target.value) }))} />
+                <input placeholder="Current stock" type="number" className="border rounded-lg px-3 py-2 w-full text-sm" value={Number(form.quantity_available || 0)} onChange={e => setForm(f => ({ ...f, quantity_available: Number(e.target.value) }))} />
               </div>
               <div>
                 <label className="block text-xs text-gray-600 mb-1">Minimum threshold</label>
-                <input placeholder="Alert level (low stock)" type="number" className="border rounded-lg px-3 py-2 w-full" value={Number(form.minimum_threshold || 0)} onChange={e => setForm(f => ({ ...f, minimum_threshold: Number(e.target.value) }))} />
+                <input placeholder="Alert level (low stock)" type="number" className="border rounded-lg px-3 py-2 w-full text-sm" value={Number(form.minimum_threshold || 0)} onChange={e => setForm(f => ({ ...f, minimum_threshold: Number(e.target.value) }))} />
               </div>
             </div>
-            <div className="flex justify-end gap-2">
-              <button className="px-3 py-2 rounded-lg border" onClick={() => { setShowForm(false); resetForm(); }}>Cancel</button>
-              <button className="px-3 py-2 rounded-lg bg-black text-white" onClick={saveItem}>
+            <div className="flex flex-col sm:flex-row justify-end gap-2 pt-2">
+              <button className="px-3 py-2 rounded-lg border text-sm" onClick={() => { setShowForm(false); resetForm(); }}>Cancel</button>
+              <button className="px-3 py-2 rounded-lg bg-black text-white text-sm" onClick={saveItem}>
                 {form.item_id ? 'Update' : 'Save'}
               </button>
             </div>

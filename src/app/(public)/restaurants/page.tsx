@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Store, MapPin, Utensils, ArrowRight, Search, ExternalLink, Navigation, MapPinned, X } from 'lucide-react'
+import { motion } from 'framer-motion'
+import { Store, MapPin, Utensils, ArrowRight, Search, ExternalLink } from 'lucide-react'
 import { Comfortaa } from 'next/font/google'
 import HyperspeedEffect from '@/components/HyperspeedEffect'
 import { hyperspeedPresets } from '@/components/hyperspeedPresets'
@@ -28,32 +28,10 @@ export default function RestaurantsPage() {
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [refreshing, setRefreshing] = useState(false)
-  const [showLocationModal, setShowLocationModal] = useState(false)
-  const [locationMethod, setLocationMethod] = useState<'auto' | 'manual' | null>(null)
-  const [manualLocation, setManualLocation] = useState('')
-  const [userLocation, setUserLocation] = useState<{ city: string; state: string } | null>(null)
-  const [gettingLocation, setGettingLocation] = useState(false)
+
 
   useEffect(() => {
     fetchRestaurants()
-    
-    // Check if location is saved in localStorage
-    const savedLocation = localStorage.getItem('userLocation')
-    const savedMethod = localStorage.getItem('locationMethod')
-    
-    if (savedLocation && savedMethod) {
-      try {
-        const location = JSON.parse(savedLocation)
-        setUserLocation(location)
-        setLocationMethod(savedMethod as 'auto' | 'manual')
-        setShowLocationModal(false)
-      } catch (error) {
-        console.error('Error parsing saved location:', error)
-        setShowLocationModal(true)
-      }
-    } else {
-      setShowLocationModal(true)
-    }
   }, [])
 
   const fetchRestaurants = async () => {
@@ -67,7 +45,7 @@ export default function RestaurantsPage() {
 
       const data = await response.json()
       setRestaurants(data.restaurants || [])
-      setFilteredRestaurants(data.restaurants || [])
+      // Don't set filteredRestaurants here - let the useEffect handle filtering
     } catch (error) {
       console.error('Error fetching restaurants:', error)
     } finally {
@@ -76,16 +54,11 @@ export default function RestaurantsPage() {
   }
 
   useEffect(() => {
-    let filtered = restaurants
-
-    // Filter by location if set
-    if (userLocation) {
-      filtered = filtered.filter(restaurant => {
-        const address = restaurant.address?.toLowerCase() || ''
-        return address.includes(userLocation.city.toLowerCase()) || 
-               address.includes(userLocation.state.toLowerCase())
-      })
-    }
+    // Only show BPUT Canteen and Shake Sea
+    let filtered = restaurants.filter(restaurant => 
+      restaurant.slug === 'bput-canteen-mhf4xk45a5n' || 
+      restaurant.slug === 'shake-sea-mhew3t8i8n5'
+    )
 
     // Filter by search query
     if (searchQuery) {
@@ -97,117 +70,9 @@ export default function RestaurantsPage() {
     }
 
     setFilteredRestaurants(filtered)
-  }, [searchQuery, restaurants, userLocation])
+  }, [searchQuery, restaurants])
 
-  const handleAutoLocation = async () => {
-    setGettingLocation(true)
-    
-    if (!navigator.geolocation) {
-      alert('Geolocation is not supported by your browser')
-      setGettingLocation(false)
-      return
-    }
 
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        try {
-          // Use reverse geocoding to get location name
-          const response = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${position.coords.latitude}&lon=${position.coords.longitude}&addressdetails=1`
-          )
-          const data = await response.json()
-          
-          console.log('Geocoding response:', data) // Debug log
-          
-          // Try multiple fields to get the city name
-          const city = data.address?.city || 
-                       data.address?.town || 
-                       data.address?.village || 
-                       data.address?.municipality ||
-                       data.address?.county ||
-                       data.address?.state_district ||
-                       data.name ||
-                       'Your Area'
-          
-          const state = data.address?.state || data.address?.region || ''
-          
-          console.log('Detected location:', { city, state }) // Debug log
-          
-          const location = { city, state }
-          setUserLocation(location)
-          setLocationMethod('auto')
-          setShowLocationModal(false)
-          
-          // Save to localStorage
-          localStorage.setItem('userLocation', JSON.stringify(location))
-          localStorage.setItem('locationMethod', 'auto')
-        } catch (error) {
-          console.error('Error getting location name:', error)
-          alert('Failed to get location details. Please try manual location.')
-        } finally {
-          setGettingLocation(false)
-        }
-      },
-      (error) => {
-        console.error('Error getting location:', error)
-        let errorMessage = 'Unable to access your location. '
-        
-        switch(error.code) {
-          case error.PERMISSION_DENIED:
-            errorMessage += 'Permission denied. Please enable location access in your browser settings.'
-            break
-          case error.POSITION_UNAVAILABLE:
-            errorMessage += 'Location information unavailable.'
-            break
-          case error.TIMEOUT:
-            errorMessage += 'Location request timed out.'
-            break
-          default:
-            errorMessage += 'An unknown error occurred.'
-        }
-        
-        alert(errorMessage + ' Please try manual location.')
-        setGettingLocation(false)
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 0
-      }
-    )
-  }
-
-  const handleManualLocation = () => {
-    if (!manualLocation.trim()) {
-      alert('Please enter a location')
-      return
-    }
-
-    // Parse the manual location (assuming format like "City, State" or just "City")
-    const parts = manualLocation.split(',').map(p => p.trim())
-    const city = parts[0] || ''
-    const state = parts[1] || ''
-
-    const location = { city, state }
-    setUserLocation(location)
-    setLocationMethod('manual')
-    setShowLocationModal(false)
-    
-    // Save to localStorage
-    localStorage.setItem('userLocation', JSON.stringify(location))
-    localStorage.setItem('locationMethod', 'manual')
-  }
-
-  const clearLocation = () => {
-    setUserLocation(null)
-    setLocationMethod(null)
-    setManualLocation('')
-    setShowLocationModal(true)
-    
-    // Clear from localStorage
-    localStorage.removeItem('userLocation')
-    localStorage.removeItem('locationMethod')
-  }
 
   const handleRestaurantClick = (slug: string) => {
     router.push(`/${slug}/menu`)
@@ -260,69 +125,7 @@ export default function RestaurantsPage() {
         />
       </div>
 
-      {/* Location Selection Modal */}
-      <AnimatePresence>
-        {showLocationModal && (
-          <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              className="bg-white/10 backdrop-blur-lg border border-white/20 rounded-2xl p-8 max-w-md w-full shadow-2xl"
-            >
-              <h2 className="text-3xl font-bold text-white mb-4 text-center">Choose Your Location</h2>
-              <p className="text-gray-300 text-center mb-8">
-                Select how you'd like to find restaurants near you
-              </p>
 
-              {/* Auto Location Button */}
-              <button
-                onClick={handleAutoLocation}
-                disabled={gettingLocation}
-                className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white p-6 rounded-xl mb-4 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed group"
-              >
-                <div className="flex items-center justify-center gap-3">
-                  <Navigation className="w-6 h-6 group-hover:rotate-45 transition-transform" />
-                  <div className="text-left">
-                    <div className="font-bold text-lg">Use Current Location</div>
-                    <div className="text-sm text-white/80">Automatically detect your location</div>
-                  </div>
-                </div>
-              </button>
-
-              {/* Manual Location */}
-              <div className="mb-4">
-                <div className="flex items-center gap-2 mb-3">
-                  <MapPinned className="w-5 h-5 text-white" />
-                  <span className="text-white font-semibold">Enter Location Manually</span>
-                </div>
-                <input
-                  type="text"
-                  placeholder="e.g., Bhubaneswar, Odisha"
-                  value={manualLocation}
-                  onChange={(e) => setManualLocation(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && handleManualLocation()}
-                  className="w-full bg-white/10 backdrop-blur-lg border border-white/20 rounded-xl px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-white/30 mb-3"
-                />
-                <button
-                  onClick={handleManualLocation}
-                  className="w-full bg-white/10 hover:bg-white/20 border border-white/20 text-white py-3 rounded-xl font-semibold transition-all duration-300"
-                >
-                  Search This Location
-                </button>
-              </div>
-
-              {/* Skip Button */}
-              <button
-                onClick={() => setShowLocationModal(false)}
-                className="w-full text-gray-400 hover:text-white text-sm py-2 transition-colors"
-              >
-                Skip - Show All Restaurants
-              </button>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
 
       {/* Search Section */}
       <section className="bg-black/20 backdrop-blur-md py-12 relative z-10 pt-32">
@@ -333,21 +136,13 @@ export default function RestaurantsPage() {
             transition={{ duration: 0.6 }}
             className="max-w-2xl mx-auto"
           >
-            {/* Location Indicator */}
-            {userLocation && (
-              <div className="mb-4 flex items-center justify-center gap-2 text-white">
-                <MapPin className="w-4 h-4 text-green-400" />
-                <span className="text-sm">
-                  Showing restaurants near <strong>{userLocation.city}{userLocation.state && `, ${userLocation.state}`}</strong>
-                </span>
-                <button
-                  onClick={clearLocation}
-                  className="text-xs text-gray-400 hover:text-white underline ml-2"
-                >
-                  Change Location
-                </button>
-              </div>
-            )}
+            {/* Active Restaurants Indicator */}
+            <div className="mb-4 flex items-center justify-center gap-2 text-white">
+              <Store className="w-4 h-4 text-green-400" />
+              <span className="text-sm">
+                Showing all <strong>active restaurants</strong>
+              </span>
+            </div>
 
             <div className="flex gap-4">
               <div className="relative flex-1">
