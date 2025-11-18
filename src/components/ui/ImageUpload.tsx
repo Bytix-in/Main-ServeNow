@@ -1,15 +1,15 @@
 import React, { useState, useRef } from 'react';
 import { Upload, X, Image as ImageIcon } from 'lucide-react';
-import { validateImageFile, uploadToCloudinary, CloudinaryUploadResult } from '@/utils/imageUtils';
+import { validateImageFile, uploadToSupabase, SupabaseUploadResult } from '@/utils/imageUtils';
 
 interface ImageUploadProps {
-  value?: string | null; // Image URL (Cloudinary URL)
+  value?: string | null; // Image URL (Supabase Storage URL)
   onChange: (imageUrl: string | null, publicId?: string) => void;
   placeholder?: string;
   className?: string;
   disabled?: boolean;
   onUploadStart?: () => void;
-  onUploadComplete?: (result: CloudinaryUploadResult) => void;
+  onUploadComplete?: (result: SupabaseUploadResult) => void;
   onUploadError?: (error: string) => void;
 }
 
@@ -46,10 +46,10 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
         return;
       }
 
-      setUploadProgress('Uploading to Cloudinary...');
+      setUploadProgress('Uploading to Supabase Storage...');
       
-      // Upload to Cloudinary
-      const result = await uploadToCloudinary(file);
+      // Upload to Supabase Storage
+      const result = await uploadToSupabase(file);
       
       setUploadProgress('Upload complete!');
       
@@ -178,7 +178,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
                   {disabled ? 'Image upload temporarily disabled' : placeholder}
                 </p>
                 <p className="text-xs text-gray-500 mt-1">
-                  {disabled ? 'Cloudinary integration coming soon' : 'PNG, JPG, GIF up to 5MB • Powered by Cloudinary'}
+                  {disabled ? 'Image upload temporarily disabled' : 'PNG, JPG, GIF up to 5MB • Powered by Supabase Storage'}
                 </p>
               </div>
             </>

@@ -1,4 +1,5 @@
-// Utility functions for image validation and Cloudinary integration
+// Utility functions for image validation and Supabase Storage integration
+import { createClient } from '@supabase/supabase-js'
 
 export const validateImageFile = (file: File): { isValid: boolean; error?: string } => {
   // Check file type
@@ -22,7 +23,7 @@ export const validateImageFile = (file: File): { isValid: boolean; error?: strin
   return { isValid: true };
 };
 
-export interface CloudinaryUploadResult {
+export interface SupabaseUploadResult {
   secure_url: string;
   public_id: string;
   width: number;
@@ -31,115 +32,128 @@ export interface CloudinaryUploadResult {
   bytes: number;
 }
 
-export const uploadToCloudinary = async (file: File): Promise<CloudinaryUploadResult> => {
-  const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
-  const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
-  const folder = process.env.NEXT_PUBLIC_CLOUDINARY_FOLDER;
+// For backward compatibility
+export interface CloudinaryUploadResult extends SupabaseUploadResult {}
 
-  if (!cloudName || !uploadPreset) {
-    throw new Error('Cloudinary configuration is missing. Please check your environment variables.');
+export const uploadToSupabase = async (file: File, folder: string = 'menu-items'): Promise<SupabaseUploadResult> => {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !supabaseKey) {
+    throw new Error('Supabase configuration is missing. Please check your environment variables.');
   }
 
-  const formData = new FormData();
-  formData.append('file', file);
-  formData.append('upload_preset', uploadPreset);
-  
-  if (folder) {
-    formData.append('folder', folder);
-  }
+  const supabase = createClient(supabaseUrl, supabaseKey);
 
-  // Note: Transformations should be configured in the upload preset
-  // since we're using unsigned uploads
+  // Generate unique filename
+  const fileExt = file.name.split('.').pop();
+  const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
 
   try {
-    const response = await fetch(
-      `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
-      {
-        method: 'POST',
-        body: formData,
-      }
-    );
+    // Upload to Supabase Storage bucket
+    const { data, error } = await supabase.storage
+      .from('Servenow-Images')
+      .upload(fileName, file, {
+        cacheControl: '3600',
+        upsert: false
+      });
 
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error?.message || 'Upload failed');
+    if (error) {
+      throw new Error(error.message || 'Upload failed');
     }
 
-    const result = await response.json();
+    // Get public URL
+    const { data: { publicUrl } } = supabase.storage
+      .from('Servenow-Images')
+      .getPublicUrl(fileName);
+
+    // Get image dimensions
+    const dimensions = await getImageDimensions(URL.createObjectURL(file));
     
     return {
-      secure_url: result.secure_url,
-      public_id: result.public_id,
-      width: result.width,
-      height: result.height,
-      format: result.format,
-      bytes: result.bytes
+      secure_url: publicUrl,
+      public_id: fileName,
+      width: dimensions.width,
+      height: dimensions.height,
+      format: fileExt || 'unknown',
+      bytes: file.size
     };
   } catch (error) {
     throw new Error(error instanceof Error ? error.message : 'Failed to upload image');
   }
 };
 
-// Upload PDF invoices to Cloudinary
-export const uploadInvoiceToCloudinary = async (invoiceData: string, orderId: string, format: 'pdf' | 'html' = 'pdf'): Promise<CloudinaryUploadResult> => {
-  const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
-  const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
+// Alias for backward compatibility
+export const uploadToCloudinary = uploadToSupabase;
 
-  if (!cloudName || !uploadPreset) {
-    throw new Error('Cloudinary configuration is missing. Please check your environment variables.');
+// Upload PDF invoices to Supabase Storage
+export const uploadInvoiceToSupabase = async (invoiceData: string, orderId: string, format: 'pdf' | 'html' = 'pdf'): Promise<SupabaseUploadResult> => {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !supabaseKey) {
+    throw new Error('Supabase configuration is missing. Please check your environment variables.');
   }
 
-  const formData = new FormData();
+  const supabase = createClient(supabaseUrl, supabaseKey);
+
+  // Generate filename
+  const fileName = `invoices/invoice_${orderId}_${Date.now()}.${format}`;
   
+  let fileBlob: Blob;
+  let contentType: string;
+
   // Handle different formats
   if (format === 'pdf') {
-    // For PDF files, expect data:application/pdf;base64,... format
-    formData.append('file', invoiceData);
-    formData.append('resource_type', 'raw');
-    formData.append('public_id', `invoice_${orderId}_${Date.now()}.pdf`);
+    // Convert base64 PDF to blob
+    const base64Data = invoiceData.replace(/^data:application\/pdf;base64,/, '');
+    const binaryString = atob(base64Data);
+    const bytes = new Uint8Array(binaryString.length);
+    for (let i = 0; i < binaryString.length; i++) {
+      bytes[i] = binaryString.charCodeAt(i);
+    }
+    fileBlob = new Blob([bytes], { type: 'application/pdf' });
+    contentType = 'application/pdf';
   } else {
-    // For HTML files, convert to base64 and upload as raw with public access
-    const htmlBase64 = `data:text/html;base64,${Buffer.from(invoiceData).toString('base64')}`;
-    formData.append('file', htmlBase64);
-    formData.append('resource_type', 'raw');
-    formData.append('public_id', `invoice_${orderId}_${Date.now()}.html`);
-    formData.append('access_mode', 'public'); // Ensure public access
+    // For HTML files
+    fileBlob = new Blob([invoiceData], { type: 'text/html' });
+    contentType = 'text/html';
   }
-  
-  formData.append('upload_preset', uploadPreset);
-  formData.append('folder', 'servenow/invoices');
 
   try {
-    const response = await fetch(
-      `https://api.cloudinary.com/v1_1/${cloudName}/raw/upload`,
-      {
-        method: 'POST',
-        body: formData,
-      }
-    );
+    // Upload to Supabase Storage
+    const { data, error } = await supabase.storage
+      .from('Servenow-Images')
+      .upload(fileName, fileBlob, {
+        cacheControl: '3600',
+        upsert: false,
+        contentType: contentType
+      });
 
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error?.message || 'Invoice upload failed');
+    if (error) {
+      throw new Error(error.message || 'Invoice upload failed');
     }
 
-    const result = await response.json();
-    
-    // For HTML files, also store the content in database as backup
-
+    // Get public URL
+    const { data: { publicUrl } } = supabase.storage
+      .from('Servenow-Images')
+      .getPublicUrl(fileName);
     
     return {
-      secure_url: result.secure_url,
-      public_id: result.public_id,
+      secure_url: publicUrl,
+      public_id: fileName,
       width: 0, // Raw files don't have width/height
       height: 0,
-      format: result.format,
-      bytes: result.bytes
+      format: format,
+      bytes: fileBlob.size
     };
   } catch (error) {
     throw new Error(error instanceof Error ? error.message : 'Failed to upload invoice');
   }
 };
+
+// Alias for backward compatibility
+export const uploadInvoiceToCloudinary = uploadInvoiceToSupabase;
 
 export const getImageDimensions = (imageUrl: string): Promise<{ width: number; height: number }> => {
   return new Promise((resolve, reject) => {
