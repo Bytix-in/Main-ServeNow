@@ -401,20 +401,38 @@ export class ImprovedInventoryService {
   private calculatePortionMultiplier(selectedOption?: { label: string; multiplier?: number }): number {
     if (!selectedOption) return INVENTORY_CONFIG.PORTION_MULTIPLIERS.REGULAR
 
-    if (selectedOption.multiplier) {
+    // If multiplier is explicitly provided, use it
+    if (selectedOption.multiplier !== undefined && selectedOption.multiplier !== null) {
       return selectedOption.multiplier
     }
 
     // Extract multiplier from label using configuration
     const label = selectedOption.label.toLowerCase()
     
-    for (const [key, multiplier] of Object.entries(INVENTORY_CONFIG.PORTION_MULTIPLIERS)) {
-      if (label.includes(key.toLowerCase())) {
-        return multiplier
-      }
+    // Check for specific portion sizes in order of specificity
+    // Check for "extra large" or "xl" first (most specific)
+    if (label.includes('extra large') || label.includes('xl') || label.includes('extra')) {
+      return INVENTORY_CONFIG.PORTION_MULTIPLIERS.XL
     }
     
-    return INVENTORY_CONFIG.PORTION_MULTIPLIERS.REGULAR // Default to regular portion
+    // Check for "large" or "big"
+    if (label.includes('large') || label.includes('big')) {
+      return INVENTORY_CONFIG.PORTION_MULTIPLIERS.LARGE
+    }
+    
+    // Check for "small" or "half"
+    if (label.includes('small') || label.includes('half')) {
+      return INVENTORY_CONFIG.PORTION_MULTIPLIERS.SMALL
+    }
+    
+    // Check for "medium", "regular", or "full"
+    if (label.includes('medium') || label.includes('regular') || label.includes('full')) {
+      return INVENTORY_CONFIG.PORTION_MULTIPLIERS.REGULAR
+    }
+    
+    // Default to regular portion if no match found
+    console.log(`⚠️ No portion multiplier found for label: "${selectedOption.label}", using REGULAR (1.0)`)
+    return INVENTORY_CONFIG.PORTION_MULTIPLIERS.REGULAR
   }
 
   /**

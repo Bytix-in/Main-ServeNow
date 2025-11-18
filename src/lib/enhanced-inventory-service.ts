@@ -78,6 +78,7 @@ export interface OrderItem {
   selected_option?: {
     label: string
     price?: number
+    multiplier?: number
   }
 }
 
@@ -575,19 +576,48 @@ export class EnhancedInventoryService {
       try {
         const portionLabel = item.selected_option?.label || 'Medium'
 
-        // Get portion multiplier
-        const { data: portion } = await supabaseAdmin
-          .from('portion_sizes')
-          .select('id, multiplier')
-          .eq('restaurant_id', restaurantId)
-          .ilike('label', portionLabel)
-          .single()
+        // Determine multiplier with multiple fallback strategies
+        let multiplier = 1.0
+        let portion: any = null
 
-        if (!portion) {
-          result.warnings.push(`Portion "${portionLabel}" not found, using 1.0x multiplier`)
+        // Strategy 1: Use explicit multiplier if provided
+        if (item.selected_option?.multiplier !== undefined && item.selected_option?.multiplier !== null) {
+          multiplier = item.selected_option.multiplier
+        } else {
+          // Strategy 2: Try to get from portion_sizes table
+          try {
+            const { data: portionData } = await supabaseAdmin
+              .from('portion_sizes')
+              .select('id, multiplier')
+              .eq('restaurant_id', restaurantId)
+              .ilike('label', portionLabel)
+              .single()
+
+            if (portionData) {
+              portion = portionData
+              multiplier = portionData.multiplier
+            }
+          } catch (e) {
+            // portion_sizes table might not exist, continue to fallback
+          }
+
+          // Strategy 3: Fallback to label-based detection
+          if (!portion) {
+            const labelLower = portionLabel.toLowerCase()
+            
+            if (labelLower.includes('extra large') || labelLower.includes('xl') || labelLower.includes('extra')) {
+              multiplier = 2.0
+            } else if (labelLower.includes('large') || labelLower.includes('big')) {
+              multiplier = 1.5
+            } else if (labelLower.includes('small') || labelLower.includes('half')) {
+              multiplier = 0.5
+            } else if (labelLower.includes('medium') || labelLower.includes('regular') || labelLower.includes('full')) {
+              multiplier = 1.0
+            }
+            
+            result.warnings.push(`Portion "${portionLabel}" detected from label, using ${multiplier}x multiplier`)
+          }
         }
-
-        const multiplier = portion?.multiplier || 1.0
 
         // Extract dish ID from menu_item_id
         // Format: dish_id OR dish_id_variant_id - use first part (actual menu_items.id)

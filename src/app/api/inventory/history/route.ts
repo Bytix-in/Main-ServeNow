@@ -43,15 +43,19 @@ export async function GET(request: NextRequest) {
       if (stockError) {
         errors.push(`Stock logs error: ${stockError.message}`)
       } else if (stockLogs && stockLogs.length > 0) {
-        // Get inventory item names
+        // Get inventory item names and prices
         const itemIds = [...new Set(stockLogs.map(log => log.item_id))]
         const { data: items } = await supabaseAdmin
           .from('inventory_items')
-          .select('item_id, item_name, unit')
+          .select('item_id, item_name, unit, unit_price')
           .in('item_id', itemIds)
 
         const itemMap = (items || []).reduce((acc, item) => {
-          acc[item.item_id] = { name: item.item_name, unit: item.unit }
+          acc[item.item_id] = { 
+            name: item.item_name, 
+            unit: item.unit,
+            unit_price: item.unit_price || 0
+          }
           return acc
         }, {} as any)
 
@@ -76,13 +80,18 @@ export async function GET(request: NextRequest) {
         for (const log of stockLogs) {
           const item = itemMap[log.item_id]
           const order = log.order_id ? orderMap[log.order_id] : null
+          const quantityChanged = Math.abs(log.quantity_changed || 0)
+          const unitPrice = item?.unit_price || 0
+          const valueDeducted = quantityChanged * unitPrice
 
           history.push({
             log_id: log.log_id,
             item_id: log.item_id,
             item_name: item?.name || 'Unknown Item',
             unit: item?.unit || '',
-            quantity_changed: Math.abs(log.quantity_changed || 0),
+            quantity_changed: quantityChanged,
+            unit_price: unitPrice,
+            value_deducted: valueDeducted,
             change_type: log.change_type || 'adjustment',
             reason: log.reason || 'Manual adjustment',
             timestamp: log.timestamp,
@@ -114,15 +123,18 @@ export async function GET(request: NextRequest) {
           .select('*')
           .in('deduction_log_id', logIds)
 
-        // Get ingredient names
+        // Get ingredient names and prices
         const ingredientIds = [...new Set((details || []).map(d => d.ingredient_id))]
         const { data: ingredients } = await supabaseAdmin
           .from('inventory_items')
-          .select('item_id, item_name')
+          .select('item_id, item_name, unit_price')
           .in('item_id', ingredientIds)
 
         const ingredientMap = (ingredients || []).reduce((acc, ing) => {
-          acc[ing.item_id] = ing.item_name
+          acc[ing.item_id] = {
+            name: ing.item_name,
+            unit_price: ing.unit_price || 0
+          }
           return acc
         }, {} as any)
 
@@ -157,13 +169,18 @@ export async function GET(request: NextRequest) {
 
           const order = orderMap[log.order_id]
           const dishName = menuItemMap[log.menu_item_id]
+          const ingredientInfo = ingredientMap[detail.ingredient_id]
+          const unitPrice = ingredientInfo?.unit_price || 0
+          const valueDeducted = detail.quantity_deducted * unitPrice
 
           history.push({
             log_id: detail.id,
             item_id: detail.ingredient_id,
-            item_name: ingredientMap[detail.ingredient_id] || 'Unknown Item',
+            item_name: ingredientInfo?.name || 'Unknown Item',
             unit: detail.unit,
             quantity_changed: detail.quantity_deducted,
+            unit_price: unitPrice,
+            value_deducted: valueDeducted,
             change_type: 'used',
             reason: `Order deduction - Order #${order?.unique_order_id || 'N/A'}`,
             timestamp: detail.created_at,

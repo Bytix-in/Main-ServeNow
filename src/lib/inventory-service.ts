@@ -14,7 +14,7 @@ export type InventoryItem = {
   category: string
   unit: string
   quantity_available: number
-  unit_price?: number
+  unit_price: number
   minimum_threshold: number
   supplier_id?: string | null
   status: 'active' | 'inactive'
@@ -209,18 +209,30 @@ export async function checkMenuItemAvailability(
   const recipe = await listRecipeForMenuItem(menuItemId)
   if (!recipe || recipe.length === 0) return { available: true, shortages: [] as string[] }
   
-  // Determine portion multiplier
+  // Determine portion multiplier with improved detection
   let portionMultiplier = 1.0 // Default to full portion
-  if (selectedOption?.multiplier) {
+  
+  // Priority 1: Use explicit multiplier if provided
+  if (selectedOption?.multiplier !== undefined && selectedOption?.multiplier !== null) {
     portionMultiplier = selectedOption.multiplier
   } else if (selectedOption?.label) {
-    // Try to extract multiplier from label
+    // Priority 2: Extract multiplier from label with better detection
     const label = selectedOption.label.toLowerCase()
-    if (label.includes('half') || label.includes('small')) {
-      portionMultiplier = 0.5
-    } else if (label.includes('large') || label.includes('big')) {
+    
+    // Check for "extra large" or "xl" first (most specific)
+    if (label.includes('extra large') || label.includes('xl') || label.includes('extra')) {
+      portionMultiplier = 2.0
+    }
+    // Check for "large" or "big"
+    else if (label.includes('large') || label.includes('big')) {
       portionMultiplier = 1.5
-    } else if (label.includes('full') || label.includes('regular')) {
+    }
+    // Check for "small" or "half"
+    else if (label.includes('small') || label.includes('half')) {
+      portionMultiplier = 0.5
+    }
+    // Check for "medium", "regular", or "full"
+    else if (label.includes('medium') || label.includes('regular') || label.includes('full')) {
       portionMultiplier = 1.0
     }
   }
@@ -285,18 +297,30 @@ export async function deductInventoryForOrder(order: {
         continue
       }
       
-      // Determine portion multiplier
+      // Determine portion multiplier with improved detection
       let portionMultiplier = 1.0 // Default to full portion
-      if (it.selected_option?.multiplier) {
+      
+      // Priority 1: Use explicit multiplier if provided
+      if (it.selected_option?.multiplier !== undefined && it.selected_option?.multiplier !== null) {
         portionMultiplier = it.selected_option.multiplier
       } else if (it.selected_option?.label) {
-        // Try to extract multiplier from label (e.g., "Half" = 0.5, "Full" = 1.0, "Large" = 1.5)
+        // Priority 2: Extract multiplier from label with better detection
         const label = it.selected_option.label.toLowerCase()
-        if (label.includes('half') || label.includes('small')) {
-          portionMultiplier = 0.5
-        } else if (label.includes('large') || label.includes('big')) {
+        
+        // Check for "extra large" or "xl" first (most specific)
+        if (label.includes('extra large') || label.includes('xl') || label.includes('extra')) {
+          portionMultiplier = 2.0
+        }
+        // Check for "large" or "big"
+        else if (label.includes('large') || label.includes('big')) {
           portionMultiplier = 1.5
-        } else if (label.includes('full') || label.includes('regular')) {
+        }
+        // Check for "small" or "half"
+        else if (label.includes('small') || label.includes('half')) {
+          portionMultiplier = 0.5
+        }
+        // Check for "medium", "regular", or "full"
+        else if (label.includes('medium') || label.includes('regular') || label.includes('full')) {
           portionMultiplier = 1.0
         }
       }
@@ -487,7 +511,7 @@ export async function confirmReservation(orderId: string, restaurantId: string) 
         .eq('restaurant_id', restaurantId)
     }
     
-    await logStockChange({ item_id: r.item_id, restaurant_id, change_type: 'used', quantity_changed: r.quantity_reserved, reason: 'Order completed' })
+    await logStockChange({ item_id: r.item_id, restaurant_id: restaurantId, change_type: 'used', quantity_changed: r.quantity_reserved, reason: 'Order completed' })
   }
   await supabaseAdmin.from('stock_reservations').update({ status: 'confirmed', updated_at: new Date().toISOString() }).eq('order_id', orderId).eq('restaurant_id', restaurantId).eq('status', 'reserved')
 }

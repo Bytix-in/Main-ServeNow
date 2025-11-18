@@ -14,6 +14,7 @@ type InventoryItem = {
   category: string
   unit: string
   quantity_available: number
+  unit_price: number
   minimum_threshold: number
   last_updated: string
 }
@@ -57,6 +58,8 @@ export default function InventoryPage() {
     item_name: string
     unit: string
     quantity_changed: number
+    unit_price?: number
+    value_deducted?: number
     change_type: string
     reason: string
     timestamp: string
@@ -351,6 +354,17 @@ export default function InventoryPage() {
     setTimeout(() => setRecipeError(''), 5000)
   }
 
+  // Get dishes that have recipes (for All Recipes mode)
+  const dishesWithRecipes = useMemo(() => {
+    if (recipeViewMode !== 'all') return dishes
+    
+    // Get unique dish IDs from allRecipes
+    const dishIdsWithRecipes = new Set(allRecipes.map(r => r.dish_id))
+    
+    // Filter dishes to only include those with recipes
+    return dishes.filter(dish => dishIdsWithRecipes.has(dish.id))
+  }, [dishes, allRecipes, recipeViewMode])
+
   useEffect(() => {
     if (!restaurantId) return
     if (tab === 'recipes') { 
@@ -432,7 +446,7 @@ export default function InventoryPage() {
   }, [restaurantId, tab])
 
   function resetForm() {
-    setForm({ item_id: '', item_name: '', category: '', unit: '', quantity_available: 0, minimum_threshold: 0 })
+    setForm({ item_id: '', item_name: '', category: '', unit: '', quantity_available: 0, unit_price: 0, minimum_threshold: 0 })
   }
 
   async function saveItem() {
@@ -444,6 +458,7 @@ export default function InventoryPage() {
       category: form.category,
       unit: form.unit,
       quantity_available: Number(form.quantity_available || 0),
+      unit_price: Number(form.unit_price || 0),
       minimum_threshold: Number(form.minimum_threshold || 0)
     }
 
@@ -522,8 +537,17 @@ export default function InventoryPage() {
 
   async function exportCSV() {
     const rows = [
-      ['Item Name', 'Category', 'Unit', 'Quantity', 'Threshold', 'Last Updated'],
-      ...items.map(i => [i.item_name, i.category, i.unit, String(i.quantity_available), String(i.minimum_threshold), i.last_updated])
+      ['Item Name', 'Category', 'Unit', 'Quantity', 'Rate (₹)', 'Value (₹)', 'Threshold', 'Last Updated'],
+      ...items.map(i => [
+        i.item_name, 
+        i.category, 
+        i.unit, 
+        String(i.quantity_available), 
+        String(Number(i.unit_price || 0).toFixed(2)),
+        String((Number(i.quantity_available) * Number(i.unit_price || 0)).toFixed(2)),
+        String(i.minimum_threshold), 
+        i.last_updated
+      ])
     ]
     const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n')
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
@@ -542,6 +566,7 @@ export default function InventoryPage() {
       category: item.category,
       unit: item.unit,
       quantity_available: item.quantity_available,
+      unit_price: item.unit_price || 0,
       minimum_threshold: item.minimum_threshold
     })
     setShowForm(true)
@@ -583,10 +608,6 @@ export default function InventoryPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <h1 className="text-xl sm:text-2xl font-semibold">Inventory Management</h1>
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-          <button onClick={() => setShowSetupGuide(true)} className="px-2 sm:px-3 py-2 bg-green-500 text-white rounded-lg flex items-center gap-1 sm:gap-2 text-sm"><HelpCircle className="w-4 h-4"/> <span className="hidden sm:inline">Setup Guide</span><span className="sm:hidden">Guide</span></button>
-          <button onClick={() => setShowForm(true)} className="px-2 sm:px-3 py-2 bg-black text-white rounded-lg flex items-center gap-1 sm:gap-2 text-sm"><Plus className="w-4 h-4"/> <span className="hidden sm:inline">Add Item</span><span className="sm:hidden">Add</span></button>
-          <button onClick={exportCSV} className="px-2 sm:px-3 py-2 border rounded-lg flex items-center gap-1 sm:gap-2 text-sm"><Download className="w-4 h-4"/> <span className="hidden sm:inline">Export CSV</span><span className="sm:hidden">Export</span></button>
-          <button onClick={checkLowStock} disabled={emailLoading} className="px-2 sm:px-3 py-2 bg-orange-500 text-white rounded-lg flex items-center gap-1 sm:gap-2 disabled:opacity-50 text-sm"><AlertTriangle className="w-4 h-4"/> <span className="hidden sm:inline">Check Low Stock</span><span className="sm:hidden">Low Stock</span></button>
           <button onClick={sendTestEmail} disabled={emailLoading} className="px-2 sm:px-3 py-2 bg-blue-500 text-white rounded-lg flex items-center gap-1 sm:gap-2 disabled:opacity-50 text-sm"><RefreshCw className={`w-4 h-4 ${emailLoading ? 'animate-spin' : ''}`}/> <span className="hidden sm:inline">Test Email</span><span className="sm:hidden">Test</span></button>
           <button onClick={() => { fetchItems(); fetchSummary() }} className="px-2 sm:px-3 py-2 border rounded-lg flex items-center gap-1 sm:gap-2 text-sm"><RefreshCw className="w-4 h-4"/> <span className="hidden sm:inline">Refresh</span></button>
         </div>
@@ -606,7 +627,24 @@ export default function InventoryPage() {
         <button className={`px-3 py-2 whitespace-nowrap ${tab==='history'?'border-b-2 border-black':''}`} onClick={()=>setTab('history')}>History</button>
       </div>
 
-      {tab!=='overview' && (
+      {tab==='items' && (
+      <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+        <button onClick={() => setShowForm(true)} className="px-3 py-2 bg-black text-white rounded-lg flex items-center justify-center gap-2 text-sm sm:w-auto">
+          <Plus className="w-4 h-4"/> 
+          <span>Add Item</span>
+        </button>
+        <div className="flex items-center gap-2 border rounded-lg px-3 py-2 min-w-0 flex-1 sm:flex-initial">
+          <Filter className="w-4 h-4 text-gray-500 flex-shrink-0"/>
+          <select value={category} onChange={e => setCategory(e.target.value)} className="outline-none min-w-0 flex-1">
+            <option value="">All categories</option>
+            {categories.map(c => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </div>
+        <input value={q} onChange={e => setQ(e.target.value)} className="border rounded-lg px-3 py-2 flex-1 min-w-0" placeholder="Search items..." />
+      </div>
+      )}
+
+      {(tab==='recipes' || tab==='history') && (
       <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
         <div className="flex items-center gap-2 border rounded-lg px-3 py-2 min-w-0">
           <Filter className="w-4 h-4 text-gray-500 flex-shrink-0"/>
@@ -616,7 +654,8 @@ export default function InventoryPage() {
           </select>
         </div>
         <input value={q} onChange={e => setQ(e.target.value)} className="border rounded-lg px-3 py-2 flex-1 min-w-0" placeholder="Search items..." />
-      </div>) }
+      </div>
+      )}
 
       {error && <div className="p-3 bg-red-50 text-red-600 rounded-lg">{error}</div>}
 
@@ -659,6 +698,14 @@ export default function InventoryPage() {
                       <span className="ml-1 font-medium">{it.quantity_available} {it.unit}</span>
                     </div>
                     <div>
+                      <span className="text-gray-500">Rate:</span>
+                      <span className="ml-1">₹{Number(it.unit_price || 0).toFixed(2)}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-500">Value:</span>
+                      <span className="ml-1 font-medium text-green-600">₹{(Number(it.quantity_available) * Number(it.unit_price || 0)).toFixed(2)}</span>
+                    </div>
+                    <div>
                       <span className="text-gray-500">Threshold:</span>
                       <span className="ml-1">{it.minimum_threshold}</span>
                     </div>
@@ -698,6 +745,8 @@ export default function InventoryPage() {
                 <th className="px-4 py-3">Category</th>
                 <th className="px-4 py-3">Unit</th>
                 <th className="px-4 py-3">Quantity</th>
+                <th className="px-4 py-3">Rate (₹)</th>
+                <th className="px-4 py-3">Value (₹)</th>
                 <th className="px-4 py-3">Threshold</th>
                 <th className="px-4 py-3">Updated</th>
                 <th className="px-4 py-3">Actions</th>
@@ -705,9 +754,9 @@ export default function InventoryPage() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td className="px-4 py-6" colSpan={8}>Loading...</td></tr>
+                <tr><td className="px-4 py-6" colSpan={10}>Loading...</td></tr>
               ) : items.length === 0 ? (
-                <tr><td className="px-4 py-6" colSpan={8}>No inventory items</td></tr>
+                <tr><td className="px-4 py-6" colSpan={10}>No inventory items</td></tr>
               ) : (
                 items.map(it => (
                   <tr key={it.item_id} className="border-t">
@@ -726,6 +775,8 @@ export default function InventoryPage() {
                     <td className="px-4 py-3">{it.category}</td>
                     <td className="px-4 py-3">{it.unit}</td>
                     <td className="px-4 py-3">{it.quantity_available}</td>
+                    <td className="px-4 py-3">₹{Number(it.unit_price || 0).toFixed(2)}</td>
+                    <td className="px-4 py-3 font-medium">₹{(Number(it.quantity_available) * Number(it.unit_price || 0)).toFixed(2)}</td>
                     <td className="px-4 py-3">{it.minimum_threshold}</td>
                     <td className="px-4 py-3 text-gray-500">{new Date(it.last_updated).toLocaleDateString()}</td>
                     <td className="px-4 py-3">
@@ -769,7 +820,10 @@ export default function InventoryPage() {
                       ? 'bg-black text-white' 
                       : 'bg-white text-gray-700 hover:bg-gray-50'
                   }`}
-                  onClick={() => setRecipeViewMode('single')}
+                  onClick={() => {
+                    setRecipeViewMode('single')
+                    setSelectedDishId('')
+                  }}
                 >
                   Single Dish
                 </button>
@@ -779,7 +833,10 @@ export default function InventoryPage() {
                       ? 'bg-black text-white' 
                       : 'bg-white text-gray-700 hover:bg-gray-50'
                   }`}
-                  onClick={() => setRecipeViewMode('all')}
+                  onClick={() => {
+                    setRecipeViewMode('all')
+                    setSelectedDishId('')
+                  }}
                 >
                   All Recipes
                 </button>
@@ -934,59 +991,158 @@ export default function InventoryPage() {
           )}
 
           {/* All Recipes View */}
-          {recipeViewMode === 'all' && (
+          {recipeViewMode === 'all' && !selectedDishId && (
             <div className="bg-white rounded-xl border">
+              <div className="p-4 border-b">
+                <h3 className="font-semibold">Dishes with Recipes</h3>
+                <p className="text-sm text-gray-500 mt-1">Click on any dish to view its recipe ingredients (read-only)</p>
+              </div>
+              <div className="divide-y">
+                {dishesWithRecipes.length === 0 ? (
+                  <div className="p-6 text-center text-gray-500">
+                    No recipes found. Add recipes in Single Dish mode first.
+                  </div>
+                ) : (
+                  dishesWithRecipes.map(dish => (
+                    <div key={dish.id} className="p-4 hover:bg-gray-50 transition-colors flex items-center justify-between">
+                      <div className="flex-1">
+                        <h4 className="font-medium text-gray-900">{dish.name}</h4>
+                      </div>
+                      <button
+                        onClick={() => { setSelectedDishId(dish.id); fetchRecipeForDish(dish.id); }}
+                        className="px-4 py-2 bg-black text-white rounded-lg text-sm hover:bg-gray-800 transition-colors flex items-center gap-2"
+                      >
+                        <BookOpen className="w-4 h-4" />
+                        View Recipe
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* All Recipes View - Selected Dish Recipe (Read-only) */}
+          {recipeViewMode === 'all' && selectedDishId && (
+            <div className="bg-white rounded-xl border">
+              {/* Back Button and Dish Name */}
+              <div className="flex items-center gap-3 mb-4 p-4 border-b">
+                <button
+                  onClick={() => setSelectedDishId('')}
+                  className="px-3 py-2 border rounded-lg text-sm hover:bg-gray-50 transition-colors flex items-center gap-2"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                  </svg>
+                  Back to Dishes
+                </button>
+                <h3 className="text-lg font-semibold">
+                  Recipe for: {dishes.find(d => d.id === selectedDishId)?.name}
+                </h3>
+                <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">
+                  Read-only
+                </span>
+              </div>
+
+              {/* Recipe Table */}
               <div className="overflow-x-auto">
                 <table className="min-w-full text-sm">
                   <thead>
                     <tr className="bg-gray-50 text-left">
-                      <th className="px-2 sm:px-4 py-3">Dish</th>
                       <th className="px-2 sm:px-4 py-3">Ingredient</th>
                       <th className="px-2 sm:px-4 py-3">Qty Required</th>
                       <th className="px-2 sm:px-4 py-3">Unit</th>
-                      <th className="px-2 sm:px-4 py-3">Actions</th>
+                      <th className="px-2 sm:px-4 py-3">Available Stock</th>
+                      <th className="px-2 sm:px-4 py-3">Unit Price</th>
+                      <th className="px-2 sm:px-4 py-3">Cost per Dish</th>
+                      <th className="px-2 sm:px-4 py-3">Status</th>
                     </tr>
                   </thead>
-                <tbody>
-                  {allRecipes.length === 0 && !recipeLoading && (
-                    <tr><td className="px-2 sm:px-4 py-6" colSpan={5}>No recipes found. Add some recipes in single dish view.</td></tr>
-                  )}
-                  {allRecipes.map((recipe, idx) => (
-                    <tr key={recipe.recipe_id} className="border-t">
-                      <td className="px-2 sm:px-4 py-3 font-medium text-sm">{recipe.menu_items.name}</td>
-                      <td className="px-2 sm:px-4 py-3 text-sm">{recipe.inventory_items.item_name}</td>
-                      <td className="px-2 sm:px-4 py-3 text-sm">{recipe.quantity_required}</td>
-                      <td className="px-2 sm:px-4 py-3 text-gray-500 text-sm">{recipe.inventory_items.unit}</td>
-                      <td className="px-2 sm:px-4 py-3">
-                        <button 
-                          className="px-2 py-1 border rounded text-red-600 hover:bg-red-50 disabled:opacity-50 text-xs sm:text-sm" 
-                          onClick={async () => {
-                            try {
-                              const res = await fetch(`/api/recipes?id=${encodeURIComponent(recipe.recipe_id)}`, { 
-                                method: 'DELETE', 
-                                headers: { 'x-role': 'owner' } 
-                              })
-                              const data = await res.json()
-                              if (res.ok) {
-                                showSuccess('Recipe deleted successfully!')
-                                await fetchAllRecipes()
-                              } else {
-                                showError(data.error || 'Failed to delete recipe')
-                              }
-                            } catch (e: any) {
-                              showError(e?.message || 'Failed to delete recipe')
-                            }
-                          }}
-                          disabled={recipeLoading}
-                        >
-                          Delete
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                  <tbody>
+                    {recipeRows.length === 0 && (
+                      <tr><td className="px-2 sm:px-4 py-6" colSpan={7}>No ingredients mapped yet</td></tr>
+                    )}
+                    {recipeRows.map((r, idx) => {
+                      const ing = ingredients.find(i => i.item_id === r.ingredient_id)
+                      const inventoryItem = items.find(item => item.item_id === r.ingredient_id)
+                      const availableStock = inventoryItem?.quantity_available || 0
+                      const unitPrice = inventoryItem?.unit_price || 0
+                      const costPerDish = r.quantity_required * unitPrice
+                      const canMake = availableStock >= r.quantity_required
+                      const possiblePortions = r.quantity_required > 0 ? Math.floor(availableStock / r.quantity_required) : 0
+                      
+                      return (
+                        <tr key={(r.recipe_id||'new')+idx} className="border-t">
+                          <td className="px-2 sm:px-4 py-3 font-medium">{ing?.item_name || '-'}</td>
+                          <td className="px-2 sm:px-4 py-3">{r.quantity_required}</td>
+                          <td className="px-2 sm:px-4 py-3 text-gray-500">{ing?.unit || '-'}</td>
+                          <td className="px-2 sm:px-4 py-3">
+                            <span className={availableStock <= 0 ? 'text-red-600 font-medium' : availableStock < r.quantity_required ? 'text-orange-600 font-medium' : 'text-green-600'}>
+                              {availableStock} {ing?.unit || ''}
+                            </span>
+                          </td>
+                          <td className="px-2 sm:px-4 py-3">
+                            {unitPrice > 0 ? `₹${unitPrice.toFixed(2)}` : '-'}
+                          </td>
+                          <td className="px-2 sm:px-4 py-3 font-medium text-green-600">
+                            {unitPrice > 0 ? `₹${costPerDish.toFixed(2)}` : '-'}
+                          </td>
+                          <td className="px-2 sm:px-4 py-3">
+                            {canMake ? (
+                              <span className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full flex items-center gap-1 w-fit">
+                                <CheckCircle2 className="w-3 h-3" />
+                                Can make {possiblePortions}x
+                              </span>
+                            ) : availableStock > 0 ? (
+                              <span className="px-2 py-1 bg-orange-100 text-orange-800 text-xs rounded-full flex items-center gap-1 w-fit">
+                                <AlertTriangle className="w-3 h-3" />
+                                Low stock
+                              </span>
+                            ) : (
+                              <span className="px-2 py-1 bg-red-100 text-red-800 text-xs rounded-full flex items-center gap-1 w-fit">
+                                <XCircle className="w-3 h-3" />
+                                Out of stock
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      )
+                    })}
                   </tbody>
                 </table>
               </div>
+
+              {/* Recipe Summary */}
+              {recipeRows.length > 0 && (
+                <div className="p-4 border-t bg-gray-50">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <div className="text-xs text-gray-500 mb-1">Total Ingredients</div>
+                      <div className="text-lg font-semibold">{recipeRows.length}</div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-gray-500 mb-1">Total Cost per Dish</div>
+                      <div className="text-lg font-semibold text-green-600">
+                        ₹{recipeRows.reduce((sum, r) => {
+                          const inventoryItem = items.find(item => item.item_id === r.ingredient_id)
+                          const unitPrice = inventoryItem?.unit_price || 0
+                          return sum + (r.quantity_required * unitPrice)
+                        }, 0).toFixed(2)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-gray-500 mb-1">Max Portions Available</div>
+                      <div className="text-lg font-semibold text-blue-600">
+                        {Math.min(...recipeRows.map(r => {
+                          const inventoryItem = items.find(item => item.item_id === r.ingredient_id)
+                          const availableStock = inventoryItem?.quantity_available || 0
+                          return r.quantity_required > 0 ? Math.floor(availableStock / r.quantity_required) : 0
+                        }))}x
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -1157,11 +1313,32 @@ export default function InventoryPage() {
                           </span>
                         </div>
                         <div>
+                          <span className="text-gray-500">Value:</span>
+                          {entry.value_deducted !== undefined && entry.value_deducted !== null ? (
+                            <span className={`ml-1 font-medium ${
+                              entry.change_type === 'used' || entry.change_type === 'wastage'
+                                ? 'text-red-600'
+                                : 'text-green-600'
+                            }`}>
+                              {entry.change_type === 'used' || entry.change_type === 'wastage' ? '-' : '+'}
+                              ₹{Math.abs(entry.value_deducted).toFixed(2)}
+                            </span>
+                          ) : (
+                            <span className="ml-1 text-gray-400 text-xs">N/A</span>
+                          )}
+                        </div>
+                        <div>
                           <span className="text-gray-500">Order:</span>
                           <span className="ml-1">
                             {entry.order_unique_id ? `#${entry.order_unique_id}` : 'Manual'}
                           </span>
                         </div>
+                        {entry.unit_price !== undefined && entry.unit_price > 0 && (
+                          <div>
+                            <span className="text-gray-500">Rate:</span>
+                            <span className="ml-1">₹{entry.unit_price.toFixed(2)}/{entry.unit}</span>
+                          </div>
+                        )}
                       </div>
                       {entry.reason && (
                         <div className="text-xs text-gray-600 bg-gray-50 p-2 rounded">
@@ -1183,6 +1360,7 @@ export default function InventoryPage() {
                     <th className="px-2 sm:px-4 py-3">Item</th>
                     <th className="px-2 sm:px-4 py-3">Change Type</th>
                     <th className="px-2 sm:px-4 py-3">Quantity</th>
+                    <th className="px-2 sm:px-4 py-3">Value (₹)</th>
                     <th className="px-2 sm:px-4 py-3">Order Details</th>
                     <th className="px-2 sm:px-4 py-3">Reason</th>
                   </tr>
@@ -1190,14 +1368,14 @@ export default function InventoryPage() {
                 <tbody>
                   {historyLoading ? (
                     <tr>
-                      <td colSpan={6} className="px-2 sm:px-4 py-8 text-center text-gray-500">
+                      <td colSpan={7} className="px-2 sm:px-4 py-8 text-center text-gray-500">
                         <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2" />
                         Loading inventory history...
                       </td>
                     </tr>
                   ) : inventoryHistory.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-2 sm:px-4 py-8 text-center text-gray-500">
+                      <td colSpan={7} className="px-2 sm:px-4 py-8 text-center text-gray-500">
                         No inventory history found for the selected period.
                       </td>
                     </tr>
@@ -1238,6 +1416,27 @@ export default function InventoryPage() {
                             {entry.change_type === 'used' || entry.change_type === 'wastage' ? '-' : '+'}
                             {Math.abs(entry.quantity_changed)} {entry.unit}
                           </span>
+                        </td>
+                        <td className="px-2 sm:px-4 py-3">
+                          {entry.value_deducted !== undefined && entry.value_deducted !== null ? (
+                            <div>
+                              <span className={`font-medium text-sm ${
+                                entry.change_type === 'used' || entry.change_type === 'wastage'
+                                  ? 'text-red-600'
+                                  : 'text-green-600'
+                              }`}>
+                                {entry.change_type === 'used' || entry.change_type === 'wastage' ? '-' : '+'}
+                                ₹{Math.abs(entry.value_deducted).toFixed(2)}
+                              </span>
+                              {entry.unit_price !== undefined && entry.unit_price > 0 && (
+                                <div className="text-xs text-gray-500 mt-0.5">
+                                  @₹{entry.unit_price.toFixed(2)}/{entry.unit}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-gray-400 text-xs">N/A</span>
+                          )}
                         </td>
                         <td className="px-2 sm:px-4 py-3">
                           {entry.order_unique_id ? (
@@ -1363,12 +1562,35 @@ export default function InventoryPage() {
                 </select>
               </div>
               <div>
+                <label className="block text-xs text-gray-600 mb-1">Rate (₹ per unit)</label>
+                <input 
+                  placeholder="e.g., 50" 
+                  type="number" 
+                  step="0.01"
+                  min="0"
+                  className="border rounded-lg px-3 py-2 w-full text-sm" 
+                  value={Number(form.unit_price || 0)} 
+                  onChange={e => setForm(f => ({ ...f, unit_price: Number(e.target.value) }))} 
+                />
+              </div>
+              <div>
                 <label className="block text-xs text-gray-600 mb-1">Quantity available</label>
                 <input placeholder="Current stock" type="number" className="border rounded-lg px-3 py-2 w-full text-sm" value={Number(form.quantity_available || 0)} onChange={e => setForm(f => ({ ...f, quantity_available: Number(e.target.value) }))} />
               </div>
               <div>
                 <label className="block text-xs text-gray-600 mb-1">Minimum threshold</label>
                 <input placeholder="Alert level (low stock)" type="number" className="border rounded-lg px-3 py-2 w-full text-sm" value={Number(form.minimum_threshold || 0)} onChange={e => setForm(f => ({ ...f, minimum_threshold: Number(e.target.value) }))} />
+              </div>
+              <div className="sm:col-span-2 bg-blue-50 border border-blue-200 rounded-lg p-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-blue-900">Total Value:</span>
+                  <span className="text-lg font-bold text-blue-900">
+                    ₹{((Number(form.quantity_available || 0) * Number(form.unit_price || 0)).toFixed(2))}
+                  </span>
+                </div>
+                <div className="text-xs text-blue-700 mt-1">
+                  {Number(form.quantity_available || 0)} {form.unit || 'units'} × ₹{Number(form.unit_price || 0).toFixed(2)} per unit
+                </div>
               </div>
             </div>
             <div className="flex flex-col sm:flex-row justify-end gap-2 pt-2">
