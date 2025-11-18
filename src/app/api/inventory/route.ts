@@ -46,6 +46,7 @@ export async function POST(request: NextRequest) {
       category: body.category,
       unit: body.unit,
       quantity_available: Number(body.quantity_available || 0),
+      unit_price: Number(body.unit_price || 0),
       minimum_threshold: Number(body.minimum_threshold || 0),
       status: body.status || 'active'
     })

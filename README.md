@@ -42,7 +42,7 @@ A modern, full-stack restaurant management platform built with Next.js 14, TypeS
 - **Database:** Supabase (PostgreSQL)
 - **Authentication:** Supabase Auth + Custom Restaurant Auth
 - **Payment:** Razorpay
-- **Image Storage:** Cloudinary
+- **Image Storage:** Supabase Storage
 - **Email:** Nodemailer (Gmail)
 - **State Management:** React Query, Context API
 - **UI Components:** Radix UI, Custom components
@@ -78,8 +78,7 @@ Main-ServeNow/
 ### Prerequisites
 
 - Node.js 18+ and npm
-- Supabase account
-- Cloudinary account
+- Supabase account (with Storage bucket configured)
 - Razorpay account (for payments)
 - Gmail account (for emails)
 
@@ -114,10 +113,8 @@ Main-ServeNow/
    NEXT_PUBLIC_APP_URL=http://localhost:3000
    NEXT_PUBLIC_RESTAURANT_URL=http://localhost:3000/restaurant
    
-   # Cloudinary
-   NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=your_cloud_name
-   CLOUDINARY_API_KEY=your_api_key
-   CLOUDINARY_API_SECRET=your_api_secret
+   # Supabase Storage (bucket: Servenow-Images)
+   # No additional configuration needed - uses same Supabase credentials
    
    # Email
    EMAIL_USER=your_email@gmail.com
