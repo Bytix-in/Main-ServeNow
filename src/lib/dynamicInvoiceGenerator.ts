@@ -32,6 +32,7 @@ export interface InvoiceData {
   total_amount: number
   order_status: string
   payment_status: string
+  payment_method?: string
   order_date: string
   restaurant_name: string
   restaurant_address?: string
@@ -205,344 +206,327 @@ export async function fetchInvoiceData(orderId: string): Promise<InvoiceData> {
 }
 
 /**
- * Generate clean HTML invoice from immutable order data
- * No storage required - generated fresh every time
+ * Generate POS thermal printer style invoice HTML
+ * Optimized for 58mm thermal receipt format
  */
 export function generateInvoiceHTML(invoiceData: InvoiceData): string {
   const formatCurrency = (amount: number): string => `₹${amount.toFixed(2)}`
   const formatDate = (dateString: string): string => {
     return new Date(dateString).toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
       year: 'numeric',
-      month: 'long',
-      day: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
       hour12: true
     })
   }
 
-  // Generate items HTML
+  // Generate items HTML for POS receipt
   const itemsHTML = invoiceData.items.length > 0 
     ? invoiceData.items.map((item) => `
-        <tr>
-          <td>
-            <strong>${escapeHtml(item.dish_name)}</strong>
-            ${item.dish_description ? `<br><small class="text-muted">${escapeHtml(item.dish_description)}</small>` : ''}
-          </td>
-          <td class="text-center">${item.quantity}</td>
-          <td class="text-right">${formatCurrency(item.unit_price)}</td>
-          <td class="text-right"><strong>${formatCurrency(item.total_price)}</strong></td>
-        </tr>
+        <div class="receipt-item">
+          <div class="item-name">${escapeHtml(item.dish_name)}</div>
+          <div class="item-details">
+            <span>${item.quantity} x ${formatCurrency(item.unit_price)}</span>
+            <span class="item-total">${formatCurrency(item.total_price)}</span>
+          </div>
+        </div>
       `).join('')
-    : `
-        <tr>
-          <td colspan="4" class="text-center text-muted">
-            <em>No item details available</em>
-          </td>
-        </tr>
-      `
+    : `<div class="receipt-item"><div class="item-name">No items</div></div>`
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Invoice - ${invoiceData.unique_order_id}</title>
+    <title>Receipt - ${invoiceData.unique_order_id}</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            line-height: 1.6;
-            color: #333333;
-            max-width: 800px;
-            margin: 0 auto;
+            font-family: 'Courier New', monospace;
+            background-color: #f5f5f5;
             padding: 20px;
-            background-color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
         }
         
-        .header {
+        .receipt {
+            width: 300px;
+            background: white;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            border-radius: 8px;
+        }
+        
+        .receipt-header {
             text-align: center;
-            border-bottom: 3px solid #8b5cf6;
-            padding-bottom: 20px;
-            margin-bottom: 30px;
-        }
-        
-        .header h1 {
-            color: #8b5cf6;
-            font-size: 2.5rem;
-            margin-bottom: 10px;
-            font-weight: 700;
-        }
-        
-        .header .subtitle {
-            color: #666666;
-            font-size: 1.1rem;
-        }
-        
-        .invoice-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 30px;
-            margin-bottom: 30px;
-        }
-        
-        .info-section h3 {
-            color: #8b5cf6;
-            border-bottom: 2px solid #e5e7eb;
-            padding-bottom: 8px;
+            border-bottom: 2px dashed #333;
+            padding-bottom: 15px;
             margin-bottom: 15px;
-            font-size: 1.2rem;
         }
         
-        .info-section p {
-            margin: 8px 0;
-            font-size: 0.95rem;
+        .receipt-header h1 {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 5px;
+            text-transform: uppercase;
         }
         
-        .info-section strong {
-            color: #374151;
+        .receipt-header .restaurant-name {
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 3px;
+        }
+        
+        .receipt-header .restaurant-info {
+            font-size: 11px;
+            color: #666;
+            line-height: 1.4;
+        }
+        
+        .order-info {
+            margin-bottom: 15px;
+            font-size: 12px;
+            border-bottom: 1px dashed #ccc;
+            padding-bottom: 10px;
+        }
+        
+        .order-info div {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+        
+        .order-info .label {
+            font-weight: bold;
         }
         
         .status-badges {
-            text-align: center;
-            margin: 20px 0;
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #ccc;
         }
         
         .status-badge {
-            display: inline-block;
-            padding: 6px 16px;
-            border-radius: 20px;
-            font-size: 0.85rem;
-            font-weight: 600;
-            margin: 0 5px;
+            font-size: 9px;
+            padding: 3px 8px;
+            border-radius: 10px;
+            background: #f0f0f0;
+            font-weight: bold;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
         }
         
-        .status-completed { background-color: #f3f4f6; color: #374151; border: 1px solid #d1d5db; }
-        .status-pending { background-color: #f3f4f6; color: #374151; border: 1px solid #d1d5db; }
-        .status-failed { background-color: #f3f4f6; color: #374151; border: 1px solid #d1d5db; }
-        
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 20px 0;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-            border-radius: 8px;
-            overflow: hidden;
+        .status-badge.paid {
+            background: #d4edda;
+            color: #155724;
         }
         
-        th, td {
-            padding: 15px 12px;
-            text-align: left;
-            border-bottom: 1px solid #e5e7eb;
+        .status-badge.cash {
+            background: #fff3cd;
+            color: #856404;
         }
         
-        th {
-            background-color: #8b5cf6;
-            color: white;
-            font-weight: 600;
-            font-size: 0.95rem;
+        .receipt-items {
+            margin-bottom: 15px;
+            border-bottom: 2px dashed #333;
+            padding-bottom: 15px;
         }
         
-        tbody tr:nth-child(even) {
-            background-color: #f9fafb;
+        .receipt-item {
+            margin-bottom: 10px;
+            font-size: 12px;
         }
         
-        tbody tr:hover {
-            background-color: #f3f4f6;
+        .item-name {
+            font-weight: bold;
+            margin-bottom: 3px;
         }
         
-        .text-center { text-align: center; }
-        .text-right { text-align: right; }
-        .text-muted { color: #6b7280; }
-        
-        .tax-summary {
-            background-color: #f8fafc;
-            padding: 25px;
-            border-radius: 12px;
-            margin: 25px 0;
-            border: 1px solid #e2e8f0;
-        }
-        
-        .tax-row {
+        .item-details {
             display: flex;
             justify-content: space-between;
-            align-items: center;
-            margin: 10px 0;
-            font-size: 1rem;
+            color: #666;
+            font-size: 11px;
         }
         
-        .tax-total {
-            border-top: 2px solid #8b5cf6;
-            padding-top: 15px;
-            margin-top: 15px;
-            font-weight: 700;
-            font-size: 1.4rem;
-            color: #8b5cf6;
+        .item-total {
+            font-weight: bold;
+            color: #000;
         }
         
-        .footer {
+        .receipt-totals {
+            margin-bottom: 15px;
+            font-size: 12px;
+        }
+        
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+        
+        .total-row.discount {
+            color: #28a745;
+            font-weight: bold;
+        }
+        
+        .total-row.grand-total {
+            font-size: 14px;
+            font-weight: bold;
+            border-top: 2px solid #333;
+            padding-top: 8px;
+            margin-top: 8px;
+        }
+        
+        .receipt-footer {
             text-align: center;
-            margin-top: 40px;
-            padding-top: 20px;
-            border-top: 2px solid #e5e7eb;
-            color: #6b7280;
+            font-size: 11px;
+            color: #666;
+            border-top: 2px dashed #333;
+            padding-top: 15px;
         }
         
-        .footer p {
-            margin: 8px 0;
+        .receipt-footer .thank-you {
+            font-weight: bold;
+            font-size: 13px;
+            margin-bottom: 8px;
+            color: #000;
         }
         
-        .footer .brand {
-            color: #8b5cf6;
-            font-weight: 600;
+        .receipt-footer .brand {
+            font-weight: bold;
+            color: #000;
+            margin-top: 8px;
         }
         
-        .generated-info {
-            font-size: 0.85rem;
-            color: #9ca3af;
-            margin-top: 15px;
+        .receipt-footer .timestamp {
+            font-size: 10px;
+            color: #999;
+            margin-top: 8px;
         }
         
         @media print {
-            body { margin: 0; padding: 15px; }
-            .header { page-break-after: avoid; }
-            table { page-break-inside: avoid; }
-            .tax-summary { page-break-inside: avoid; }
-        }
-        
-        @media (max-width: 600px) {
-            .invoice-grid { 
-                grid-template-columns: 1fr; 
-                gap: 20px; 
+            body {
+                background: white;
+                padding: 0;
             }
-            .header h1 { font-size: 2rem; }
-            th, td { padding: 10px 8px; }
-            .tax-summary { padding: 15px; }
+            .receipt {
+                box-shadow: none;
+                border-radius: 0;
+            }
         }
     </style>
 </head>
 <body>
-    <div class="header">
-        <h1>INVOICE</h1>
-        <p class="subtitle">Order #${invoiceData.unique_order_id}</p>
-    </div>
-
-    <div class="status-badges">
-        <span class="status-badge status-${getStatusClass(invoiceData.order_status)}">
-            Order: ${formatStatus(invoiceData.order_status)}
-        </span>
-        <span class="status-badge status-${getStatusClass(invoiceData.payment_status)}">
-            Payment: ${formatStatus(invoiceData.payment_status)}
-        </span>
-        ${invoiceData.payment_method ? `
-        <span class="status-badge ${invoiceData.payment_method === 'cash' ? 'status-completed' : 'status-pending'}">
-            Method: ${invoiceData.payment_method === 'cash' ? 'Cash Payment' : 'Online Payment'}
-        </span>
-        ` : ''}
-    </div>
-
-    <div class="invoice-grid">
-        <div class="info-section">
-            <h3>Restaurant Details</h3>
-            <p><strong>Name:</strong> ${escapeHtml(invoiceData.restaurant_name)}</p>
-            <p><strong>Address:</strong> ${escapeHtml(invoiceData.restaurant_address || 'Address not available')}</p>
-            <p><strong>Phone:</strong> ${escapeHtml(invoiceData.restaurant_phone || 'Phone not available')}</p>
-
+    <div class="receipt">
+        <!-- Header -->
+        <div class="receipt-header">
+            <h1>RECEIPT</h1>
+            <div class="restaurant-name">${escapeHtml(invoiceData.restaurant_name)}</div>
+            <div class="restaurant-info">
+                ${invoiceData.restaurant_address ? escapeHtml(invoiceData.restaurant_address) + '<br>' : ''}
+                ${invoiceData.restaurant_phone ? 'Tel: ' + escapeHtml(invoiceData.restaurant_phone) : ''}
+            </div>
         </div>
-        
-        <div class="info-section">
-            <h3>Customer Details</h3>
-            <p><strong>Name:</strong> ${escapeHtml(invoiceData.customer_name)}</p>
-            <p><strong>Phone:</strong> +91 ${invoiceData.customer_phone}</p>
-            ${invoiceData.order_type === 'online' && invoiceData.customer_address ? `
-            <p><strong>Delivery Address:</strong> ${escapeHtml(invoiceData.customer_address)}</p>
-            ` : ''}
+
+        <!-- Order Info -->
+        <div class="order-info">
+            <div>
+                <span class="label">Order #:</span>
+                <span>${invoiceData.unique_order_id}</span>
+            </div>
+            <div>
+                <span class="label">Date:</span>
+                <span>${formatDate(invoiceData.order_date)}</span>
+            </div>
+            <div>
+                <span class="label">Customer:</span>
+                <span>${escapeHtml(invoiceData.customer_name)}</span>
+            </div>
             ${invoiceData.table_number ? `
-            <p><strong>Table:</strong> ${escapeHtml(invoiceData.table_number)}</p>
+            <div>
+                <span class="label">Table:</span>
+                <span>${escapeHtml(invoiceData.table_number)}</span>
+            </div>
             ` : ''}
-            <p><strong>Date:</strong> ${formatDate(invoiceData.order_date)}</p>
-            ${invoiceData.order_type ? `
-            <p><strong>Order Type:</strong> ${invoiceData.order_type === 'online' ? 'Online Delivery' : 'Dine-in'}</p>
+            ${invoiceData.customer_phone ? `
+            <div>
+                <span class="label">Phone:</span>
+                <span>+91 ${invoiceData.customer_phone}</span>
+            </div>
             ` : ''}
         </div>
-    </div>
 
-    <table>
-        <thead>
-            <tr>
-                <th>Item Details</th>
-                <th>Qty</th>
-                <th>Unit Price</th>
-                <th>Total</th>
-            </tr>
-        </thead>
-        <tbody>
+        <!-- Status Badges -->
+        <div class="status-badges">
+            <span class="status-badge ${invoiceData.payment_status === 'completed' ? 'paid' : ''}">${formatStatus(invoiceData.payment_status)}</span>
+            ${invoiceData.payment_method ? `
+            <span class="status-badge ${invoiceData.payment_method === 'cash' ? 'cash' : ''}">${invoiceData.payment_method === 'cash' ? 'CASH' : 'ONLINE'}</span>
+            ` : ''}
+        </div>
+
+        <!-- Items -->
+        <div class="receipt-items">
             ${itemsHTML}
-        </tbody>
-    </table>
+        </div>
 
-    <div class="tax-summary">
-        <div class="tax-row">
-            <span>Subtotal:</span>
-            <span><strong>${formatCurrency(invoiceData.subtotal)}</strong></span>
-        </div>
-        
-        ${invoiceData.discount_amount && invoiceData.discount_amount > 0 ? `
-        <div class="tax-row" style="color: #059669;">
-            <span>
-                Discount Applied
-                ${invoiceData.discount_code ? ` (${invoiceData.discount_code})` : ''}
-                ${invoiceData.offer_title ? `<br><small style="color: #6b7280; font-weight: normal;">${escapeHtml(invoiceData.offer_title)}</small>` : ''}
-            </span>
-            <span><strong>-${formatCurrency(invoiceData.discount_amount)}</strong></span>
-        </div>
-        ` : ''}
-        
-        ${invoiceData.payment_method === 'online' && invoiceData.payment_gateway_charge > 0 ? `
-        <div class="tax-row">
-            <span>Payment Gateway Charge (2.4%):</span>
-            <span><strong>${formatCurrency(invoiceData.payment_gateway_charge)}</strong></span>
-        </div>
-        ` : ''}
+        <!-- Totals -->
+        <div class="receipt-totals">
+            <div class="total-row">
+                <span>Subtotal:</span>
+                <span>${formatCurrency(invoiceData.subtotal)}</span>
+            </div>
+            
+            ${invoiceData.discount_amount && invoiceData.discount_amount > 0 ? `
+            <div class="total-row discount">
+                <span>Discount ${invoiceData.discount_code ? '(' + invoiceData.discount_code + ')' : ''}:</span>
+                <span>-${formatCurrency(invoiceData.discount_amount)}</span>
+            </div>
+            ` : ''}
+            
+            ${invoiceData.payment_method === 'online' && invoiceData.payment_gateway_charge > 0 ? `
+            <div class="total-row">
+                <span>Gateway Charge:</span>
+                <span>${formatCurrency(invoiceData.payment_gateway_charge)}</span>
+            </div>
+            ` : ''}
 
-        <div class="tax-row tax-total">
-            <span>Total Amount:</span>
-            <span>${formatCurrency(invoiceData.total_amount)}</span>
+            <div class="total-row grand-total">
+                <span>TOTAL:</span>
+                <span>${formatCurrency(invoiceData.total_amount)}</span>
+            </div>
+            
+            ${invoiceData.discount_amount && invoiceData.discount_amount > 0 ? `
+            <div style="text-align: center; margin-top: 10px; padding: 8px; background: #f0fdf4; border-radius: 4px; font-size: 11px; color: #059669; font-weight: bold;">
+                You saved ${formatCurrency(invoiceData.discount_amount)}!
+            </div>
+            ` : ''}
         </div>
-        
-        ${invoiceData.discount_amount && invoiceData.discount_amount > 0 ? `
-        <div style="text-align: center; margin-top: 15px; padding: 10px; background-color: #f0fdf4; border-radius: 8px; border: 1px solid #bbf7d0;">
-            <span style="color: #059669; font-weight: 600; font-size: 0.9rem;">
-                🎉 You saved ${formatCurrency(invoiceData.discount_amount)} on this order!
-            </span>
-        </div>
-        ` : ''}
-    </div>
 
-    <div class="footer">
-        <p><span class="brand">ServeNow</span> - Digital Restaurant Ordering System</p>
-        <p>www.servenow.in</p>
-        <p>This is a computer-generated invoice. No signature required.</p>
-        <div class="generated-info">
-            <p>Generated on: ${new Date().toLocaleString('en-IN')}</p>
+        <!-- Footer -->
+        <div class="receipt-footer">
+            <div class="thank-you">Thank You!</div>
+            <div>Visit Again</div>
+            <div class="brand">ServeNow</div>
+            <div>www.servenow.in</div>
+            <div class="timestamp">Printed: ${new Date().toLocaleString('en-IN', { 
+                day: '2-digit', 
+                month: 'short', 
+                year: 'numeric',
+                hour: '2-digit', 
+                minute: '2-digit'
+            })}</div>
         </div>
     </div>
 </body>
 </html>`
-
-  function getStatusClass(status: string): string {
-    switch (status.toLowerCase()) {
-      case 'completed':
-      case 'served': return 'completed'
-      case 'pending': return 'pending'
-      case 'failed':
-      case 'cancelled': return 'failed'
-      default: return 'pending'
-    }
-  }
 
   function formatStatus(status: string): string {
     return status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ')
