@@ -18,9 +18,9 @@ interface Order {
   customer_name: string;
   customer_phone: string;
   table_number: string | null;
-  customer_address: string | null;
+  customer_address?: string | null;
   customer_note: string | null;
-  order_type: string;
+  order_type?: string;
   payment_method?: string;
   items: any[];
   total_amount: number;
@@ -41,6 +41,14 @@ interface MenuItem {
   preparation_time?: number;
   ingredients?: string;
   tags?: string;
+  has_quantity_options?: boolean;
+  quantity_options?: Array<{
+    id: string;
+    label: string;
+    price: number;
+    sort_order: number;
+    is_default: boolean;
+  }>;
 }
 
 export default function OrdersManagementPage() {
@@ -1939,7 +1947,7 @@ export default function OrdersManagementPage() {
                           </div>
                           {/* Quantity Options */}
                           <div className="space-y-2">
-                            {item.quantity_options.sort((a: any, b: any) => a.sort_order - b.sort_order).map((option: any) => {
+                            {item.quantity_options?.sort((a: any, b: any) => a.sort_order - b.sort_order).map((option: any) => {
                               const itemKey = `${item.id}-${option.id}`;
                               const orderItem = manualOrder.items.find(orderItem => {
                                 const existingKey = orderItem.selectedOption ? `${orderItem.menuItem.id}-${orderItem.selectedOption.id}` : orderItem.menuItem.id;
