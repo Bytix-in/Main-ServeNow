@@ -8,7 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useRealTimeOrders } from '@/hooks/useRealTimeOrders';
 import { useWaiterCallNotifications } from '@/hooks/useWaiterCallNotifications';
 import OrderDetailsModal from '@/components/restaurant/OrderDetailsModal';
-import NotificationSetup from '@/components/restaurant/NotificationSetup';
+import InvoicePreviewModal from '@/components/restaurant/InvoicePreviewModal';
 import { notificationManager } from "@/utils/notifications";
 
 
@@ -84,437 +84,19 @@ export default function OrdersManagementPage() {
 
   
 
-  // Print state management
-  const [isPrintingInvoice, setIsPrintingInvoice] = useState(false);
-  const [printError, setPrintError] = useState<string | null>(null);
+  // Invoice preview modal state
+  const [showInvoicePreview, setShowInvoicePreview] = useState(false);
+  const [selectedInvoiceOrderId, setSelectedInvoiceOrderId] = useState<string | null>(null);
+  const [selectedInvoiceOrderNumber, setSelectedInvoiceOrderNumber] = useState<string>('');
 
-  // Print invoice function for quick print buttons
-  const printInvoice = async (orderId: string, customerPhone: string) => {
-    setIsPrintingInvoice(true);
-    setPrintError(null);
-
-    try {
-      // Fetch invoice data
-      const response = await fetch('/api/dynamic-invoice', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          orderId,
-          customerPhone,
-          options: { includeData: true }
-        })
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to fetch invoice data');
-      }
-
-      const result = await response.json();
-      const invoiceData = result.data.invoiceData;
-
-      // Generate and print invoice using the same rich template
-      const printWindow = window.open('', '_blank');
-      if (!printWindow) {
-        throw new Error('Could not open print window. Please allow popups and try again.');
-      }
-
-      // Add error handler for the print window
-      printWindow.onerror = (error) => {
-        console.error('Print window error:', error);
-        setPrintError('Print window encountered an error');
-        if (printWindow && !printWindow.closed) {
-          printWindow.close();
-        }
-      };
-
-      // Use the same rich HTML template as the invoice modal
-      const formatCurrency = (amount: number): string => `₹${amount.toFixed(2)}`;
-      const formatDate = (dateString: string): string => {
-        return new Date(dateString).toLocaleString('en-IN', {
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: true
-        });
-      };
-
-      const escapeHtml = (text: string): string => {
-        if (!text) return '';
-        const map: { [key: string]: string } = {
-          '&': '&amp;',
-          '<': '&lt;',
-          '>': '&gt;',
-          '"': '&quot;',
-          "'": '&#039;'
-        };
-        return text.replace(/[&<>"']/g, (m) => map[m]);
-      };
-
-      const getStatusClass = (status: string): string => {
-        switch (status.toLowerCase()) {
-          case 'completed':
-          case 'served': return 'completed';
-          case 'pending': return 'pending';
-          case 'failed':
-          case 'cancelled': return 'failed';
-          default: return 'pending';
-        }
-      };
-
-      const formatStatus = (status: string): string => {
-        return status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ');
-      };
-
-      // Generate items HTML
-      const itemsHTML = invoiceData.items.length > 0 
-        ? invoiceData.items.map((item: any) => `
-            <tr>
-              <td>
-                <strong>${escapeHtml(item.dish_name)}</strong>
-                ${item.dish_description ? `<br><small class="text-muted">${escapeHtml(item.dish_description)}</small>` : ''}
-              </td>
-              <td class="text-center">${item.quantity}</td>
-              <td class="text-right">${formatCurrency(item.unit_price)}</td>
-              <td class="text-right"><strong>${formatCurrency(item.total_price)}</strong></td>
-            </tr>
-          `).join('')
-        : `
-            <tr>
-              <td colspan="4" class="text-center text-muted">
-                <em>No item details available</em>
-              </td>
-            </tr>
-          `;
-
-      const htmlContent = `<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Invoice - ${invoiceData.unique_order_id}</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            line-height: 1.6;
-            color: #333333;
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 20px;
-            background-color: #ffffff;
-        }
-        
-        .header {
-            text-align: center;
-            border-bottom: 3px solid #8b5cf6;
-            padding-bottom: 20px;
-            margin-bottom: 30px;
-        }
-        
-        .header h1 {
-            color: #8b5cf6;
-            font-size: 2.5rem;
-            margin-bottom: 10px;
-            font-weight: 700;
-        }
-        
-        .header .subtitle {
-            color: #666666;
-            font-size: 1.1rem;
-        }
-        
-        .invoice-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 30px;
-            margin-bottom: 30px;
-        }
-        
-        .info-section h3 {
-            color: #8b5cf6;
-            border-bottom: 2px solid #e5e7eb;
-            padding-bottom: 8px;
-            margin-bottom: 15px;
-            font-size: 1.2rem;
-        }
-        
-        .info-section p {
-            margin: 8px 0;
-            font-size: 0.95rem;
-        }
-        
-        .info-section strong {
-            color: #374151;
-        }
-        
-        .status-badges {
-            text-align: center;
-            margin: 20px 0;
-        }
-        
-        .status-badge {
-            display: inline-block;
-            padding: 6px 16px;
-            border-radius: 20px;
-            font-size: 0.85rem;
-            font-weight: 600;
-            margin: 0 5px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-        
-        .status-completed { background-color: #f3f4f6; color: #374151; border: 1px solid #d1d5db; }
-        .status-pending { background-color: #f3f4f6; color: #374151; border: 1px solid #d1d5db; }
-        .status-failed { background-color: #f3f4f6; color: #374151; border: 1px solid #d1d5db; }
-        
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 20px 0;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-            border-radius: 8px;
-            overflow: hidden;
-        }
-        
-        th, td {
-            padding: 15px 12px;
-            text-align: left;
-            border-bottom: 1px solid #e5e7eb;
-        }
-        
-        th {
-            background-color: #8b5cf6;
-            color: white;
-            font-weight: 600;
-            font-size: 0.95rem;
-        }
-        
-        tbody tr:nth-child(even) {
-            background-color: #f9fafb;
-        }
-        
-        .text-center { text-align: center; }
-        .text-right { text-align: right; }
-        .text-muted { color: #6b7280; }
-        
-        .tax-summary {
-            background-color: #f8fafc;
-            padding: 25px;
-            border-radius: 12px;
-            margin: 25px 0;
-            border: 1px solid #e2e8f0;
-        }
-        
-        .tax-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin: 10px 0;
-            font-size: 1rem;
-        }
-        
-        .tax-total {
-            border-top: 2px solid #8b5cf6;
-            padding-top: 15px;
-            margin-top: 15px;
-            font-weight: 700;
-            font-size: 1.4rem;
-            color: #8b5cf6;
-        }
-        
-        .footer {
-            text-align: center;
-            margin-top: 40px;
-            padding-top: 20px;
-            border-top: 2px solid #e5e7eb;
-            color: #6b7280;
-        }
-        
-        .footer p {
-            margin: 8px 0;
-        }
-        
-        .footer .brand {
-            color: #8b5cf6;
-            font-weight: 600;
-        }
-        
-        .generated-info {
-            font-size: 0.85rem;
-            color: #9ca3af;
-            margin-top: 15px;
-        }
-        
-        @media print {
-            body { margin: 0; padding: 15px; }
-            .header { page-break-after: avoid; }
-            table { page-break-inside: avoid; }
-            .tax-summary { page-break-inside: avoid; }
-        }
-    </style>
-</head>
-<body>
-    <div class="header">
-        <h1>INVOICE</h1>
-        <p class="subtitle">Order #${invoiceData.unique_order_id}</p>
-    </div>
-
-    <div class="status-badges">
-        <span class="status-badge status-${getStatusClass(invoiceData.order_status)}">
-            Order: ${formatStatus(invoiceData.order_status)}
-        </span>
-        <span class="status-badge status-${getStatusClass(invoiceData.payment_status)}">
-            Payment: ${formatStatus(invoiceData.payment_status)}
-        </span>
-    </div>
-
-    <div class="invoice-grid">
-        <div class="info-section">
-            <h3>Restaurant Details</h3>
-            <p><strong>Name:</strong> ${escapeHtml(invoiceData.restaurant_name)}</p>
-            <p><strong>Address:</strong> ${escapeHtml(invoiceData.restaurant_address || 'Address not available')}</p>
-            <p><strong>Phone:</strong> ${escapeHtml(invoiceData.restaurant_phone || 'Phone not available')}</p>
-        </div>
-        
-        <div class="info-section">
-            <h3>Customer Details</h3>
-            <p><strong>Name:</strong> ${escapeHtml(invoiceData.customer_name)}</p>
-            <p><strong>Phone:</strong> +91 ${invoiceData.customer_phone}</p>
-            <p><strong>Table:</strong> ${escapeHtml(invoiceData.table_number)}</p>
-            <p><strong>Date:</strong> ${formatDate(invoiceData.order_date)}</p>
-        </div>
-    </div>
-
-    <table>
-        <thead>
-            <tr>
-                <th>Item Details</th>
-                <th>Qty</th>
-                <th>Unit Price</th>
-                <th>Total</th>
-            </tr>
-        </thead>
-        <tbody>
-            ${itemsHTML}
-        </tbody>
-    </table>
-
-    <div class="tax-summary">
-        <div class="tax-row">
-            <span>Subtotal:</span>
-            <span><strong>${formatCurrency(invoiceData.subtotal)}</strong></span>
-        </div>
-        
-        <div class="tax-row">
-            <span>Payment Gateway Charge (2.4%):</span>
-            <span><strong>${formatCurrency(invoiceData.payment_gateway_charge || 0)}</strong></span>
-        </div>
-        
-        <div class="tax-row tax-total">
-            <span>Total Amount:</span>
-            <span>${formatCurrency(invoiceData.total_amount)}</span>
-        </div>
-    </div>
-
-    <div class="footer">
-        <p><span class="brand">ServeNow</span> - Digital Restaurant Ordering System</p>
-        <p>www.servenow.in</p>
-        <p>This is a computer-generated invoice. No signature required.</p>
-        <div class="generated-info">
-            <p>Generated on: ${new Date().toLocaleString('en-IN')}</p>
-        </div>
-    </div>
-</body>
-</html>`;
-
-      try {
-        printWindow.document.write(htmlContent);
-        printWindow.document.close();
-      } catch (writeError) {
-        console.error('Error writing to print window:', writeError);
-        if (printWindow && !printWindow.closed) {
-          printWindow.close();
-        }
-        throw new Error('Failed to prepare invoice for printing');
-      }
-      
-      // Wait for content to load then print with better error handling
-      const handlePrint = () => {
-        try {
-          if (printWindow && !printWindow.closed) {
-            printWindow.print();
-            setTimeout(() => {
-              if (printWindow && !printWindow.closed) {
-                printWindow.close();
-              }
-            }, 1000);
-          }
-        } catch (printError) {
-          console.error('Print error:', printError);
-          if (printWindow && !printWindow.closed) {
-            printWindow.close();
-          }
-        }
-      };
-
-      // Set up a timeout to prevent hanging
-      const printTimeout = setTimeout(() => {
-        console.warn('Print operation timed out');
-        if (printWindow && !printWindow.closed) {
-          printWindow.close();
-        }
-      }, 10000); // 10 second timeout
-
-      const executePrint = () => {
-        clearTimeout(printTimeout);
-        handlePrint();
-      };
-
-      if (printWindow.document.readyState === 'complete') {
-        setTimeout(executePrint, 500);
-      } else {
-        printWindow.onload = () => {
-          setTimeout(executePrint, 500);
-        };
-        
-        // Fallback in case onload doesn't fire
-        setTimeout(() => {
-          if (printWindow && !printWindow.closed && printWindow.document.readyState !== 'complete') {
-            console.warn('Print window load timeout, attempting print anyway');
-            executePrint();
-          }
-        }, 5000);
-      }
-
-    } catch (error) {
-      setPrintError(error instanceof Error ? error.message : 'Failed to print invoice');
-      alert(`Failed to print invoice: ${error instanceof Error ? error.message : 'Unknown error'}`);
-      
-      // Cleanup: close any open print windows
-      try {
-        const printWindows = Array.from(window.frames);
-        printWindows.forEach((frame) => {
-          try {
-            if (frame && !frame.closed) {
-              frame.close();
-            }
-          } catch (closeError) {
-            // Ignore close errors
-          }
-        });
-      } catch (cleanupError) {
-        // Ignore cleanup errors
-      }
-    } finally {
-      setIsPrintingInvoice(false);
-    }
+  // Open invoice preview modal
+  const openInvoicePreview = (orderId: string, orderNumber: string) => {
+    setSelectedInvoiceOrderId(orderId);
+    setSelectedInvoiceOrderNumber(orderNumber);
+    setShowInvoicePreview(true);
   };
+
+  // Old print function removed - now using InvoicePreviewModal with thermal printer support
 
   // Manual order creation state
   const [manualOrder, setManualOrder] = useState({
@@ -1304,11 +886,6 @@ export default function OrdersManagementPage() {
 
   return (
     <div className="p-4 lg:p-8">
-      {/* Notification Setup */}
-      <div className="mb-6">
-        <NotificationSetup />
-      </div>
-
       {/* Header with Real-time Status */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-8 gap-4">
         <div>
@@ -1391,23 +968,6 @@ export default function OrdersManagementPage() {
         </div>
       </div>
 
-      {/* Print Error Display */}
-      {printError && (
-        <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4">
-          <div className="flex items-center gap-2">
-            <span className="text-red-600">❌</span>
-            <span className="text-red-800 font-medium">Print Error</span>
-          </div>
-          <p className="text-red-700 text-sm mt-1">{printError}</p>
-          <button
-            onClick={() => setPrintError(null)}
-            className="mt-2 px-3 py-1 bg-red-100 text-red-700 rounded text-sm hover:bg-red-200 transition"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-  
       {/* Real-time Status Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-6 mb-6 lg:mb-8">
         {statusCards.map((card, index) => (
@@ -1632,14 +1192,13 @@ export default function OrdersManagementPage() {
                       {/* Print Invoice Button - Only for completed payments */}
                       {order.payment_status === 'completed' && (
                         <button
-                          onClick={() => printInvoice(order.id, order.customer_phone)}
-                          disabled={isPrintingInvoice}
-                          className="px-2 lg:px-3 py-1 bg-green-50 text-green-700 text-xs rounded hover:bg-green-100 transition border border-green-200 flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                          onClick={() => openInvoicePreview(order.id, order.unique_order_id)}
+                          className="px-2 lg:px-3 py-1 bg-green-50 text-green-700 text-xs rounded hover:bg-green-100 transition border border-green-200 flex items-center gap-1"
                           title="Print Invoice"
                         >
-                          <span>{isPrintingInvoice ? '⏳' : '🖨️'}</span>
-                          <span className="hidden sm:inline">{isPrintingInvoice ? 'Printing...' : 'Print Invoice'}</span>
-                          <span className="sm:hidden">{isPrintingInvoice ? 'Print...' : 'Print'}</span>
+                          <span>🖨️</span>
+                          <span className="hidden sm:inline">Print Invoice</span>
+                          <span className="sm:hidden">Print</span>
                         </button>
                       )}
                       
@@ -2007,14 +1566,13 @@ export default function OrdersManagementPage() {
                         {/* Print Invoice Button - Only for completed payments */}
                         {order.payment_status === 'completed' && (
                           <button
-                            onClick={() => printInvoice(order.id, order.customer_phone)}
-                            disabled={isPrintingInvoice}
-                            className="px-2 lg:px-3 py-1 bg-green-50 text-green-700 text-xs rounded hover:bg-green-100 transition border border-green-200 flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                            onClick={() => openInvoicePreview(order.id, order.unique_order_id)}
+                            className="px-2 lg:px-3 py-1 bg-green-50 text-green-700 text-xs rounded hover:bg-green-100 transition border border-green-200 flex items-center gap-1"
                             title="Print Invoice"
                           >
-                            <span>{isPrintingInvoice ? '⏳' : '🖨️'}</span>
-                            <span className="hidden sm:inline">{isPrintingInvoice ? 'Printing...' : 'Print Invoice'}</span>
-                            <span className="sm:hidden">{isPrintingInvoice ? 'Print...' : 'Print'}</span>
+                            <span>🖨️</span>
+                            <span className="hidden sm:inline">Print Invoice</span>
+                            <span className="sm:hidden">Print</span>
                           </button>
                         )}
                       </div>
@@ -2148,6 +1706,19 @@ export default function OrdersManagementPage() {
             setSelectedOrderId(null);
           }}
           orderId={selectedOrderId}
+        />
+      )}
+
+      {/* Invoice Preview Modal */}
+      {showInvoicePreview && selectedInvoiceOrderId && (
+        <InvoicePreviewModal
+          orderId={selectedInvoiceOrderId}
+          orderNumber={selectedInvoiceOrderNumber}
+          onClose={() => {
+            setShowInvoicePreview(false);
+            setSelectedInvoiceOrderId(null);
+            setSelectedInvoiceOrderNumber('');
+          }}
         />
       )}
 

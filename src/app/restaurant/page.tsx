@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { PaymentDisabledBanner } from '@/components/restaurant/PaymentSetupBanner'
-import NotificationSetup from '@/components/restaurant/NotificationSetup'
 import EnhancedRevenueDashboard from '@/components/restaurant/EnhancedRevenueDashboard'
 import PeakHoursAnalysis from '@/components/restaurant/PeakHoursAnalysis'
 import MenuPerformanceRanking from '@/components/restaurant/MenuPerformanceRanking'
+import PrinterConnectionToggle from '@/components/restaurant/PrinterConnectionToggle'
+import NotificationToggle from '@/components/restaurant/NotificationToggle'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
 
@@ -682,6 +683,12 @@ export default function RestaurantDashboard() {
               </span>
             </div>
 
+            {/* Notification Toggle */}
+            <NotificationToggle />
+
+            {/* Printer Connection Toggle */}
+            <PrinterConnectionToggle />
+
             <div className="hidden lg:flex items-center gap-2 text-sm text-gray-500">
               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
               <span>Live Data</span>
@@ -703,11 +710,6 @@ export default function RestaurantDashboard() {
 
       {/* Payment Setup Banners */}
       <PaymentDisabledBanner />
-
-      {/* Notification Setup */}
-      <NotificationSetup />
-
-
 
       {/* Real-time Stats Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-6">
