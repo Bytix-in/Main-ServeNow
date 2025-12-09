@@ -6,9 +6,12 @@ interface Order {
   customer_name: string;
   customer_phone: string;
   table_number: string;
+  customer_address?: string | null;
+  order_type?: string;
+  payment_method?: string;
   items: any[];
   total_amount: number;
-  status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
+  status: 'pending' | 'in_progress' | 'completed' | 'cancelled' | 'served';
   payment_status: 'pending' | 'verifying' | 'completed' | 'failed' | 'not_configured';
   unique_order_id: string;
   created_at: string;
