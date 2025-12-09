@@ -75,7 +75,7 @@ export async function fetchInvoiceData(orderId: string): Promise<InvoiceData> {
         payment_status,
         payment_method,
         created_at,
-        restaurants (
+        restaurants!inner (
           name,
           address,
           phone_number,
@@ -181,10 +181,10 @@ export async function fetchInvoiceData(orderId: string): Promise<InvoiceData> {
       payment_status: order.payment_status,
       payment_method: order.payment_method || 'online', // Default to online if null
       order_date: order.created_at,
-      restaurant_name: order.restaurants?.name || 'Restaurant',
-      restaurant_address: order.restaurants?.address,
-      restaurant_phone: order.restaurants?.phone_number,
-      restaurant_email: order.restaurants?.email,
+      restaurant_name: (order.restaurants as any)?.name || 'Restaurant',
+      restaurant_address: (order.restaurants as any)?.address,
+      restaurant_phone: (order.restaurants as any)?.phone_number,
+      restaurant_email: (order.restaurants as any)?.email,
       subtotal,
       handling_charge: handlingCharge,
       payment_gateway_charge: paymentGatewayCharge,
