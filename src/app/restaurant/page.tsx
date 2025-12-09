@@ -638,12 +638,12 @@ export default function RestaurantDashboard() {
               Here's your restaurant dashboard overview for today.
             </p>
           </div>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 lg:gap-4">
+          <div className="flex flex-wrap items-center gap-2">
             {/* Restaurant Status Toggle */}
-            <div className="flex items-center gap-1 lg:gap-3 px-2 lg:px-4 py-1 lg:py-2 bg-gray-50 rounded-lg border">
+            <div className="flex items-center gap-1 lg:gap-3 px-2 lg:px-4 py-1.5 lg:py-2 bg-gray-50 rounded-lg border">
               <div className="flex items-center gap-1 lg:gap-2">
-                <Store className="w-3 h-3 lg:w-4 lg:h-4 text-gray-600" />
-                <span className="text-xs lg:text-sm font-medium text-gray-700 hidden sm:inline">Restaurant</span>
+                <Store className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-gray-600" />
+                <span className="text-xs lg:text-sm font-medium text-gray-700 hidden md:inline">Restaurant</span>
               </div>
               <button
                 onClick={toggleRestaurantStatus}
@@ -662,10 +662,10 @@ export default function RestaurantDashboard() {
             </div>
 
             {/* Online Ordering Toggle */}
-            <div className="flex items-center gap-1 lg:gap-3 px-2 lg:px-4 py-1 lg:py-2 bg-gray-50 rounded-lg border">
+            <div className="flex items-center gap-1 lg:gap-3 px-2 lg:px-4 py-1.5 lg:py-2 bg-gray-50 rounded-lg border">
               <div className="flex items-center gap-1 lg:gap-2">
-                <Bike className="w-3 h-3 lg:w-4 lg:h-4 text-gray-600" />
-                <span className="text-xs lg:text-sm font-medium text-gray-700 hidden sm:inline">Online Orders</span>
+                <Bike className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-gray-600" />
+                <span className="text-xs lg:text-sm font-medium text-gray-700 hidden md:inline">Online Orders</span>
               </div>
               <button
                 onClick={toggleOnlineOrdering}
@@ -689,14 +689,14 @@ export default function RestaurantDashboard() {
             {/* Printer Connection Toggle */}
             <PrinterConnectionToggle />
 
-            <div className="hidden lg:flex items-center gap-2 text-sm text-gray-500">
+            <div className="hidden xl:flex items-center gap-2 text-sm text-gray-500">
               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
               <span>Live Data</span>
             </div>
             <button
               onClick={fetchDashboardStats}
               disabled={loading}
-              className="flex items-center gap-1 lg:gap-2 px-2 lg:px-3 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition disabled:opacity-50"
+              className="flex items-center gap-1 lg:gap-2 px-2 lg:px-3 py-1.5 lg:py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition disabled:opacity-50"
             >
               <RefreshCw className={`w-3 h-3 lg:w-4 lg:h-4 ${loading ? 'animate-spin' : ''}`} />
               <span className="text-xs lg:text-sm">Refresh</span>
@@ -712,7 +712,7 @@ export default function RestaurantDashboard() {
       <PaymentDisabledBanner />
 
       {/* Real-time Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-6">
+      <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-6">
         <motion.div
           className="bg-white p-3 lg:p-6 rounded-2xl lg:rounded-3xl shadow border border-gray-200"
           initial={{ opacity: 0, y: 20 }}
