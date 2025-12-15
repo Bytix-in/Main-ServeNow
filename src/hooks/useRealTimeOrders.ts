@@ -16,6 +16,13 @@ interface Order {
   unique_order_id: string;
   created_at: string;
   updated_at: string;
+  waiter_id?: string | null;
+  waiter_name?: string | null;
+  order_source?: 'online' | 'waiter' | 'admin';
+  is_locked?: boolean;
+  locked_at?: string | null;
+  locked_by?: string | null;
+  version?: number;
 }
 
 interface UseRealTimeOrdersProps {

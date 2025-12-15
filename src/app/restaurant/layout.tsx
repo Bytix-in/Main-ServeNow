@@ -13,11 +13,15 @@ import {
   Menu,
   BarChart3,
   X,
-  Settings
+  Settings,
+  Users,
+  ChevronDown,
+  ChevronRight
 } from 'lucide-react'
 import { RestaurantProtectedRoute } from '@/components/auth/RestaurantProtectedRoute'
 import { useAuth } from '@/contexts/AuthContext'
 import GlobalOrderNotifications from '@/components/restaurant/GlobalOrderNotifications'
+import KOTAutoPrint from '@/components/restaurant/KOTAutoPrint'
 import { RedirectCheck } from './redirect-check'
 
 export default function RestaurantLayout({
@@ -54,6 +58,7 @@ export default function RestaurantLayout({
           {children}
         </RestaurantLayoutContent>
         <GlobalOrderNotifications />
+        <KOTAutoPrint />
       </RestaurantProtectedRoute>
     </>
   )
@@ -68,6 +73,7 @@ function RestaurantLayoutContent({
   const { user, signOut } = useAuth()
   const [collapsed, setCollapsed] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [waitersDropdownOpen, setWaitersDropdownOpen] = useState(false)
 
   // Initialize sidebar state based on screen size
   useEffect(() => {
@@ -222,6 +228,45 @@ function RestaurantLayoutContent({
               <BarChart3 className="w-5 h-5 flex-shrink-0" />
               {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Analytics</span>}
             </Link>
+
+            {/* Waiters Section with Dropdown */}
+            <div className="space-y-1">
+              <button
+                onClick={() => setWaitersDropdownOpen(!waitersDropdownOpen)}
+                className={`flex items-center justify-between w-full px-2 py-2 rounded-xl transition cursor-pointer ${pathname?.startsWith('/restaurant/waiters') ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
+              >
+                <div className="flex items-center gap-3">
+                  <Users className="w-5 h-5 flex-shrink-0" />
+                  {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Manage Waiters</span>}
+                </div>
+                {(!collapsed || mobileMenuOpen) && (
+                  waitersDropdownOpen ? 
+                    <ChevronDown className="w-4 h-4 flex-shrink-0" /> : 
+                    <ChevronRight className="w-4 h-4 flex-shrink-0" />
+                )}
+              </button>
+              
+              {/* Dropdown Menu */}
+              {waitersDropdownOpen && (!collapsed || mobileMenuOpen) && (
+                <div className="ml-8 space-y-1">
+                  <Link
+                    href="/restaurant/waiters"
+                    className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/waiters' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'}`}
+                  >
+                    <Users className="w-4 h-4 flex-shrink-0" />
+                    <span className="text-sm font-medium">Waiter List</span>
+                  </Link>
+                  
+                  <Link
+                    href="/restaurant/waiters/analytics"
+                    className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/waiters/analytics' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'}`}
+                  >
+                    <BarChart3 className="w-4 h-4 flex-shrink-0" />
+                    <span className="text-sm font-medium">Waiter Analytics</span>
+                  </Link>
+                </div>
+              )}
+            </div>
 
           </div>
           <div className={`mt-6 px-4 ${collapsed && !mobileMenuOpen ? 'hidden' : ''}`}>

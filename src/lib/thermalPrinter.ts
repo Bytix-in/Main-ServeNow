@@ -3,6 +3,39 @@
  * Supports ESC/POS commands for MT580P and similar thermal printers
  */
 
+// Web Bluetooth API type declarations
+declare global {
+  interface Navigator {
+    bluetooth: {
+      requestDevice(options: {
+        filters?: Array<{ namePrefix?: string; name?: string; services?: string[] }>
+        optionalServices?: string[]
+      }): Promise<BluetoothDevice>
+    }
+  }
+
+  interface BluetoothDevice {
+    id: string
+    name?: string
+    gatt?: BluetoothRemoteGATTServer
+  }
+
+  interface BluetoothRemoteGATTServer {
+    connected: boolean
+    connect(): Promise<BluetoothRemoteGATTServer>
+    disconnect(): void
+    getPrimaryService(service: string): Promise<BluetoothRemoteGATTService>
+  }
+
+  interface BluetoothRemoteGATTService {
+    getCharacteristic(characteristic: string): Promise<BluetoothRemoteGATTCharacteristic>
+  }
+
+  interface BluetoothRemoteGATTCharacteristic {
+    writeValue(value: BufferSource): Promise<void>
+  }
+}
+
 export interface ThermalPrinterConfig {
   paperWidth: number // in mm (58mm or 80mm)
   encoding: string
@@ -42,10 +75,6 @@ class ThermalPrinterService {
     encoding: 'utf-8'
   }
 
-  // ESC/POS Commands
-  private readonly ESC = '\x1B'
-  private readonly GS = '\x1D'
-  
   // Command constants
   private readonly COMMANDS = {
     INIT: '\x1B\x40', // Initialize printer
@@ -371,6 +400,155 @@ class ThermalPrinterService {
     await this.printSeparator()
     await this.sendData(this.COMMANDS.FEED_LINE.repeat(3))
     await this.sendData(this.COMMANDS.CUT_PAPER_PARTIAL)
+  }
+
+  /**
+   * Print KOT (Kitchen Order Ticket) to thermal printer
+   */
+  async printKOT(kot: {
+    kot_number: string
+    order_id: string
+    kot_type: 'NEW' | 'ADDON' | 'CANCEL'
+    created_at: string
+    table_number?: string
+    waiter_name?: string
+    items: Array<{
+      dish_name: string
+      quantity: number
+      quantity_option_label?: string
+      price: number
+      notes?: string
+    }>
+    special_instructions?: string
+  }): Promise<void> {
+    if (!this.isConnected()) {
+      throw new Error('Printer not connected. Please connect first.')
+    }
+
+    try {
+      // Initialize printer
+      await this.sendData(this.COMMANDS.INIT)
+
+      // KOT Header - Large and Bold
+      await this.printText('ServeNow KOT', {
+        align: 'center',
+        bold: true,
+        doubleHeight: true
+      })
+
+      await this.printText('') // Empty line
+
+      // KOT Number and Date/Time on same line - normal size
+      const date = new Date(kot.created_at)
+      const dateStr = date.toLocaleDateString('en-IN', { 
+        day: '2-digit', 
+        month: '2-digit', 
+        year: 'numeric' 
+      })
+      const timeStr = date.toLocaleTimeString('en-IN', { 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: true 
+      })
+      
+      // Print KOT number and date/time in compact format
+      await this.printText(`${kot.kot_number} ${dateStr} ${timeStr}`)
+
+      await this.printSeparator()
+
+      // Order ID
+      await this.printText(`Order ID: ${kot.order_id.substring(0, 8).toUpperCase()}`)
+
+      // Customer Name (if available from special instructions or order)
+      if (kot.waiter_name) {
+        await this.printText(`Customer: ${kot.waiter_name}`)
+      }
+
+      // Table Number
+      if (kot.table_number) {
+        await this.printText(`Table No.: ${kot.table_number}`)
+      }
+
+      await this.printSeparator()
+
+      // Items Header - Table format
+      const width = this.config.paperWidth === 58 ? 32 : 48
+      const slNoWidth = 6
+      const qtyWidth = 4
+      const itemNameWidth = width - slNoWidth - qtyWidth
+      
+      // Header
+      const headerSlNo = 'Sl.No'.padEnd(slNoWidth)
+      const headerItem = 'Item Name'.padEnd(itemNameWidth)
+      const headerQty = 'Qty.'
+      await this.printText(headerSlNo + headerItem + headerQty)
+
+      await this.printSeparator()
+
+      // List items in simple format
+      for (let i = 0; i < kot.items.length; i++) {
+        const item = kot.items[i]
+        const slNo = (i + 1).toString().padEnd(slNoWidth)
+        const itemName = item.dish_name.length > itemNameWidth 
+          ? item.dish_name.substring(0, itemNameWidth - 3) + '...'
+          : item.dish_name.padEnd(itemNameWidth)
+        const qty = item.quantity.toString()
+        
+        // Format: Sl.No  Item Name  Qty
+        await this.printText(slNo + itemName + qty)
+        
+        // Add quantity option if available
+        if (item.quantity_option_label) {
+          await this.printText(`   (${item.quantity_option_label})`)
+        }
+        
+        // Add notes if available
+        if (item.notes) {
+          await this.printText(`   Note: ${item.notes}`)
+        }
+      }
+
+      await this.printSeparator()
+
+      // Special Instructions / Notes (if available)
+      console.log('📝 Checking special instructions:', {
+        has_field: !!kot.special_instructions,
+        value: kot.special_instructions,
+        trimmed: kot.special_instructions?.trim(),
+        will_print: !!(kot.special_instructions && kot.special_instructions.trim())
+      })
+      
+      if (kot.special_instructions && kot.special_instructions.trim()) {
+        console.log('✅ Printing special instructions:', kot.special_instructions)
+        await this.printText('') // Empty line
+        await this.printText('SPECIAL INSTRUCTIONS:', {
+          bold: true
+        })
+        await this.printText(kot.special_instructions)
+        await this.printText('') // Empty line
+        await this.printSeparator()
+      } else {
+        console.log('⚠️ No special instructions to print')
+      }
+
+      // Total Items
+      const totalItems = kot.items.reduce((sum, item) => sum + item.quantity, 0)
+      await this.printText(`Total Items: ${totalItems}`, {
+        align: 'center',
+        bold: true
+      })
+
+      await this.printSeparator('-')
+
+      // Feed and cut
+      await this.sendData(this.COMMANDS.FEED_LINE.repeat(3))
+      await this.sendData(this.COMMANDS.CUT_PAPER_PARTIAL)
+
+      console.log('✅ KOT printed successfully')
+    } catch (error) {
+      console.error('Failed to print KOT:', error)
+      throw new Error(`KOT print failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
+    }
   }
 }
 
