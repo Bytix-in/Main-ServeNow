@@ -90,9 +90,6 @@ export async function POST(request: NextRequest) {
     // Generate unique order ID
     const uniqueOrderId = generateOrderId()
 
-    // Log customer note for debugging
-    console.log('📝 Creating order with customer note:', body.customer_note)
-
     // Create order
     const { data: order, error: orderError } = await supabaseAdmin
       .from('orders')

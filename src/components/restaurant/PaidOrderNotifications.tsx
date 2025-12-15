@@ -77,7 +77,6 @@ export default function PaidOrderNotifications({ restaurantId }: PaidOrderNotifi
       const result = await response.json();
       
       if (result.success) {
-        console.log('Test paid order created:', result.order);
         // The notification will be triggered automatically by the real-time listener
       } else {
         console.error('Failed to create test order:', result.error);

@@ -204,8 +204,6 @@ export function useWaiterOrders() {
           filter: `waiter_id=eq.${waiter.id}`
         },
         (payload) => {
-          console.log('Order change detected:', payload)
-          
           // Refresh orders with current filters when any change occurs
           fetchOrders(currentFilters)
         }
