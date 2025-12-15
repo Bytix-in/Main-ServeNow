@@ -194,6 +194,9 @@ export type Database = {
           payment_id: string | null
           payment_gateway_order_id: string | null
           unique_order_id: string | null
+          waiter_id: string | null
+          waiter_name: string | null
+          order_source: 'online' | 'waiter' | 'admin'
           created_at: string
           updated_at: string
         }
@@ -217,6 +220,9 @@ export type Database = {
           payment_id?: string | null
           payment_gateway_order_id?: string | null
           unique_order_id?: string | null
+          waiter_id?: string | null
+          waiter_name?: string | null
+          order_source?: 'online' | 'waiter' | 'admin'
           created_at?: string
           updated_at?: string
         }
@@ -240,6 +246,9 @@ export type Database = {
           payment_id?: string | null
           payment_gateway_order_id?: string | null
           unique_order_id?: string | null
+          waiter_id?: string | null
+          waiter_name?: string | null
+          order_source?: 'online' | 'waiter' | 'admin'
           updated_at?: string
         }
       }
@@ -489,6 +498,113 @@ export type Database = {
           order_id?: string
           quantity_reserved?: number
           expires_at?: string
+          created_at?: string
+        }
+      }
+      waiter_accounts: {
+        Row: {
+          id: string
+          restaurant_id: string
+          waiter_name: string
+          waiter_id: string
+          waiter_password_hash: string
+          phone_number: string | null
+          email: string | null
+          is_active: boolean
+          created_at: string
+          updated_at: string
+          last_login_at: string | null
+          login_session_token: string | null
+        }
+        Insert: {
+          id?: string
+          restaurant_id: string
+          waiter_name: string
+          waiter_id: string
+          waiter_password_hash: string
+          phone_number?: string | null
+          email?: string | null
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+          last_login_at?: string | null
+          login_session_token?: string | null
+        }
+        Update: {
+          id?: string
+          restaurant_id?: string
+          waiter_name?: string
+          waiter_id?: string
+          waiter_password_hash?: string
+          phone_number?: string | null
+          email?: string | null
+          is_active?: boolean
+          updated_at?: string
+          last_login_at?: string | null
+          login_session_token?: string | null
+        }
+      }
+      waiter_sessions: {
+        Row: {
+          id: string
+          waiter_id: string
+          session_token: string
+          device_info: string | null
+          ip_address: string | null
+          expires_at: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          waiter_id: string
+          session_token: string
+          device_info?: string | null
+          ip_address?: string | null
+          expires_at: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          waiter_id?: string
+          session_token?: string
+          device_info?: string | null
+          ip_address?: string | null
+          expires_at?: string
+          created_at?: string
+        }
+      }
+      waiter_payment_logs: {
+        Row: {
+          id: string
+          restaurant_id: string
+          waiter_id: string
+          order_id: string
+          payment_method: 'cash' | 'upi' | 'card'
+          amount: number
+          payment_status: string
+          notes: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          restaurant_id: string
+          waiter_id: string
+          order_id: string
+          payment_method: 'cash' | 'upi' | 'card'
+          amount: number
+          payment_status?: string
+          notes?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          restaurant_id?: string
+          waiter_id?: string
+          order_id?: string
+          payment_method?: 'cash' | 'upi' | 'card'
+          amount?: number
+          payment_status?: string
+          notes?: string | null
           created_at?: string
         }
       }

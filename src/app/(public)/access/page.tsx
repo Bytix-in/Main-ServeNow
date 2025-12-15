@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Shield, Key, Users, Settings, ArrowRight, Lock, CheckCircle } from 'lucide-react'
+import { Shield, Key, Users, Settings, ArrowRight, Lock, CheckCircle, UserCheck } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Comfortaa } from 'next/font/google'
 
@@ -22,6 +22,20 @@ export default function AccessPage() {
       ],
       link: '/auth/restaurant-login',
       color: 'blue'
+    },
+    {
+      icon: UserCheck,
+      title: 'Waiter Access',
+      description: 'Mobile-optimized portal for waiters to manage orders and payments',
+      features: [
+        'Browse menu and take orders',
+        'Manage customer orders',
+        'Process payments',
+        'View order history',
+        'Track daily statistics'
+      ],
+      link: '/waiter/login',
+      color: 'green'
     },
     {
       icon: Shield,
@@ -48,6 +62,13 @@ export default function AccessPage() {
           iconBorder: 'border-blue-500/30',
           iconColor: 'text-blue-400',
           dotColor: 'bg-blue-400'
+        }
+      case 'green':
+        return {
+          iconBg: 'bg-green-500/20',
+          iconBorder: 'border-green-500/30',
+          iconColor: 'text-green-400',
+          dotColor: 'bg-green-400'
         }
       case 'purple':
         return {
@@ -103,7 +124,7 @@ export default function AccessPage() {
         {/* Access Level Cards */}
         <section className="bg-black/20 backdrop-blur-md py-20">
           <div className="container mx-auto px-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto mb-16">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-7xl mx-auto mb-16">
               {accessLevels.map((level, index) => {
                 const colorClasses = getColorClasses(level.color)
                 return (

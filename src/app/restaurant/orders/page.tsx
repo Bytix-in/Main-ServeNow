@@ -9,6 +9,8 @@ import { useRealTimeOrders } from '@/hooks/useRealTimeOrders';
 import { useWaiterCallNotifications } from '@/hooks/useWaiterCallNotifications';
 import OrderDetailsModal from '@/components/restaurant/OrderDetailsModal';
 import InvoicePreviewModal from '@/components/restaurant/InvoicePreviewModal';
+import LockOrderButton from '@/components/restaurant/LockOrderButton';
+import OrderEditHistory from '@/components/restaurant/OrderEditHistory';
 import { notificationManager } from "@/utils/notifications";
 
 
@@ -29,6 +31,13 @@ interface Order {
   unique_order_id: string;
   created_at: string;
   updated_at: string;
+  waiter_id?: string | null;
+  waiter_name?: string | null;
+  order_source?: 'online' | 'waiter' | 'admin';
+  is_locked?: boolean;
+  locked_at?: string | null;
+  locked_by?: string | null;
+  version?: number;
 }
 
 interface MenuItem {
@@ -847,7 +856,10 @@ export default function OrdersManagementPage() {
 
 
   // Utility functions
-  const formatCurrency = (amount: number) => {
+  const formatCurrency = (amount: number | undefined | null) => {
+    if (amount === undefined || amount === null || isNaN(amount)) {
+      return 'Rs. 0.00';
+    }
     return `Rs. ${amount.toFixed(2)}`;
   };
 
@@ -1139,7 +1151,7 @@ export default function OrdersManagementPage() {
                         {formatTime(order.created_at)}
                       </div>
                     </div>
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-center space-x-2 flex-wrap gap-1">
                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(order.status)}`}>
                         {getStatusLabel(order.status)}
                       </span>
@@ -1148,6 +1160,11 @@ export default function OrdersManagementPage() {
                           ? `PAID${order.payment_method ? ` (${order.payment_method === 'cash' ? 'Cash' : 'Online'})` : ''}` 
                           : order.payment_status.toUpperCase()}
                       </span>
+                      {order.is_locked && (
+                        <span className="px-2 py-1 rounded-full text-xs font-medium bg-gray-200 text-gray-800 flex items-center gap-1">
+                          🔒 LOCKED
+                        </span>
+                      )}
                     </div>
                   </div>  
                 
@@ -1160,6 +1177,12 @@ export default function OrdersManagementPage() {
                     <div>
                       <p className="text-xs lg:text-sm text-gray-600">Table</p>
                       <p className="font-medium text-sm lg:text-base">Table {order.table_number}</p>
+                      {order.waiter_name && (
+                        <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+                          <span>👤</span>
+                          <span>Waiter: {order.waiter_name}</span>
+                        </p>
+                      )}
                     </div>
                     <div>
                       <p className="text-xs lg:text-sm text-gray-600">Total Amount</p>
@@ -1178,6 +1201,16 @@ export default function OrdersManagementPage() {
                       ))}
                     </div>
                   </div>
+
+                  {/* Special Instructions */}
+                  {order.customer_note && (
+                    <div className="mb-3 bg-amber-50 border border-amber-200 rounded-lg p-3">
+                      <p className="text-xs font-semibold text-amber-800 mb-1 flex items-center gap-1">
+                        📝 Special Instructions
+                      </p>
+                      <p className="text-sm text-gray-900 italic">"{order.customer_note}"</p>
+                    </div>
+                  )}
 
                   <div className="flex items-center justify-between">
                     <div className="text-sm text-gray-500">
@@ -1210,79 +1243,34 @@ export default function OrdersManagementPage() {
                         </button>
                       )}
                       
-                      {/* Only show status buttons if payment is completed */}
-                      {order.payment_status === 'completed' && (
-                        <>
-                          {order.status === 'pending' && (
-                            <button
-                              onClick={() => updateOrderStatus(order.id, 'in_progress')}
-                              disabled={updatingOrders.has(order.id)}
-                              className={`px-2 lg:px-3 py-1 text-xs rounded transition flex items-center gap-1 ${
-                                updatingOrders.has(order.id)
-                                  ? 'bg-gray-400 text-white cursor-not-allowed'
-                                  : 'bg-green-600 text-white hover:bg-green-700'
-                              }`}
-                            >
-                              {updatingOrders.has(order.id) ? (
-                                <>
-                                  <div className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin"></div>
-                                  <span className="hidden sm:inline">Updating...</span>
-                                </>
-                              ) : (
-                                <>
-                                  <span className="hidden sm:inline">Accept Order</span>
-                                  <span className="sm:hidden">Accept</span>
-                                </>
-                              )}
-                            </button>
-                          )}
-                          {order.status === 'in_progress' && (
-                            <button
-                              onClick={() => updateOrderStatus(order.id, 'completed')}
-                              disabled={updatingOrders.has(order.id)}
-                              className={`px-2 lg:px-3 py-1 text-xs rounded transition flex items-center gap-1 ${
-                                updatingOrders.has(order.id)
-                                  ? 'bg-gray-400 text-white cursor-not-allowed'
-                                  : 'bg-blue-600 text-white hover:bg-blue-700'
-                              }`}
-                            >
-                              {updatingOrders.has(order.id) ? (
-                                <>
-                                  <div className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin"></div>
-                                  <span className="hidden sm:inline">Updating...</span>
-                                </>
-                              ) : (
-                                <>
-                                  <span className="hidden sm:inline">Mark Ready</span>
-                                  <span className="sm:hidden">Ready</span>
-                                </>
-                              )}
-                            </button>
-                          )}
-                          {order.status === 'completed' && (
-                            <button
-                              onClick={() => updateOrderStatus(order.id, 'served')}
-                              disabled={updatingOrders.has(order.id)}
-                              className={`px-2 lg:px-3 py-1 text-xs rounded transition flex items-center gap-1 ${
-                                updatingOrders.has(order.id)
-                                  ? 'bg-gray-400 text-white cursor-not-allowed'
-                                  : 'bg-gray-600 text-white hover:bg-gray-700'
-                              }`}
-                            >
-                              {updatingOrders.has(order.id) ? (
-                                <>
-                                  <div className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin"></div>
-                                  <span className="hidden sm:inline">Updating...</span>
-                                </>
-                              ) : (
-                                <>
-                                  <span className="hidden sm:inline">Mark Served</span>
-                                  <span className="sm:hidden">Served</span>
-                                </>
-                              )}
-                            </button>
-                          )}
-                        </>
+                      {/* Lock Order Button - Show directly for dine-in orders (no status progression) */}
+                      {!order.is_locked && (
+                        <LockOrderButton
+                          orderId={order.id}
+                          orderNumber={order.unique_order_id}
+                          isLocked={order.is_locked || false}
+                          lockedAt={order.locked_at || undefined}
+                          onSuccess={refreshOrders}
+                        />
+                      )}
+                      
+                      {/* Show locked indicator */}
+                      {order.is_locked && (
+                        <LockOrderButton
+                          orderId={order.id}
+                          orderNumber={order.unique_order_id}
+                          isLocked={true}
+                          lockedAt={order.locked_at || undefined}
+                          onSuccess={refreshOrders}
+                        />
+                      )}
+                      
+                      {/* Edit History Button - Show for waiter orders */}
+                      {order.order_source === 'waiter' && order.waiter_id && (
+                        <OrderEditHistory
+                          orderId={order.id}
+                          orderNumber={order.unique_order_id}
+                        />
                       )} 
                      
                       {/* Show payment status message for unpaid orders */}
@@ -1847,7 +1835,7 @@ export default function OrdersManagementPage() {
                 </p>
               </div>
 
-              {/* Payment Method Selection */}
+              {/* Payment Method Selection - Only for Online Orders */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-3">
                   Payment Method *
@@ -1862,11 +1850,11 @@ export default function OrdersManagementPage() {
                     }`}
                   >
                     <div className="flex items-center justify-center mb-2">
-                      <span className="text-3xl">💵</span>
+                      <span className="text-3xl">🍽️</span>
                     </div>
                     <div className="text-center">
-                      <h3 className="font-medium text-gray-900">Cash Payment</h3>
-                      <p className="text-sm text-gray-600 mt-1">Customer pays in cash</p>
+                      <h3 className="font-medium text-gray-900">Dine-In Order</h3>
+                      <p className="text-sm text-gray-600 mt-1">Pay later at counter</p>
                       {manualOrder.paymentMethod === 'cash' && (
                         <div className="mt-2 flex items-center justify-center">
                           <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
@@ -1889,7 +1877,7 @@ export default function OrdersManagementPage() {
                     </div>
                     <div className="text-center">
                       <h3 className="font-medium text-gray-900">Online Payment</h3>
-                      <p className="text-sm text-gray-600 mt-1">UPI, Card, or Digital wallet</p>
+                      <p className="text-sm text-gray-600 mt-1">Pay now via gateway</p>
                       {manualOrder.paymentMethod === 'online' && (
                         <div className="mt-2 flex items-center justify-center">
                           <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
@@ -1906,9 +1894,9 @@ export default function OrdersManagementPage() {
                     <div className="flex items-start gap-2">
                       <span className="text-green-600 mt-0.5">✅</span>
                       <div>
-                        <p className="text-sm font-medium text-gray-900">Cash Payment Selected</p>
+                        <p className="text-sm font-medium text-gray-900">Dine-In Order Selected</p>
                         <p className="text-xs text-gray-600 mt-1">
-                          Order will be marked as paid immediately. Collect cash from customer when serving.
+                          Order will be created without payment. Select payment method (Cash/UPI/Card) when completing the order after customer finishes eating.
                         </p>
                       </div>
                     </div>
@@ -1918,7 +1906,7 @@ export default function OrdersManagementPage() {
                       <div>
                         <p className="text-sm font-medium text-gray-900">Online Payment Selected</p>
                         <p className="text-xs text-gray-600 mt-1">
-                          Customer will need to complete payment online. A 2.4% payment gateway charge will be added to the total. Order will be pending until payment is confirmed.
+                          Customer will complete payment online now. A 2.4% payment gateway charge will be added. Order will be pending until payment is confirmed.
                         </p>
                       </div>
                     </div>
