@@ -99,7 +99,7 @@ export default function OrdersManagementPage() {
     }
   });
 
-  
+
 
   // Invoice preview modal state
   const [showInvoicePreview, setShowInvoicePreview] = useState(false);
@@ -143,8 +143,8 @@ export default function OrdersManagementPage() {
     resetNewOrdersCount,
     updateOrderOptimistically
   } = useRealTimeOrders({
-    restaurantId: user?.restaurantId || '', 
-   onNewOrder: async (order) => {
+    restaurantId: user?.restaurantId || '',
+    onNewOrder: async (order) => {
       // Add to activity feed for all orders (but specify if payment is completed)
       if ((window as any).addOrderActivity) {
         (window as any).addOrderActivity({
@@ -190,7 +190,7 @@ export default function OrdersManagementPage() {
     if ('Notification' in window) {
       setNotificationPermission(Notification.permission);
     }
-    
+
     // Preload Razorpay SDK
     if (typeof window !== 'undefined' && !(window as any).Razorpay) {
       console.log('⏳ Waiting for Razorpay SDK to load...');
@@ -200,7 +200,7 @@ export default function OrdersManagementPage() {
           clearInterval(checkRazorpay);
         }
       }, 100);
-      
+
       // Clear interval after 30 seconds
       setTimeout(() => clearInterval(checkRazorpay), 30000);
     } else if ((window as any).Razorpay) {
@@ -216,7 +216,7 @@ export default function OrdersManagementPage() {
       color: "text-orange-500",
       bg: "bg-orange-50",
       icon: "🔔",
-    },    {
+    }, {
 
       label: "Preparing",
       count: statusCounts.in_progress,
@@ -281,7 +281,7 @@ export default function OrdersManagementPage() {
       if ('Notification' in window) {
         const permission = await Notification.requestPermission();
         setNotificationPermission(permission);
-        
+
         if (permission === 'denied') {
           alert('Notifications are blocked. Please enable them in your browser settings to receive order alerts.');
         }
@@ -317,7 +317,7 @@ export default function OrdersManagementPage() {
     return new Promise<boolean>((resolve) => {
       const interval = setInterval(async () => {
         attempts++;
-        
+
         // Check if payment window is closed
         if (paymentWindow && paymentWindow.closed) {
           clearInterval(interval);
@@ -329,7 +329,7 @@ export default function OrdersManagementPage() {
         }
 
         const isCompleted = await checkPaymentStatus();
-        
+
         if (isCompleted) {
           clearInterval(interval);
           setWaitingForPayment(false);
@@ -366,10 +366,10 @@ export default function OrdersManagementPage() {
       setIsCreatingOrder(true);
 
       // Calculate subtotal
-      const subtotal = manualOrder.items.reduce((total, item) => 
+      const subtotal = manualOrder.items.reduce((total, item) =>
         total + (item.price * item.quantity), 0
       );
-      
+
       // Calculate total amount (including gateway charge for online payments)
       const gatewayCharge = manualOrder.paymentMethod === 'online' ? subtotal * 0.024 : 0;
       const totalAmount = subtotal + gatewayCharge;
@@ -385,7 +385,7 @@ export default function OrdersManagementPage() {
           }
           return result;
         };
-        
+
         const uniqueOrderId = generateUniqueOrderId();
 
         // Prepare order data for cash payment
@@ -476,14 +476,14 @@ export default function OrdersManagementPage() {
 
         if (!response.ok) {
           let errorMessage = result.error || 'Failed to create payment';
-          
+
           // Provide more specific error messages
           if (result.error?.includes('credentials')) {
             errorMessage = 'Payment gateway not configured. Please contact administrator.';
           } else if (result.error?.includes('Cashfree')) {
             errorMessage = 'Payment gateway error. Please try again or contact support.';
           }
-          
+
           throw new Error(errorMessage);
         }
 
@@ -507,9 +507,9 @@ export default function OrdersManagementPage() {
             console.log('💳 Razorpay Order ID:', result.razorpay_order_id);
             console.log('💳 Razorpay Key ID:', result.razorpay_key_id);
             console.log('💳 Amount:', result.amount);
-            
+
             setPaymentOrderId(result.order_id);
-            
+
             // Open Razorpay immediately without waiting
             if (typeof window !== 'undefined' && (window as any).Razorpay) {
               // Razorpay is already loaded, open immediately
@@ -522,10 +522,10 @@ export default function OrdersManagementPage() {
                 order_id: result.razorpay_order_id,
                 handler: async function (response: any) {
                   console.log('✅ Payment successful:', response);
-                  
+
                   // Show loading state
                   setWaitingForPayment(true);
-                  
+
                   // Verify payment
                   try {
                     const verifyResponse = await fetch('/api/verify-payment', {
@@ -537,11 +537,11 @@ export default function OrdersManagementPage() {
                         orderId: result.order_id
                       })
                     });
-                    
+
                     const verifyResult = await verifyResponse.json();
-                    
+
                     console.log('🔍 Verification result:', verifyResult);
-                    
+
                     if (verifyResult.success && verifyResult.payment_status === 'completed') {
                       // Payment verified successfully
                       setWaitingForPayment(false);
@@ -560,7 +560,7 @@ export default function OrdersManagementPage() {
                       // Payment is still pending, wait a bit and check again
                       console.log('⏳ Payment pending, checking again in 2 seconds...');
                       await new Promise(resolve => setTimeout(resolve, 2000));
-                      
+
                       // Check again
                       const recheckResponse = await fetch('/api/verify-payment', {
                         method: 'POST',
@@ -571,10 +571,10 @@ export default function OrdersManagementPage() {
                           orderId: result.order_id
                         })
                       });
-                      
+
                       const recheckResult = await recheckResponse.json();
                       console.log('🔍 Recheck result:', recheckResult);
-                      
+
                       if (recheckResult.success && recheckResult.payment_status === 'completed') {
                         setWaitingForPayment(false);
                         setShowAddOrderModal(false);
@@ -603,7 +603,7 @@ export default function OrdersManagementPage() {
                   }
                 },
                 modal: {
-                  ondismiss: function() {
+                  ondismiss: function () {
                     console.log('❌ Payment cancelled by user');
                     setWaitingForPayment(false);
                     setIsCreatingOrder(false);
@@ -614,14 +614,14 @@ export default function OrdersManagementPage() {
                   color: '#3B82F6'
                 }
               };
-              
+
               const razorpay = new (window as any).Razorpay(options);
               razorpay.open();
             } else {
               // Razorpay not loaded yet, show error
               throw new Error('Payment system not ready. Please refresh the page and try again.');
             }
-            
+
             setPaymentOrderId(null);
           }
         }
@@ -632,7 +632,7 @@ export default function OrdersManagementPage() {
       if (error instanceof Error) {
         userMessage = error.message;
       }
-      
+
       alert(`Failed to create order: ${userMessage}`);
     } finally {
       setIsCreatingOrder(false);
@@ -710,7 +710,7 @@ export default function OrdersManagementPage() {
 
   // Get manual order subtotal (without gateway charges)
   const getManualOrderSubtotal = () => {
-    return manualOrder.items.reduce((total, item) => 
+    return manualOrder.items.reduce((total, item) =>
       total + (item.price * item.quantity), 0
     );
   };
@@ -729,7 +729,7 @@ export default function OrdersManagementPage() {
   const updatePaymentStatus = async (orderId: string, newPaymentStatus: 'completed' | 'pending') => {
     // Prevent multiple simultaneous updates for the same order
     if (updatingOrders.has(orderId)) return;
-    
+
     // Find the order
     const order = orders.find(o => o.id === orderId);
     if (!order) return;
@@ -738,16 +738,16 @@ export default function OrdersManagementPage() {
     setUpdatingOrders(prev => new Set(prev).add(orderId));
 
     // Optimistic update - immediately update the UI
-    updateOrderOptimistically(orderId, { 
-      payment_status: newPaymentStatus, 
-      updated_at: new Date().toISOString() 
+    updateOrderOptimistically(orderId, {
+      payment_status: newPaymentStatus,
+      updated_at: new Date().toISOString()
     });
 
     try {
       // Make the database update
       const { error } = await supabase
         .from('orders')
-        .update({ 
+        .update({
           payment_status: newPaymentStatus,
           updated_at: new Date().toISOString()
         })
@@ -768,11 +768,11 @@ export default function OrdersManagementPage() {
 
     } catch (error) {
       // Revert optimistic update on error
-      updateOrderOptimistically(orderId, { 
-        payment_status: order.payment_status, 
-        updated_at: order.updated_at 
+      updateOrderOptimistically(orderId, {
+        payment_status: order.payment_status,
+        updated_at: order.updated_at
       });
-      
+
       alert('Failed to update payment status. Please try again.');
     } finally {
       // Remove from updating set after a short delay to show success state
@@ -790,7 +790,7 @@ export default function OrdersManagementPage() {
   const updateOrderStatus = async (orderId: string, newStatus: Order['status']) => {
     // Prevent multiple simultaneous updates for the same order
     if (updatingOrders.has(orderId)) return;
-    
+
     // Find the order
     const order = orders.find(o => o.id === orderId);
     if (!order) return;
@@ -799,16 +799,16 @@ export default function OrdersManagementPage() {
     setUpdatingOrders(prev => new Set(prev).add(orderId));
 
     // Optimistic update - immediately update the UI
-    updateOrderOptimistically(orderId, { 
-      status: newStatus, 
-      updated_at: new Date().toISOString() 
+    updateOrderOptimistically(orderId, {
+      status: newStatus,
+      updated_at: new Date().toISOString()
     });
 
     try {
       // Make the database update
       const { error } = await supabase
         .from('orders')
-        .update({ 
+        .update({
           status: newStatus,
           updated_at: new Date().toISOString()
         })
@@ -829,11 +829,11 @@ export default function OrdersManagementPage() {
 
     } catch (error) {
       // Revert optimistic update on error
-      updateOrderOptimistically(orderId, { 
-        status: order.status, 
-        updated_at: order.updated_at 
+      updateOrderOptimistically(orderId, {
+        status: order.status,
+        updated_at: order.updated_at
       });
-      
+
       alert('Failed to update order status. Please try again.');
     } finally {
       // Remove from updating set after a short delay to show success state
@@ -912,7 +912,7 @@ export default function OrdersManagementPage() {
           <h1 className="text-xl lg:text-2xl font-bold mb-1 flex items-center gap-2">
             <span className="text-2xl lg:text-3xl">📋</span> Orders Management
             {newOrdersCount > 0 && (
-              <motion.span 
+              <motion.span
                 className="bg-red-500 text-white text-xs px-2 py-1 rounded-full"
                 animate={{ y: [0, -4, 0] }}
                 transition={{ duration: 0.6, repeat: Infinity }}
@@ -927,8 +927,8 @@ export default function OrdersManagementPage() {
               • Last updated: {formatTime(lastUpdate.toISOString())}
             </span>
           </p>
-        </div> 
-       
+        </div>
+
         {/* Real-time Status & Controls */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4">
 
@@ -950,7 +950,7 @@ export default function OrdersManagementPage() {
           {notificationPermission === 'granted' ? (
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
               <div className="flex items-center gap-2 bg-green-50 text-green-700 px-3 py-2 rounded-lg border border-green-200">
-                <motion.div 
+                <motion.div
                   className="w-2 h-2 bg-green-500 rounded-full"
                   animate={{ opacity: [1, 0.5, 1] }}
                   transition={{ duration: 1.5, repeat: Infinity }}
@@ -989,595 +989,376 @@ export default function OrdersManagementPage() {
       </div>
 
       {/* Real-time Status Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-6 mb-6 lg:mb-8">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 mb-6">
         {statusCards.map((card, index) => (
           <motion.div
             key={card.label}
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.1 }}
-            className={`rounded-lg lg:rounded-xl shadow p-3 lg:p-6 flex flex-col items-center border transition hover:scale-105 hover:shadow-lg ${card.bg} relative`}
+            transition={{ delay: index * 0.05 }}
+            className={`rounded-lg border p-3 lg:p-4 flex items-center justify-between transition-all hover:bg-white hover:shadow-sm ${card.bg}`}
           >
+            <div className="flex items-center gap-3 lg:gap-4">
+              <div className={`w-8 h-8 lg:w-10 lg:h-10 rounded-full flex items-center justify-center bg-white shadow-sm`}>
+                <span className={`text-sm lg:text-lg ${card.color}`}>{card.icon}</span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-xs text-gray-500 font-medium tracking-wide uppercase">{card.label}</span>
+                <motion.span
+                  key={card.count}
+                  initial={{ scale: 1.1 }}
+                  animate={{ scale: 1 }}
+                  className="text-lg lg:text-xl font-bold text-gray-800 leading-tight"
+                >
+                  {card.count}
+                </motion.span>
+              </div>
+            </div>
+
             {/* Real-time indicator for new orders */}
             {card.label === "New Orders" && card.count > 0 && (
-              <motion.div 
-                className="absolute -top-1 -right-1 w-2 h-2 lg:w-3 lg:h-3 bg-red-500 rounded-full"
+              <motion.div
+                className="w-2 h-2 bg-red-500 rounded-full"
                 animate={{ scale: [1, 1.2, 1], opacity: [1, 0.7, 1] }}
                 transition={{ duration: 1, repeat: Infinity }}
               />
             )}
-            
-            <span className={`text-xl lg:text-3xl mb-1 lg:mb-2 ${card.color}`}>{card.icon}</span>
-            <span className="text-gray-700 font-semibold text-xs lg:text-base text-center leading-tight">{card.label}</span>
-            <motion.span 
-              key={card.count}
-              initial={{ scale: 1.2 }}
-              animate={{ scale: 1 }}
-              transition={{ duration: 0.3 }}
-              className="text-xl lg:text-2xl font-bold mt-1 lg:mt-2"
-            >
-              {card.count}
-            </motion.span>
-            
-
           </motion.div>
         ))}
       </div>
 
-      
-      <button 
+
+      <button
         onClick={() => setShowAddOrderModal(true)}
         className="mb-6 bg-black text-white px-4 lg:px-6 py-2 rounded font-semibold hover:bg-gray-900 transition shadow text-sm lg:text-base"
       >
         + Add Order
-      </button>     
+      </button>
 
       {/* Orders Sections - Mobile: Stack vertically, Desktop: Side by side */}
       <div className="space-y-6 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-6 mb-8">
         {/* Dine-In Orders Section */}
-        <div className="bg-white rounded-xl shadow p-4 lg:p-6 border">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 lg:mb-6 gap-2">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 lg:w-10 lg:h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                <svg className="w-4 h-4 lg:w-5 lg:h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                </svg>
-              </div>
-              <div>
-                <h2 className="text-base lg:text-lg font-semibold text-gray-900">
-                  🍽️ Dine-In Orders ({orders.filter(order => order.order_type === 'dine_in' || !order.order_type).length})
-                </h2>
-                <p className="text-xs lg:text-sm text-gray-500">Restaurant table orders</p>
-              </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-4 flex flex-col h-full">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <span className="text-lg">🍽️</span>
+              <h2 className="font-semibold text-gray-800">Dine-In Orders</h2>
+              <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full font-medium">
+                {orders.filter(order => order.order_type === 'dine_in' || !order.order_type).length}
+              </span>
             </div>
-            
+
             <div className="flex items-center gap-2">
               {isConnected && (
-                <span className="flex items-center gap-1 text-xs lg:text-sm text-blue-600 bg-blue-50 px-2 py-1 rounded-full">
-                  <motion.div 
-                    className="w-2 h-2 bg-blue-500 rounded-full"
+                <div className="flex items-center gap-1.5 px-2 py-1 bg-green-50 rounded-full border border-green-100">
+                  <motion.div
+                    className="w-1.5 h-1.5 bg-green-500 rounded-full"
                     animate={{ opacity: [1, 0.5, 1] }}
                     transition={{ duration: 1.5, repeat: Infinity }}
                   />
-                  Real-time
-                </span>
+                  <span className="text-[10px] uppercase font-bold text-green-700 tracking-wider">Live</span>
+                </div>
               )}
             </div>
           </div>
 
-        {loading ? (
-          <div className="flex flex-col items-center justify-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
-            <p className="text-gray-600">Loading orders...</p>
-          </div>
-        ) : error ? (
-          <div className="flex flex-col items-center justify-center py-12">
-            <span className="text-6xl mb-4">⚠️</span>
-            <p className="text-red-600 font-semibold mb-2">Error Loading Orders</p>
-            <p className="text-gray-600 text-center">{error}</p>
-            <button
-              onClick={refreshOrders}
-              className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-            >
-              Try Again
-            </button>
-          </div>
-        ) : orders.filter(order => order.order_type === 'dine_in' || !order.order_type).length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12">
-            <span className="text-6xl mb-4">🍽️</span>
-            <p className="text-lg font-semibold mb-2">No Dine-In Orders</p>
-            <p className="text-gray-500 mb-6">
-              Table orders will appear here when customers place them at your restaurant
-            </p>
-            <div className="bg-gray-50 rounded-lg p-6 w-full max-w-xl">
-              <h3 className="font-semibold mb-2">Real-time Order Management Features:</h3>
-              <ul className="text-gray-700 space-y-1 text-sm">
-                <li>✔️ Live order notifications with sound alerts</li>
-                <li>✔️ Real-time status tracking and updates</li>
-                <li>✔️ Activity feed showing recent order events</li>
-                <li>✔️ Auto-refresh every 30 seconds as backup</li>
-                <li>✔️ Connection status monitoring</li>
-              </ul>
+          {loading ? (
+            <div className="flex flex-col items-center justify-center flex-1 py-12 text-gray-400">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-400 mb-3"></div>
+              <p className="text-sm">Loading...</p>
             </div>
-          </div>        )
- : (
-          <div className="max-h-96 overflow-y-auto pr-2 space-y-4">
-            {orders
-              .filter(order => order.order_type === 'dine_in' || !order.order_type)
-              .map((order, index) => {
-              const isNewOrder = order.status === 'pending' && order.payment_status === 'completed';
-              const orderAge = Date.now() - new Date(order.created_at).getTime();
-              const isRecentOrder = orderAge < 60000; // Less than 1 minute old
-              
-              return (
-                <motion.div
-                  key={order.id}
-                  data-order-id={order.id}
-                  initial={{ opacity: 0, y: 20, scale: 0.95 }}
-                  animate={{ 
-                    opacity: 1, 
-                    y: 0, 
-                    scale: 1,
-                    borderColor: isNewOrder ? '#f59e0b' : '#e5e7eb'
-                  }}
-                  transition={{ delay: index * 0.05 }}
-                  className={`border rounded-lg p-3 lg:p-4 hover:shadow-md transition-all duration-300 relative ${
-                    isNewOrder ? 'border-orange-300 bg-orange-50' : 'border-gray-200'
-                  } ${isRecentOrder ? 'ring-2 ring-blue-200 ring-opacity-50' : ''}`}
-                >
-                  {/* New order indicator */}
-                  {isNewOrder && (
-                    <div className="absolute -top-2 -right-2 bg-orange-500 text-white text-xs px-2 py-1 rounded-full animate-bounce">
-                      NEW!
-                    </div>
-                  )}
-                  
-                  {/* Recent order pulse */}
-                  {isRecentOrder && (
-                    <div className="absolute -top-1 -left-1 w-3 h-3 bg-blue-400 rounded-full animate-ping"></div>
-                  )}
+          ) : error ? (
+            <div className="flex flex-col items-center justify-center flex-1 py-8 text-red-500">
+              <span className="text-2xl mb-2">⚠️</span>
+              <p className="text-sm text-center px-4">{error}</p>
+              <button onClick={refreshOrders} className="mt-3 text-xs underline">Retry</button>
+            </div>
+          ) : orders.filter(order => order.order_type === 'dine_in' || !order.order_type).length === 0 ? (
+            <div className="flex flex-col items-center justify-center flex-1 py-12 text-gray-400">
+              <span className="text-4xl mb-3 opacity-20">🍽️</span>
+              <p className="text-sm">No active dine-in orders</p>
+            </div>
+          ) : (
+            <div className="max-h-[600px] overflow-y-auto pr-1 space-y-3 custom-scrollbar">
+              {orders
+                .filter(order => order.order_type === 'dine_in' || !order.order_type)
+                .map((order, index) => {
+                  const isNewOrder = order.status === 'pending' && order.payment_status === 'completed';
 
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center space-x-3">
-                      <div className="font-mono font-bold text-blue-600 cursor-pointer hover:text-blue-800 transition"
-                           onClick={() => {
-                             setSelectedOrderId(order.id);
-                             setShowOrderDetails(true);
-                           }}
-                           title="Click to view details">
-                        #{order.unique_order_id}
-                      </div>
-                      <div className="text-sm text-gray-600">
-                        {formatTime(order.created_at)}
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2 flex-wrap gap-1">
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(order.status)}`}>
-                        {getStatusLabel(order.status)}
-                      </span>
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${getPaymentStatusColor(order.payment_status)}`}>
-                        {order.payment_status === 'completed' 
-                          ? `PAID${order.payment_method ? ` (${order.payment_method === 'cash' ? 'Cash' : 'Online'})` : ''}` 
-                          : order.payment_status.toUpperCase()}
-                      </span>
-                      {order.is_locked && (
-                        <span className="px-2 py-1 rounded-full text-xs font-medium bg-gray-200 text-gray-800 flex items-center gap-1">
-                          🔒 LOCKED
-                        </span>
-                      )}
-                    </div>
-                  </div>  
-                
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4 mb-3">
-                    <div>
-                      <p className="text-xs lg:text-sm text-gray-600">Customer</p>
-                      <p className="font-medium text-sm lg:text-base">{order.customer_name}</p>
-                      <p className="text-xs lg:text-sm text-gray-500">{order.customer_phone}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs lg:text-sm text-gray-600">Table</p>
-                      <p className="font-medium text-sm lg:text-base">Table {order.table_number}</p>
-                      {order.waiter_name && (
-                        <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
-                          <span>👤</span>
-                          <span>Waiter: {order.waiter_name}</span>
-                        </p>
-                      )}
-                    </div>
-                    <div>
-                      <p className="text-xs lg:text-sm text-gray-600">Total Amount</p>
-                      <p className="font-bold text-green-600 text-sm lg:text-base">{formatCurrency(order.total_amount)}</p>
-                    </div>
-                  </div>
-
-                  <div className="mb-3">
-                    <p className="text-sm text-gray-600 mb-2">Items</p>
-                    <div className="space-y-1">
-                      {order.items.map((item: any, index: number) => (
-                        <div key={index} className="flex justify-between text-sm">
-                          <span>{item.dish_name} x{item.quantity}</span>
-                          <span>{formatCurrency(item.total)}</span>
+                  return (
+                    <motion.div
+                      key={order.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: index * 0.05 }}
+                      className={`group border rounded-lg p-3 hover:border-blue-300 transition-all bg-white relative ${isNewOrder ? 'border-l-4 border-l-orange-400 shadow-sm' : 'border-gray-100'
+                        }`}
+                    >
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="flex flex-col">
+                          <span
+                            className="font-mono font-bold text-blue-600 text-sm cursor-pointer hover:underline"
+                            onClick={() => { setSelectedOrderId(order.id); setShowOrderDetails(true); }}
+                          >
+                            #{order.unique_order_id}
+                          </span>
+                          <span className="text-[10px] text-gray-400 mt-0.5">{formatTime(order.created_at)}</span>
                         </div>
-                      ))}
-                    </div>
-                  </div>
 
-                  {/* Special Instructions */}
-                  {order.customer_note && (
-                    <div className="mb-3 bg-amber-50 border border-amber-200 rounded-lg p-3">
-                      <p className="text-xs font-semibold text-amber-800 mb-1 flex items-center gap-1">
-                        📝 Special Instructions
-                      </p>
-                      <p className="text-sm text-gray-900 italic">"{order.customer_note}"</p>
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between">
-                    <div className="text-sm text-gray-500">
-                      Order ID: #{order.unique_order_id}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {/* View Details Button */}
-                      <button
-                        onClick={() => {
-                          setSelectedOrderId(order.id);
-                          setShowOrderDetails(true);
-                        }}
-                        className="px-2 lg:px-3 py-1 bg-blue-50 text-blue-700 text-xs rounded hover:bg-blue-100 transition border border-blue-200 flex items-center gap-1"
-                      >
-                        <span>👁️</span>
-                        <span className="hidden sm:inline">View Details</span>
-                        <span className="sm:hidden">View</span>
-                      </button>
-
-                      {/* Print Invoice Button - Only for completed payments */}
-                      {order.payment_status === 'completed' && (
-                        <button
-                          onClick={() => openInvoicePreview(order.id, order.unique_order_id)}
-                          className="px-2 lg:px-3 py-1 bg-green-50 text-green-700 text-xs rounded hover:bg-green-100 transition border border-green-200 flex items-center gap-1"
-                          title="Print Invoice"
-                        >
-                          <span>🖨️</span>
-                          <span className="hidden sm:inline">Print Invoice</span>
-                          <span className="sm:hidden">Print</span>
-                        </button>
-                      )}
-                      
-                      {/* Lock Order Button - Show directly for dine-in orders (no status progression) */}
-                      {!order.is_locked && (
-                        <LockOrderButton
-                          orderId={order.id}
-                          orderNumber={order.unique_order_id}
-                          isLocked={order.is_locked || false}
-                          lockedAt={order.locked_at || undefined}
-                          onSuccess={refreshOrders}
-                        />
-                      )}
-                      
-                      {/* Show locked indicator */}
-                      {order.is_locked && (
-                        <LockOrderButton
-                          orderId={order.id}
-                          orderNumber={order.unique_order_id}
-                          isLocked={true}
-                          lockedAt={order.locked_at || undefined}
-                          onSuccess={refreshOrders}
-                        />
-                      )}
-                      
-                      {/* Edit History Button - Show for waiter orders */}
-                      {order.order_source === 'waiter' && order.waiter_id && (
-                        <OrderEditHistory
-                          orderId={order.id}
-                          orderNumber={order.unique_order_id}
-                        />
-                      )} 
-                     
-                      {/* Show payment status message for unpaid orders */}
-                      {(order.payment_status === 'pending' || order.payment_status === 'verifying') && (
-                        <div className="flex items-center gap-2">
-                          <motion.div 
-                            className="w-2 h-2 bg-yellow-500 rounded-full"
-                            animate={{ opacity: [1, 0.5, 1] }}
-                            transition={{ duration: 1.5, repeat: Infinity }}
-                          />
-                          <span className="text-xs text-yellow-700 font-medium">
-                            {order.payment_status === 'pending' ? 'Awaiting Payment' : 'Verifying Payment'}
+                        <div className="flex items-center gap-1">
+                          <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide border ${order.status === 'pending' ? 'bg-orange-50 text-orange-600 border-orange-100' :
+                            order.status === 'in_progress' ? 'bg-blue-50 text-blue-600 border-blue-100' :
+                              order.status === 'completed' ? 'bg-green-50 text-green-600 border-green-100' :
+                                'bg-gray-50 text-gray-600 border-gray-100'
+                            }`}>
+                            {getStatusLabel(order.status)}
                           </span>
                         </div>
-                      )}
-                      
-                      {order.payment_status === 'failed' && (
-                        <div className="flex items-center gap-2">
-                          <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                          <span className="text-xs text-red-700 font-medium">Payment Failed</span>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 mb-3">
+                        <div className="col-span-1">
+                          <p className="text-[10px] text-gray-400 uppercase tracking-wider">Table</p>
+                          <p className="font-medium text-sm text-gray-800">{order.table_number}</p>
                         </div>
-                      )}
-                    </div>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-        )}
+                        <div className="col-span-1">
+                          <p className="text-[10px] text-gray-400 uppercase tracking-wider">Customer</p>
+                          <p className="text-xs text-gray-700 truncate" title={order.customer_name}>{order.customer_name}</p>
+                        </div>
+                        <div className="col-span-1 text-right">
+                          <p className="text-[10px] text-gray-400 uppercase tracking-wider">Total</p>
+                          <p className="font-bold text-sm text-gray-800">{formatCurrency(order.total_amount)}</p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-2 border-t border-gray-50 mt-2">
+                        <div className="flex gap-1 items-center">
+                          {order.payment_status !== 'completed' && (
+                            <span className="text-[10px] text-red-500 font-medium bg-red-50 px-1.5 py-0.5 rounded">
+                              UNPAID
+                            </span>
+                          )}
+
+                          <LockOrderButton
+                            orderId={order.id}
+                            orderNumber={order.unique_order_id}
+                            isLocked={order.is_locked || false}
+                            lockedAt={order.locked_at || undefined}
+                            onSuccess={refreshOrders}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          {order.order_source === 'waiter' && order.waiter_id && (
+                            <OrderEditHistory
+                              orderId={order.id}
+                              orderNumber={order.unique_order_id}
+                            />
+                          )}
+
+                          {order.payment_status === 'completed' && (
+                            <button
+                              onClick={() => openInvoicePreview(order.id, order.unique_order_id)}
+                              className="text-[10px] bg-white border border-gray-200 text-gray-600 px-2 py-1 rounded hover:bg-gray-50 transition"
+                              title="Print Invoice"
+                            >
+                              🖨️
+                            </button>
+                          )}
+
+                          {order.payment_status === 'completed' && (
+                            <>
+                              {order.status === 'pending' && (
+                                <button
+                                  onClick={() => updateOrderStatus(order.id, 'in_progress')}
+                                  className="text-[10px] bg-blue-600 text-white px-2 py-1 rounded hover:bg-blue-700 transition"
+                                >
+                                  Start Prep
+                                </button>
+                              )}
+                              {order.status === 'in_progress' && (
+                                <button
+                                  onClick={() => updateOrderStatus(order.id, 'completed')}
+                                  className="text-[10px] bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700 transition"
+                                >
+                                  Mark Ready
+                                </button>
+                              )}
+                              {order.status === 'completed' && (
+                                <button
+                                  onClick={() => updateOrderStatus(order.id, 'served')}
+                                  className="text-[10px] bg-gray-800 text-white px-2 py-1 rounded hover:bg-gray-900 transition"
+                                >
+                                  Served
+                                </button>
+                              )}
+                            </>
+                          )}
+
+                          <button
+                            onClick={() => { setSelectedOrderId(order.id); setShowOrderDetails(true); }}
+                            className="text-[10px] text-gray-500 hover:text-gray-800 px-1"
+                          >
+                            Details
+                          </button>
+                        </div>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+            </div>
+          )}
         </div>
 
         {/* Online Orders Section */}
-        <div className="bg-white rounded-xl shadow p-4 lg:p-6 border">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 lg:mb-6 gap-2">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 lg:w-10 lg:h-10 bg-purple-100 rounded-full flex items-center justify-center">
-                <svg className="w-4 h-4 lg:w-5 lg:h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              </div>
-              <div>
-                <h2 className="text-base lg:text-lg font-semibold text-gray-900">
-                  🚚 Online Orders ({orders.filter(order => order.order_type === 'online').length})
-                </h2>
-                <p className="text-xs lg:text-sm text-gray-500">Delivery orders</p>
-              </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-4 flex flex-col h-full">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <span className="text-lg">🚚</span>
+              <h2 className="font-semibold text-gray-800">Online Orders</h2>
+              <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full font-medium">
+                {orders.filter(order => order.order_type === 'online').length}
+              </span>
             </div>
-            
+
             <div className="flex items-center gap-2">
               {isConnected && (
-                <span className="flex items-center gap-1 text-xs lg:text-sm text-purple-600 bg-purple-50 px-2 py-1 rounded-full">
-                  <motion.div 
-                    className="w-2 h-2 bg-purple-500 rounded-full"
+                <div className="flex items-center gap-1.5 px-2 py-1 bg-purple-50 rounded-full border border-purple-100">
+                  <motion.div
+                    className="w-1.5 h-1.5 bg-purple-500 rounded-full"
                     animate={{ opacity: [1, 0.5, 1] }}
                     transition={{ duration: 1.5, repeat: Infinity }}
                   />
-                  Real-time
-                </span>
+                  <span className="text-[10px] uppercase font-bold text-purple-700 tracking-wider">Live</span>
+                </div>
               )}
             </div>
           </div>
 
-        {loading ? (
-          <div className="flex flex-col items-center justify-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mb-4"></div>
-            <p className="text-gray-600">Loading online orders...</p>
-          </div>
-        ) : orders.filter(order => order.order_type === 'online').length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12">
-            <svg className="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">No Online Orders</h3>
-            <p className="text-gray-600">Delivery orders will appear here when customers place them</p>
-          </div>
-        ) : (
-          <div className="max-h-80 lg:max-h-96 overflow-y-auto pr-2 space-y-3 lg:space-y-4">
-            {orders
-              .filter(order => order.order_type === 'online')
-              .map((order, index) => {
-                const isNewOrder = order.status === 'pending' && order.payment_status === 'completed';
-                const orderAge = Date.now() - new Date(order.created_at).getTime();
-                const isRecentOrder = orderAge < 60000;
-                
-                return (
-                  <motion.div
-                    key={order.id}
-                    data-order-id={order.id}
-                    initial={{ opacity: 0, y: 20, scale: 0.95 }}
-                    animate={{ 
-                      opacity: 1, 
-                      y: 0, 
-                      scale: 1,
-                      borderColor: isNewOrder ? '#a855f7' : '#e5e7eb'
-                    }}
-                    transition={{ delay: index * 0.05 }}
-                    className={`border rounded-lg p-4 hover:shadow-md transition-all duration-300 relative ${
-                      isNewOrder ? 'border-purple-300 bg-purple-50' : 'border-gray-200'
-                    } ${isRecentOrder ? 'ring-2 ring-purple-200 ring-opacity-50' : ''}`}
-                  >
-                    {isNewOrder && (
-                      <div className="absolute -top-2 -right-2 bg-purple-500 text-white text-xs px-2 py-1 rounded-full animate-bounce">
-                        NEW!
-                      </div>
-                    )}
-                    
-                    {isRecentOrder && (
-                      <div className="absolute -top-1 -left-1 w-3 h-3 bg-purple-400 rounded-full animate-ping"></div>
-                    )}
+          {loading ? (
+            <div className="flex flex-col items-center justify-center flex-1 py-12 text-gray-400">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-400 mb-3"></div>
+              <p className="text-sm">Loading...</p>
+            </div>
+          ) : orders.filter(order => order.order_type === 'online').length === 0 ? (
+            <div className="flex flex-col items-center justify-center flex-1 py-12 text-gray-400">
+              <span className="text-4xl mb-3 opacity-20">🚚</span>
+              <p className="text-sm">No active online orders</p>
+            </div>
+          ) : (
+            <div className="max-h-[600px] overflow-y-auto pr-1 space-y-3 custom-scrollbar">
+              {orders
+                .filter(order => order.order_type === 'online')
+                .map((order, index) => {
+                  const isNewOrder = order.status === 'pending' && order.payment_status === 'completed';
 
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center space-x-3">
-                        <div className="font-mono font-bold text-purple-600 cursor-pointer hover:text-purple-800 transition"
-                             onClick={() => {
-                               setSelectedOrderId(order.id);
-                               setShowOrderDetails(true);
-                             }}
-                             title="Click to view details">
-                          #{order.unique_order_id}
-                        </div>
-                        <div className="text-sm text-gray-600">
-                          {formatTime(order.created_at)}
-                        </div>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(order.status)}`}>
-                          {getStatusLabel(order.status)}
-                        </span>
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                          order.payment_status === 'completed' ? 'bg-green-100 text-green-800' :
-                          order.payment_status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                          order.payment_status === 'verifying' ? 'bg-blue-100 text-blue-800' :
-                          'bg-red-100 text-red-800'
-                        }`}>
-                          {order.payment_status === 'completed' 
-                            ? `PAID${order.payment_method ? ` (${order.payment_method === 'cash' ? 'Cash' : 'Online'})` : ''}` 
-                            : order.payment_status === 'pending' ? 'PENDING' :
-                              order.payment_status === 'verifying' ? 'VERIFYING' :
-                              order.payment_status === 'not_configured' ? 'NOT_CONFIGURED' :
-                              'FAILED'}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4 mb-4">
-                      <div>
-                        <p className="text-xs lg:text-sm text-gray-500">Customer</p>
-                        <p className="font-medium text-sm lg:text-base">{order.customer_name}</p>
-                        <p className="text-xs lg:text-sm text-gray-600">{order.customer_phone}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs lg:text-sm text-gray-500">Delivery Address</p>
-                        <div className="bg-purple-100 px-2 lg:px-3 py-2 rounded-lg">
-                          <p className="font-medium text-purple-900 text-xs lg:text-sm">📍 {order.customer_address}</p>
-                        </div>
-                      </div>
-                      <div>
-                        <p className="text-xs lg:text-sm text-gray-500">Total</p>
-                        <p className="font-bold text-base lg:text-lg text-green-600">₹{order.total_amount.toFixed(2)}</p>
-                      </div>
-                    </div>
-
-                    <div className="mb-4">
-                      <p className="text-sm text-gray-500 mb-2">Items ({order.items?.length || 0})</p>
-                      <div className="bg-gray-50 rounded-lg p-3">
-                        {order.items && order.items.length > 0 ? (
-                          <div className="space-y-1">
-                            {order.items.map((item: any, idx: number) => (
-                              <div key={idx} className="flex justify-between text-sm">
-                                <span>{item.dish_name} x{item.quantity}</span>
-                                <span className="font-medium">₹{(item.price * item.quantity).toFixed(2)}</span>
-                              </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="text-sm text-gray-500">No items found</p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-2">
-                        {order.payment_status === 'completed' && (
-                          <>
-                            {order.status === 'pending' && (
-                              <button
-                                onClick={() => updateOrderStatus(order.id, 'in_progress')}
-                                disabled={updatingOrders.has(order.id)}
-                                className={`px-2 lg:px-3 py-1 text-xs rounded transition flex items-center gap-1 ${
-                                  updatingOrders.has(order.id)
-                                    ? 'bg-gray-400 text-white cursor-not-allowed'
-                                    : 'bg-purple-600 text-white hover:bg-purple-700'
-                                }`}
-                              >
-                                {updatingOrders.has(order.id) ? (
-                                  <>
-                                    <div className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin"></div>
-                                    <span className="hidden sm:inline">Updating...</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <span className="hidden sm:inline">Start Preparing</span>
-                                    <span className="sm:hidden">Start</span>
-                                  </>
-                                )}
-                              </button>
-                            )}
-                            
-                            {order.status === 'in_progress' && (
-                              <button
-                                onClick={() => updateOrderStatus(order.id, 'completed')}
-                                disabled={updatingOrders.has(order.id)}
-                                className={`px-2 lg:px-3 py-1 text-xs rounded transition flex items-center gap-1 ${
-                                  updatingOrders.has(order.id)
-                                    ? 'bg-gray-400 text-white cursor-not-allowed'
-                                    : 'bg-green-600 text-white hover:bg-green-700'
-                                }`}
-                              >
-                                {updatingOrders.has(order.id) ? (
-                                  <>
-                                    <div className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin"></div>
-                                    Updating...
-                                  </>
-                                ) : (
-                                  'Mark Ready'
-                                )}
-                              </button>
-                            )}
-                            
-                            {order.status === 'completed' && (
-                              <button
-                                onClick={() => updateOrderStatus(order.id, 'served')}
-                                disabled={updatingOrders.has(order.id)}
-                                className={`px-3 py-1 text-xs rounded transition flex items-center gap-1 ${
-                                  updatingOrders.has(order.id)
-                                    ? 'bg-gray-400 text-white cursor-not-allowed'
-                                    : 'bg-orange-600 text-white hover:bg-orange-700'
-                                }`}
-                              >
-                                {updatingOrders.has(order.id) ? (
-                                  <>
-                                    <div className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin"></div>
-                                    Updating...
-                                  </>
-                                ) : (
-                                  'Mark Delivered'
-                                )}
-                              </button>
-                            )}
-                          </>
-                        )} 
-                       
-                        {(order.payment_status === 'pending' || order.payment_status === 'verifying') && (
-                          <div className="flex items-center gap-2">
-                            <motion.div 
-                              className="w-2 h-2 bg-yellow-500 rounded-full"
-                              animate={{ opacity: [1, 0.5, 1] }}
-                              transition={{ duration: 1.5, repeat: Infinity }}
-                            />
-                            <span className="text-xs text-yellow-700 font-medium">
-                              {order.payment_status === 'pending' ? 'Awaiting Payment' : 'Verifying Payment'}
-                            </span>
-                          </div>
-                        )}
-                        
-                        {order.payment_status === 'failed' && (
-                          <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                            <span className="text-xs text-red-700 font-medium">Payment Failed</span>
-                          </div>
-                        )}
-                      </div>
-                      
-                      {/* Right side action buttons */}
-                      <div className="flex items-center gap-2">
-                        {/* View Details Button */}
-                        <button
-                          onClick={() => {
-                            setSelectedOrderId(order.id);
-                            setShowOrderDetails(true);
-                          }}
-                          className="px-2 lg:px-3 py-1 bg-blue-50 text-blue-700 text-xs rounded hover:bg-blue-100 transition border border-blue-200 flex items-center gap-1"
-                        >
-                          <span>👁️</span>
-                          <span className="hidden sm:inline">View Details</span>
-                          <span className="sm:hidden">View</span>
-                        </button>
-
-                        {/* Print Invoice Button - Only for completed payments */}
-                        {order.payment_status === 'completed' && (
-                          <button
-                            onClick={() => openInvoicePreview(order.id, order.unique_order_id)}
-                            className="px-2 lg:px-3 py-1 bg-green-50 text-green-700 text-xs rounded hover:bg-green-100 transition border border-green-200 flex items-center gap-1"
-                            title="Print Invoice"
+                  return (
+                    <motion.div
+                      key={order.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: index * 0.05 }}
+                      className={`group border rounded-lg p-3 hover:border-purple-300 transition-all bg-white relative ${isNewOrder ? 'border-l-4 border-l-purple-400 shadow-sm' : 'border-gray-100'
+                        }`}
+                    >
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="flex flex-col">
+                          <span
+                            className="font-mono font-bold text-purple-600 text-sm cursor-pointer hover:underline"
+                            onClick={() => { setSelectedOrderId(order.id); setShowOrderDetails(true); }}
                           >
-                            <span>🖨️</span>
-                            <span className="hidden sm:inline">Print Invoice</span>
-                            <span className="sm:hidden">Print</span>
-                          </button>
-                        )}
+                            #{order.unique_order_id}
+                          </span>
+                          <span className="text-[10px] text-gray-400 mt-0.5">{formatTime(order.created_at)}</span>
+                        </div>
+
+                        <div className="flex items-center gap-1">
+                          {order.order_type === 'online' && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-purple-50 text-purple-600 border border-purple-100 mr-1">
+                              Online
+                            </span>
+                          )}
+                          <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide border ${order.status === 'pending' ? 'bg-orange-50 text-orange-600 border-orange-100' :
+                            order.status === 'in_progress' ? 'bg-blue-50 text-blue-600 border-blue-100' :
+                              order.status === 'completed' ? 'bg-green-50 text-green-600 border-green-100' :
+                                'bg-gray-50 text-gray-600 border-gray-100'
+                            }`}>
+                            {getStatusLabel(order.status)}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  </motion.div>
-                );
-              })}
-          </div>
-        )}
+
+                      <div className="grid grid-cols-3 gap-2 mb-3">
+                        <div className="col-span-1">
+                          <p className="text-[10px] text-gray-400 uppercase tracking-wider">Customer</p>
+                          <p className="font-medium text-sm text-gray-800 truncate" title={order.customer_name}>{order.customer_name}</p>
+                        </div>
+                        <div className="col-span-1">
+                          <p className="text-[10px] text-gray-400 uppercase tracking-wider">Address</p>
+                          <p className="text-xs text-gray-700 truncate" title={order.customer_address || ''}>{order.customer_address || 'N/A'}</p>
+                        </div>
+                        <div className="col-span-1 text-right">
+                          <p className="text-[10px] text-gray-400 uppercase tracking-wider">Total</p>
+                          <p className="font-bold text-sm text-gray-800">{formatCurrency(order.total_amount)}</p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-2 border-t border-gray-50 mt-2">
+                        <div className="flex gap-1">
+                          {order.payment_status === 'completed' ? (
+                            <span className="text-[10px] text-green-600 font-medium bg-green-50 px-1.5 py-0.5 rounded border border-green-100">
+                              PAID
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-red-500 font-medium bg-red-50 px-1.5 py-0.5 rounded border border-red-100">
+                              {order.payment_status.toUpperCase()}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          {order.payment_status === 'completed' && (
+                            <>
+                              {order.status === 'pending' && (
+                                <button
+                                  onClick={() => updateOrderStatus(order.id, 'in_progress')}
+                                  className="text-[10px] bg-purple-600 text-white px-2 py-1 rounded hover:bg-purple-700 transition"
+                                >
+                                  Accept & Prep
+                                </button>
+                              )}
+                              {order.status === 'in_progress' && (
+                                <button
+                                  onClick={() => updateOrderStatus(order.id, 'completed')}
+                                  className="text-[10px] bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700 transition"
+                                >
+                                  Ready
+                                </button>
+                              )}
+                              {order.status === 'completed' && (
+                                <button
+                                  onClick={() => updateOrderStatus(order.id, 'served')}
+                                  className="text-[10px] bg-orange-600 text-white px-2 py-1 rounded hover:bg-orange-700 transition"
+                                >
+                                  All Delivered
+                                </button>
+                              )}
+                            </>
+                          )}
+
+                          <button
+                            onClick={() => { setSelectedOrderId(order.id); setShowOrderDetails(true); }}
+                            className="text-[10px] text-gray-500 hover:text-gray-800 px-1"
+                          >
+                            Details
+                          </button>
+                        </div>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+            </div>
+          )}
         </div>
       </div>
 
@@ -1593,7 +1374,7 @@ export default function OrdersManagementPage() {
                 <div>
                   <h2 className="text-base lg:text-lg font-semibold text-gray-900 flex items-center gap-2">
                     🔔 Waiter Calls ({waiterCalls.length})
-                    <motion.div 
+                    <motion.div
                       className="w-2 h-2 bg-orange-500 rounded-full"
                       animate={{ scale: [1, 1.3, 1], opacity: [1, 0.7, 1] }}
                       transition={{ duration: 1, repeat: Infinity }}
@@ -1643,49 +1424,49 @@ export default function OrdersManagementPage() {
                 </div>
               ) : (
                 waiterCalls.map((call) => (
-                <motion.div
-                  key={call.id}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="bg-white border border-orange-200 rounded-lg p-3 lg:p-4 shadow-sm hover:shadow-md transition-shadow"
-                >
-                  <div className="flex items-start justify-between mb-3">
-                    <div>
-                      <h3 className="font-semibold text-gray-900 text-sm lg:text-base">{call.customer_name}</h3>
-                      <p className="text-xs lg:text-sm text-gray-600">Table {call.table_number}</p>
-                      {call.customer_phone && (
-                        <p className="text-xs text-gray-500">📞 {call.customer_phone}</p>
-                      )}
+                  <motion.div
+                    key={call.id}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className="bg-white border border-orange-200 rounded-lg p-3 lg:p-4 shadow-sm hover:shadow-md transition-shadow"
+                  >
+                    <div className="flex items-start justify-between mb-3">
+                      <div>
+                        <h3 className="font-semibold text-gray-900 text-sm lg:text-base">{call.customer_name}</h3>
+                        <p className="text-xs lg:text-sm text-gray-600">Table {call.table_number}</p>
+                        {call.customer_phone && (
+                          <p className="text-xs text-gray-500">📞 {call.customer_phone}</p>
+                        )}
+                      </div>
+                      <span className="text-xs text-gray-500">
+                        {new Date(call.created_at).toLocaleTimeString('en-US', {
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </span>
                     </div>
-                    <span className="text-xs text-gray-500">
-                      {new Date(call.created_at).toLocaleTimeString('en-US', {
-                        hour: '2-digit',
-                        minute: '2-digit'
-                      })}
-                    </span>
-                  </div>
 
-                  <div className="mb-3 lg:mb-4">
-                    <p className="text-xs lg:text-sm text-gray-700 bg-gray-50 p-2 rounded italic">
-                      "{call.message}"
-                    </p>
-                  </div>
+                    <div className="mb-3 lg:mb-4">
+                      <p className="text-xs lg:text-sm text-gray-700 bg-gray-50 p-2 rounded italic">
+                        "{call.message}"
+                      </p>
+                    </div>
 
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => updateCallStatus(call.id, 'acknowledged')}
-                      className="flex-1 bg-blue-500 hover:bg-blue-600 text-white text-xs py-2 px-2 lg:px-3 rounded transition-colors"
-                    >
-                      ✓ Acknowledge
-                    </button>
-                    <button
-                      onClick={() => updateCallStatus(call.id, 'completed')}
-                      className="flex-1 bg-green-500 hover:bg-green-600 text-white text-xs py-2 px-2 lg:px-3 rounded transition-colors"
-                    >
-                      ✅ Complete
-                    </button>
-                  </div>
-                </motion.div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => updateCallStatus(call.id, 'acknowledged')}
+                        className="flex-1 bg-blue-500 hover:bg-blue-600 text-white text-xs py-2 px-2 lg:px-3 rounded transition-colors"
+                      >
+                        ✓ Acknowledge
+                      </button>
+                      <button
+                        onClick={() => updateCallStatus(call.id, 'completed')}
+                        className="flex-1 bg-green-500 hover:bg-green-600 text-white text-xs py-2 px-2 lg:px-3 rounded transition-colors"
+                      >
+                        ✅ Complete
+                      </button>
+                    </div>
+                  </motion.div>
                 ))
               )}
             </div>
@@ -1777,295 +1558,293 @@ export default function OrdersManagementPage() {
               {/* Regular Form Content - Hidden during payment waiting */}
               {!waitingForPayment && (
                 <>
-              {/* Customer Information */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Customer Name *
-                  </label>
-                  <input
-                    type="text"
-                    value={manualOrder.customerName}
-                    onChange={(e) => setManualOrder(prev => ({ ...prev, customerName: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Enter customer name"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Phone Number *
-                  </label>
-                  <input
-                    type="tel"
-                    value={manualOrder.customerPhone}
-                    onChange={(e) => setManualOrder(prev => ({ ...prev, customerPhone: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Enter phone number"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Table Number *
-                  </label>
-                  <input
-                    type="text"
-                    value={manualOrder.tableNumber}
-                    onChange={(e) => setManualOrder(prev => ({ ...prev, tableNumber: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Enter table number"
-                  />
-                </div>
-              </div>
-
-              {/* Customer Note */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Special Instructions (Optional)
-                </label>
-                <textarea
-                  value={manualOrder.customerNote}
-                  onChange={(e) => setManualOrder(prev => ({ ...prev, customerNote: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-                  placeholder="Any special requests or dietary preferences? (e.g., less spicy, no onions, extra sauce)"
-                  rows={3}
-                  maxLength={500}
-                />
-                <p className="text-sm text-gray-500 mt-1">
-                  Let the kitchen know how the customer wants their food prepared (max 500 characters)
-                </p>
-              </div>
-
-              {/* Payment Method Selection - Only for Online Orders */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-3">
-                  Payment Method *
-                </label>
-                <div className="grid grid-cols-2 gap-4">
-                  <div
-                    onClick={() => setManualOrder(prev => ({ ...prev, paymentMethod: 'cash' }))}
-                    className={`cursor-pointer border-2 rounded-lg p-4 transition-all ${
-                      manualOrder.paymentMethod === 'cash'
-                        ? 'border-purple-500 bg-purple-50'
-                        : 'border-gray-200 hover:border-gray-300'
-                    }`}
-                  >
-                    <div className="flex items-center justify-center mb-2">
-                      <span className="text-3xl">🍽️</span>
+                  {/* Customer Information */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Customer Name *
+                      </label>
+                      <input
+                        type="text"
+                        value={manualOrder.customerName}
+                        onChange={(e) => setManualOrder(prev => ({ ...prev, customerName: e.target.value }))}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="Enter customer name"
+                      />
                     </div>
-                    <div className="text-center">
-                      <h3 className="font-medium text-gray-900">Dine-In Order</h3>
-                      <p className="text-sm text-gray-600 mt-1">Pay later at counter</p>
-                      {manualOrder.paymentMethod === 'cash' && (
-                        <div className="mt-2 flex items-center justify-center">
-                          <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                          <span className="text-xs text-purple-600 ml-1 font-medium">Selected</span>
-                        </div>
-                      )}
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Phone Number *
+                      </label>
+                      <input
+                        type="tel"
+                        value={manualOrder.customerPhone}
+                        onChange={(e) => setManualOrder(prev => ({ ...prev, customerPhone: e.target.value }))}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="Enter phone number"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Table Number *
+                      </label>
+                      <input
+                        type="text"
+                        value={manualOrder.tableNumber}
+                        onChange={(e) => setManualOrder(prev => ({ ...prev, tableNumber: e.target.value }))}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="Enter table number"
+                      />
                     </div>
                   </div>
-                  
-                  <div
-                    onClick={() => setManualOrder(prev => ({ ...prev, paymentMethod: 'online' }))}
-                    className={`cursor-pointer border-2 rounded-lg p-4 transition-all ${
-                      manualOrder.paymentMethod === 'online'
-                        ? 'border-purple-500 bg-purple-50'
-                        : 'border-gray-200 hover:border-gray-300'
-                    }`}
-                  >
-                    <div className="flex items-center justify-center mb-2">
-                      <span className="text-3xl">💳</span>
-                    </div>
-                    <div className="text-center">
-                      <h3 className="font-medium text-gray-900">Online Payment</h3>
-                      <p className="text-sm text-gray-600 mt-1">Pay now via gateway</p>
-                      {manualOrder.paymentMethod === 'online' && (
-                        <div className="mt-2 flex items-center justify-center">
-                          <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                          <span className="text-xs text-purple-600 ml-1 font-medium">Selected</span>
-                        </div>
-                      )}
-                    </div>
+
+                  {/* Customer Note */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Special Instructions (Optional)
+                    </label>
+                    <textarea
+                      value={manualOrder.customerNote}
+                      onChange={(e) => setManualOrder(prev => ({ ...prev, customerNote: e.target.value }))}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                      placeholder="Any special requests or dietary preferences? (e.g., less spicy, no onions, extra sauce)"
+                      rows={3}
+                      maxLength={500}
+                    />
+                    <p className="text-sm text-gray-500 mt-1">
+                      Let the kitchen know how the customer wants their food prepared (max 500 characters)
+                    </p>
                   </div>
-                </div>
-                
-                {/* Payment Method Info */}
-                <div className="mt-3 p-3 bg-gray-50 rounded-lg">
-                  {manualOrder.paymentMethod === 'cash' ? (
-                    <div className="flex items-start gap-2">
-                      <span className="text-green-600 mt-0.5">✅</span>
-                      <div>
-                        <p className="text-sm font-medium text-gray-900">Dine-In Order Selected</p>
-                        <p className="text-xs text-gray-600 mt-1">
-                          Order will be created without payment. Select payment method (Cash/UPI/Card) when completing the order after customer finishes eating.
-                        </p>
+
+                  {/* Payment Method Selection - Only for Online Orders */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-3">
+                      Payment Method *
+                    </label>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div
+                        onClick={() => setManualOrder(prev => ({ ...prev, paymentMethod: 'cash' }))}
+                        className={`cursor-pointer border-2 rounded-lg p-4 transition-all ${manualOrder.paymentMethod === 'cash'
+                          ? 'border-purple-500 bg-purple-50'
+                          : 'border-gray-200 hover:border-gray-300'
+                          }`}
+                      >
+                        <div className="flex items-center justify-center mb-2">
+                          <span className="text-3xl">🍽️</span>
+                        </div>
+                        <div className="text-center">
+                          <h3 className="font-medium text-gray-900">Dine-In Order</h3>
+                          <p className="text-sm text-gray-600 mt-1">Pay later at counter</p>
+                          {manualOrder.paymentMethod === 'cash' && (
+                            <div className="mt-2 flex items-center justify-center">
+                              <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+                              <span className="text-xs text-purple-600 ml-1 font-medium">Selected</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div
+                        onClick={() => setManualOrder(prev => ({ ...prev, paymentMethod: 'online' }))}
+                        className={`cursor-pointer border-2 rounded-lg p-4 transition-all ${manualOrder.paymentMethod === 'online'
+                          ? 'border-purple-500 bg-purple-50'
+                          : 'border-gray-200 hover:border-gray-300'
+                          }`}
+                      >
+                        <div className="flex items-center justify-center mb-2">
+                          <span className="text-3xl">💳</span>
+                        </div>
+                        <div className="text-center">
+                          <h3 className="font-medium text-gray-900">Online Payment</h3>
+                          <p className="text-sm text-gray-600 mt-1">Pay now via gateway</p>
+                          {manualOrder.paymentMethod === 'online' && (
+                            <div className="mt-2 flex items-center justify-center">
+                              <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+                              <span className="text-xs text-purple-600 ml-1 font-medium">Selected</span>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  ) : (
-                    <div className="flex items-start gap-2">
-                      <span className="text-blue-600 mt-0.5">ℹ️</span>
-                      <div>
-                        <p className="text-sm font-medium text-gray-900">Online Payment Selected</p>
-                        <p className="text-xs text-gray-600 mt-1">
-                          Customer will complete payment online now. A 2.4% payment gateway charge will be added. Order will be pending until payment is confirmed.
-                        </p>
+
+                    {/* Payment Method Info */}
+                    <div className="mt-3 p-3 bg-gray-50 rounded-lg">
+                      {manualOrder.paymentMethod === 'cash' ? (
+                        <div className="flex items-start gap-2">
+                          <span className="text-green-600 mt-0.5">✅</span>
+                          <div>
+                            <p className="text-sm font-medium text-gray-900">Dine-In Order Selected</p>
+                            <p className="text-xs text-gray-600 mt-1">
+                              Order will be created without payment. Select payment method (Cash/UPI/Card) when completing the order after customer finishes eating.
+                            </p>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-start gap-2">
+                          <span className="text-blue-600 mt-0.5">ℹ️</span>
+                          <div>
+                            <p className="text-sm font-medium text-gray-900">Online Payment Selected</p>
+                            <p className="text-xs text-gray-600 mt-1">
+                              Customer will complete payment online now. A 2.4% payment gateway charge will be added. Order will be pending until payment is confirmed.
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Menu Items Selection */}
+                  <div>
+                    <h3 className="text-lg font-medium text-gray-900 mb-4">Select Menu Items</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-60 overflow-y-auto">
+                      {menuItems.map((item) => {
+                        const hasQuantityOptions = item.has_quantity_options && item.quantity_options && item.quantity_options.length > 0;
+
+                        if (hasQuantityOptions) {
+                          // Render item with quantity options
+                          return (
+                            <div key={item.id} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                              <div className="mb-3">
+                                <h4 className="font-medium text-gray-900">{item.name}</h4>
+                                {item.dish_type && (
+                                  <span className="inline-block px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full mt-1">
+                                    {item.dish_type}
+                                  </span>
+                                )}
+                              </div>
+                              {/* Quantity Options */}
+                              <div className="space-y-2">
+                                {item.quantity_options?.sort((a: any, b: any) => a.sort_order - b.sort_order).map((option: any) => {
+                                  const itemKey = `${item.id}-${option.id}`;
+                                  const orderItem = manualOrder.items.find(orderItem => {
+                                    const existingKey = orderItem.selectedOption ? `${orderItem.menuItem.id}-${orderItem.selectedOption.id}` : orderItem.menuItem.id;
+                                    return existingKey === itemKey;
+                                  });
+                                  const quantity = orderItem?.quantity || 0;
+
+                                  return (
+                                    <div key={option.id} className="flex items-center justify-between bg-gray-50 rounded-lg p-2">
+                                      <div className="flex-1">
+                                        <span className="text-sm font-medium text-gray-700">{option.label}</span>
+                                        <span className="text-sm text-green-600 ml-2">₹{option.price.toFixed(2)}</span>
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                        <button
+                                          onClick={() => removeItemFromManualOrder(item.id, option.id)}
+                                          className="w-7 h-7 bg-red-100 text-red-600 rounded-full flex items-center justify-center hover:bg-red-200 transition-colors text-sm"
+                                          disabled={quantity === 0}
+                                        >
+                                          -
+                                        </button>
+                                        <span className="w-6 text-center font-medium text-sm">
+                                          {quantity}
+                                        </span>
+                                        <button
+                                          onClick={() => addItemToManualOrder(item, option)}
+                                          className="w-7 h-7 bg-green-100 text-green-600 rounded-full flex items-center justify-center hover:bg-green-200 transition-colors text-sm"
+                                        >
+                                          +
+                                        </button>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        } else {
+                          // Render regular item without quantity options
+                          const orderItem = manualOrder.items.find(orderItem => orderItem.menuItem.id === item.id);
+                          const quantity = orderItem?.quantity || 0;
+
+                          return (
+                            <div key={item.id} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                              <div className="flex items-center justify-between">
+                                <div className="flex-1">
+                                  <h4 className="font-medium text-gray-900">{item.name}</h4>
+                                  <p className="text-sm text-gray-600">₹{item.price.toFixed(2)}</p>
+                                  {item.dish_type && (
+                                    <span className="inline-block px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full mt-1">
+                                      {item.dish_type}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    onClick={() => removeItemFromManualOrder(item.id)}
+                                    className="w-8 h-8 bg-red-100 text-red-600 rounded-full flex items-center justify-center hover:bg-red-200 transition-colors"
+                                    disabled={quantity === 0}
+                                  >
+                                    -
+                                  </button>
+                                  <span className="w-8 text-center font-medium">
+                                    {quantity}
+                                  </span>
+                                  <button
+                                    onClick={() => addItemToManualOrder(item)}
+                                    className="w-8 h-8 bg-green-100 text-green-600 rounded-full flex items-center justify-center hover:bg-green-200 transition-colors"
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        }
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Order Summary */}
+                  {manualOrder.items.length > 0 && (
+                    <div className="bg-gray-50 rounded-lg p-4">
+                      <h3 className="text-lg font-medium text-gray-900 mb-3">Order Summary</h3>
+                      <div className="space-y-2">
+                        {manualOrder.items.map((item, index) => (
+                          <div key={`${item.menuItem.id}-${item.selectedOption?.id || 'base'}-${index}`} className="flex justify-between text-sm">
+                            <span>
+                              {item.menuItem.name}
+                              {item.selectedOption && <span className="text-gray-600"> ({item.selectedOption.label})</span>}
+                              {' x'}{item.quantity}
+                            </span>
+                            <span>₹{(item.price * item.quantity).toFixed(2)}</span>
+                          </div>
+                        ))}
+                        <div className="border-t pt-2 mt-2 space-y-1">
+                          <div className="flex justify-between text-sm">
+                            <span>Subtotal:</span>
+                            <span>₹{getManualOrderSubtotal().toFixed(2)}</span>
+                          </div>
+                          {manualOrder.paymentMethod === 'online' && getManualOrderGatewayCharge() > 0 && (
+                            <div className="flex justify-between text-sm text-gray-600">
+                              <span>Payment Gateway Charge (2.4%):</span>
+                              <span>₹{getManualOrderGatewayCharge().toFixed(2)}</span>
+                            </div>
+                          )}
+                          <div className="flex justify-between font-semibold pt-1 border-t">
+                            <span>Total:</span>
+                            <span>₹{getManualOrderTotal().toFixed(2)}</span>
+                          </div>
+                          <div className="flex justify-between text-sm text-gray-600 mt-1">
+                            <span>Payment Method:</span>
+                            <span className="flex items-center gap-1">
+                              {manualOrder.paymentMethod === 'cash' ? (
+                                <>
+                                  <span>💵</span>
+                                  <span>Cash</span>
+                                </>
+                              ) : (
+                                <>
+                                  <span>💳</span>
+                                  <span>Online</span>
+                                </>
+                              )}
+                            </span>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   )}
-                </div>
-              </div>
-
-              {/* Menu Items Selection */}
-              <div>
-                <h3 className="text-lg font-medium text-gray-900 mb-4">Select Menu Items</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-60 overflow-y-auto">
-                  {menuItems.map((item) => {
-                    const hasQuantityOptions = item.has_quantity_options && item.quantity_options && item.quantity_options.length > 0;
-                    
-                    if (hasQuantityOptions) {
-                      // Render item with quantity options
-                      return (
-                        <div key={item.id} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
-                          <div className="mb-3">
-                            <h4 className="font-medium text-gray-900">{item.name}</h4>
-                            {item.dish_type && (
-                              <span className="inline-block px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full mt-1">
-                                {item.dish_type}
-                              </span>
-                            )}
-                          </div>
-                          {/* Quantity Options */}
-                          <div className="space-y-2">
-                            {item.quantity_options?.sort((a: any, b: any) => a.sort_order - b.sort_order).map((option: any) => {
-                              const itemKey = `${item.id}-${option.id}`;
-                              const orderItem = manualOrder.items.find(orderItem => {
-                                const existingKey = orderItem.selectedOption ? `${orderItem.menuItem.id}-${orderItem.selectedOption.id}` : orderItem.menuItem.id;
-                                return existingKey === itemKey;
-                              });
-                              const quantity = orderItem?.quantity || 0;
-
-                              return (
-                                <div key={option.id} className="flex items-center justify-between bg-gray-50 rounded-lg p-2">
-                                  <div className="flex-1">
-                                    <span className="text-sm font-medium text-gray-700">{option.label}</span>
-                                    <span className="text-sm text-green-600 ml-2">₹{option.price.toFixed(2)}</span>
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    <button
-                                      onClick={() => removeItemFromManualOrder(item.id, option.id)}
-                                      className="w-7 h-7 bg-red-100 text-red-600 rounded-full flex items-center justify-center hover:bg-red-200 transition-colors text-sm"
-                                      disabled={quantity === 0}
-                                    >
-                                      -
-                                    </button>
-                                    <span className="w-6 text-center font-medium text-sm">
-                                      {quantity}
-                                    </span>
-                                    <button
-                                      onClick={() => addItemToManualOrder(item, option)}
-                                      className="w-7 h-7 bg-green-100 text-green-600 rounded-full flex items-center justify-center hover:bg-green-200 transition-colors text-sm"
-                                    >
-                                      +
-                                    </button>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      );
-                    } else {
-                      // Render regular item without quantity options
-                      const orderItem = manualOrder.items.find(orderItem => orderItem.menuItem.id === item.id);
-                      const quantity = orderItem?.quantity || 0;
-
-                      return (
-                        <div key={item.id} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
-                          <div className="flex items-center justify-between">
-                            <div className="flex-1">
-                              <h4 className="font-medium text-gray-900">{item.name}</h4>
-                              <p className="text-sm text-gray-600">₹{item.price.toFixed(2)}</p>
-                              {item.dish_type && (
-                                <span className="inline-block px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full mt-1">
-                                  {item.dish_type}
-                                </span>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <button
-                                onClick={() => removeItemFromManualOrder(item.id)}
-                                className="w-8 h-8 bg-red-100 text-red-600 rounded-full flex items-center justify-center hover:bg-red-200 transition-colors"
-                                disabled={quantity === 0}
-                              >
-                                -
-                              </button>
-                              <span className="w-8 text-center font-medium">
-                                {quantity}
-                              </span>
-                              <button
-                                onClick={() => addItemToManualOrder(item)}
-                                className="w-8 h-8 bg-green-100 text-green-600 rounded-full flex items-center justify-center hover:bg-green-200 transition-colors"
-                              >
-                                +
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    }
-                  })}
-                </div>
-              </div>
-
-              {/* Order Summary */}
-              {manualOrder.items.length > 0 && (
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <h3 className="text-lg font-medium text-gray-900 mb-3">Order Summary</h3>
-                  <div className="space-y-2">
-                    {manualOrder.items.map((item, index) => (
-                      <div key={`${item.menuItem.id}-${item.selectedOption?.id || 'base'}-${index}`} className="flex justify-between text-sm">
-                        <span>
-                          {item.menuItem.name}
-                          {item.selectedOption && <span className="text-gray-600"> ({item.selectedOption.label})</span>}
-                          {' x'}{item.quantity}
-                        </span>
-                        <span>₹{(item.price * item.quantity).toFixed(2)}</span>
-                      </div>
-                    ))}
-                    <div className="border-t pt-2 mt-2 space-y-1">
-                      <div className="flex justify-between text-sm">
-                        <span>Subtotal:</span>
-                        <span>₹{getManualOrderSubtotal().toFixed(2)}</span>
-                      </div>
-                      {manualOrder.paymentMethod === 'online' && getManualOrderGatewayCharge() > 0 && (
-                        <div className="flex justify-between text-sm text-gray-600">
-                          <span>Payment Gateway Charge (2.4%):</span>
-                          <span>₹{getManualOrderGatewayCharge().toFixed(2)}</span>
-                        </div>
-                      )}
-                      <div className="flex justify-between font-semibold pt-1 border-t">
-                        <span>Total:</span>
-                        <span>₹{getManualOrderTotal().toFixed(2)}</span>
-                      </div>
-                      <div className="flex justify-between text-sm text-gray-600 mt-1">
-                        <span>Payment Method:</span>
-                        <span className="flex items-center gap-1">
-                          {manualOrder.paymentMethod === 'cash' ? (
-                            <>
-                              <span>💵</span>
-                              <span>Cash</span>
-                            </>
-                          ) : (
-                            <>
-                              <span>💳</span>
-                              <span>Online</span>
-                            </>
-                          )}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
                 </>
               )} {/* Close the conditional div for regular form content */}
             </div>
@@ -2075,7 +1854,7 @@ export default function OrdersManagementPage() {
               {waitingForPayment ? (
                 <div className="flex items-center gap-3">
                   <div className="flex items-center gap-2 text-blue-600">
-                    <motion.div 
+                    <motion.div
                       className="w-2 h-2 bg-blue-600 rounded-full"
                       animate={{ opacity: [1, 0.5, 1] }}
                       transition={{ duration: 1.5, repeat: Infinity }}
@@ -2094,11 +1873,10 @@ export default function OrdersManagementPage() {
                   <button
                     onClick={createManualOrder}
                     disabled={isCreatingOrder || !manualOrder.customerName || !manualOrder.customerPhone || !manualOrder.tableNumber || manualOrder.items.length === 0}
-                    className={`px-6 py-2 text-white rounded-md transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed ${
-                      manualOrder.paymentMethod === 'cash' 
-                        ? 'bg-green-600 hover:bg-green-700' 
-                        : 'bg-blue-600 hover:bg-blue-700'
-                    }`}
+                    className={`px-6 py-2 text-white rounded-md transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed ${manualOrder.paymentMethod === 'cash'
+                      ? 'bg-green-600 hover:bg-green-700'
+                      : 'bg-blue-600 hover:bg-blue-700'
+                      }`}
                   >
                     {isCreatingOrder ? (
                       manualOrder.paymentMethod === 'cash' ? 'Creating Order...' : waitingForPayment ? 'Verifying Payment...' : 'Opening Payment Gateway...'

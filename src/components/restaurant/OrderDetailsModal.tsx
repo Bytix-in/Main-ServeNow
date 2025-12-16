@@ -73,8 +73,9 @@ export default function OrderDetailsModal({ isOpen, onClose, orderId }: OrderDet
     }
   };
 
-  const formatCurrency = (amount: number) => {
-    return `₹${amount.toFixed(2)}`;
+  const formatCurrency = (amount: number | undefined | null) => {
+    if (amount === undefined || amount === null) return '₹0.00';
+    return `₹${Number(amount).toFixed(2)}`;
   };
 
   const formatDateTime = (timestamp: string) => {
@@ -350,8 +351,8 @@ export default function OrderDetailsModal({ isOpen, onClose, orderId }: OrderDet
                             <div className="flex justify-between items-center">
                               <span className="text-gray-600">Payment Method:</span>
                               <span className={`px-3 py-1 rounded-full text-sm font-medium ${order.payment_method === 'cash'
-                                  ? 'bg-green-100 text-green-800 border-green-200'
-                                  : 'bg-blue-100 text-blue-800 border-blue-200'
+                                ? 'bg-green-100 text-green-800 border-green-200'
+                                : 'bg-blue-100 text-blue-800 border-blue-200'
                                 }`}>
                                 {order.payment_method === 'cash' ? '💵 Cash Payment' : '💳 Online Payment'}
                               </span>
