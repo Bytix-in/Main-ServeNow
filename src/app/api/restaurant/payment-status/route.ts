@@ -15,27 +15,14 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // Check if restaurant has payment settings configured
-    const { data: paymentSettings, error } = await supabase
-      .from('payment_settings')
-      .select('id, cashfree_client_id, is_payment_enabled, cashfree_environment')
-      .eq('restaurant_id', restaurant_id)
-      .single()
-
-    if (error && error.code !== 'PGRST116') {
-      throw error
-    }
-
-    const hasCredentials = paymentSettings && paymentSettings.cashfree_client_id
-    const isEnabled = paymentSettings?.is_payment_enabled || false
-
+    // Payment is now handled via UPI, no external gateway needed
     return NextResponse.json({
       success: true,
       data: {
-        hasCredentials,
-        isEnabled,
-        environment: paymentSettings?.cashfree_environment || 'sandbox',
-        requiresSetup: !hasCredentials
+        hasCredentials: true,
+        isEnabled: true,
+        environment: 'production',
+        requiresSetup: false
       }
     })
 

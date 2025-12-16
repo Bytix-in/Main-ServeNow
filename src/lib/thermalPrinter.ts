@@ -65,6 +65,7 @@ export interface PrintableInvoice {
   gatewayCharge?: number
   total: number
   paymentMethod?: string
+  upiQRData?: string // UPI deep link string for QR code
 }
 
 class ThermalPrinterService {
@@ -92,7 +93,13 @@ class ThermalPrinterService {
     FEED_LINE: '\x0A',
     CUT_PAPER: '\x1D\x56\x00', // Full cut
     CUT_PAPER_PARTIAL: '\x1D\x56\x01', // Partial cut
-    OPEN_DRAWER: '\x1B\x70\x00\x19\xFA' // Open cash drawer
+    OPEN_DRAWER: '\x1B\x70\x00\x19\xFA', // Open cash drawer
+    // QR Code commands (ESC/POS)
+    QR_MODEL: '\x1D\x28\x6B\x04\x00\x31\x41\x32\x00', // Set QR model to Model 2
+    QR_SIZE: '\x1D\x28\x6B\x03\x00\x31\x43', // Set QR size (followed by size byte)
+    QR_ERROR_CORRECTION: '\x1D\x28\x6B\x03\x00\x31\x45', // Set error correction (followed by level)
+    QR_STORE: '\x1D\x28\x6B', // Store QR data (followed by length and data)
+    QR_PRINT: '\x1D\x28\x6B\x03\x00\x31\x51\x30' // Print stored QR code
   }
 
   /**
@@ -142,8 +149,6 @@ class ThermalPrinterService {
       
       // Get characteristic for writing
       this.characteristic = await service.getCharacteristic('00002af1-0000-1000-8000-00805f9b34fb')
-
-      console.log('✅ Connected to thermal printer:', this.device.name)
     } catch (error) {
       console.error('Failed to connect to printer:', error)
       throw new Error(`Printer connection failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
@@ -158,7 +163,6 @@ class ThermalPrinterService {
       await this.device.gatt.disconnect()
       this.device = null
       this.characteristic = null
-      console.log('Disconnected from printer')
     }
   }
 
@@ -344,12 +348,35 @@ class ThermalPrinterService {
       })
 
       if (invoice.paymentMethod) {
-        await this.printText(`Payment: ${invoice.paymentMethod === 'cash' ? 'CASH' : 'ONLINE'}`, {
+        await this.printText(`Payment: ${invoice.paymentMethod === 'cash' ? 'CASH' : invoice.paymentMethod === 'upi' ? 'UPI' : 'ONLINE'}`, {
           align: 'center'
         })
       }
 
       await this.printSeparator('=')
+
+      // Print UPI QR code if available
+      if (invoice.upiQRData && (invoice.paymentMethod === 'upi' || invoice.paymentMethod === 'online')) {
+        await this.printText('Scan to Pay via UPI', {
+          align: 'center',
+          bold: true
+        })
+        await this.sendData(this.COMMANDS.FEED_LINE)
+        
+        // Center align for QR code
+        await this.sendData(this.COMMANDS.ALIGN_CENTER)
+        
+        // Print QR code (size 6 for 58mm paper)
+        await this.printQRCode(invoice.upiQRData, 6)
+        
+        await this.printText('Scan with any UPI app', { align: 'center' })
+        await this.printText(`Amount: Rs.${invoice.total.toFixed(2)}`, {
+          align: 'center',
+          bold: true
+        })
+        
+        await this.printSeparator('=')
+      }
 
       // Footer
       await this.printText('Thank you for your order!', { align: 'center' })
@@ -358,11 +385,56 @@ class ThermalPrinterService {
       // Feed and cut
       await this.sendData(this.COMMANDS.FEED_LINE.repeat(3))
       await this.sendData(this.COMMANDS.CUT_PAPER_PARTIAL)
-
-      console.log('✅ Invoice printed successfully')
     } catch (error) {
       console.error('Failed to print invoice:', error)
       throw new Error(`Print failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
+    }
+  }
+
+  /**
+   * Print QR code
+   * @param data - Data to encode in QR code (e.g., UPI string)
+   * @param size - QR code size (1-16, default 6)
+   */
+  async printQRCode(data: string, size: number = 6): Promise<void> {
+    if (!this.isConnected()) {
+      throw new Error('Printer not connected')
+    }
+
+    try {
+      // Set QR code model to Model 2
+      await this.sendData(this.COMMANDS.QR_MODEL)
+
+      // Set QR code size (1-16, where 6 is medium)
+      const sizeCommand = this.COMMANDS.QR_SIZE + String.fromCharCode(size)
+      await this.sendData(sizeCommand)
+
+      // Set error correction level (48 = L, 49 = M, 50 = Q, 51 = H)
+      // Using M (medium) for balance between size and error correction
+      const errorCorrectionCommand = this.COMMANDS.QR_ERROR_CORRECTION + String.fromCharCode(49)
+      await this.sendData(errorCorrectionCommand)
+
+      // Store QR data
+      const dataLength = data.length + 3
+      const pL = dataLength % 256
+      const pH = Math.floor(dataLength / 256)
+      
+      const storeCommand = this.COMMANDS.QR_STORE + 
+        String.fromCharCode(pL) + 
+        String.fromCharCode(pH) + 
+        '\x31\x50\x30' + 
+        data
+
+      await this.sendData(storeCommand)
+
+      // Print QR code
+      await this.sendData(this.COMMANDS.QR_PRINT)
+      
+      // Add some spacing after QR code
+      await this.sendData(this.COMMANDS.FEED_LINE.repeat(2))
+    } catch (error) {
+      console.error('Failed to print QR code:', error)
+      throw new Error(`QR print failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
     }
   }
 
@@ -528,8 +600,6 @@ class ThermalPrinterService {
       // Feed and cut
       await this.sendData(this.COMMANDS.FEED_LINE.repeat(3))
       await this.sendData(this.COMMANDS.CUT_PAPER_PARTIAL)
-
-      console.log('✅ KOT printed successfully')
     } catch (error) {
       console.error('Failed to print KOT:', error)
       throw new Error(`KOT print failed: ${error instanceof Error ? error.message : 'Unknown error'}`)

@@ -52,12 +52,11 @@ export default function LockOrderButton({
       if (data.success) {
         setShowConfirm(false)
         onSuccess()
-        alert('Order locked successfully!')
       } else {
-        alert(data.error || 'Failed to lock order')
+        console.error(data.error || 'Failed to lock order')
       }
     } catch (error) {
-      alert('Network error. Please try again.')
+      console.error('Network error:', error)
     } finally {
       setIsLoading(false)
     }
@@ -65,7 +64,6 @@ export default function LockOrderButton({
 
   const handleUnlock = async () => {
     if (!user?.restaurantId || !unlockReason.trim()) {
-      alert('Please provide a reason for unlocking')
       return
     }
 
@@ -90,12 +88,11 @@ export default function LockOrderButton({
         setShowUnlockModal(false)
         setUnlockReason('')
         onSuccess()
-        alert('Order unlocked successfully!')
       } else {
-        alert(data.error || 'Failed to unlock order')
+        console.error(data.error || 'Failed to unlock order')
       }
     } catch (error) {
-      alert('Network error. Please try again.')
+      console.error('Network error:', error)
     } finally {
       setIsLoading(false)
     }

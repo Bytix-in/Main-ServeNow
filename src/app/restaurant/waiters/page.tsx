@@ -124,11 +124,10 @@ export default function RestaurantWaitersPage() {
       if (data.success) {
         fetchWaiters()
       } else {
-        alert('Failed to update waiter status')
+        console.error('Failed to update waiter status')
       }
     } catch (error) {
       console.error('Failed to toggle waiter status:', error)
-      alert('Failed to update waiter status')
     }
   }
 

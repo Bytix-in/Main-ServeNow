@@ -1,8 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Shield, Key, Users, Settings, ArrowRight, Lock, CheckCircle, UserCheck } from 'lucide-react'
-import { Button } from '@/components/ui/Button'
+import { Shield, Key, Users, Settings, Lock, CheckCircle, UserCheck } from 'lucide-react'
 import { Comfortaa } from 'next/font/google'
 
 const comfortaa = Comfortaa({ subsets: ['latin'] })
@@ -133,7 +132,7 @@ export default function AccessPage() {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.6, delay: 0.1 * index }}
-                    className="bg-black/80 backdrop-blur-lg p-8 rounded-3xl shadow-2xl border border-white/10 hover:border-white/30 hover:shadow-[0_0_30px_rgba(255,255,255,0.1)] transition-all duration-500 group"
+                    className="bg-black/80 backdrop-blur-lg p-8 rounded-3xl shadow-2xl border border-white/10 hover:border-white/30 hover:shadow-[0_0_30px_rgba(255,255,255,0.1)] transition-all duration-500 group flex flex-col h-full"
                   >
                     <div className={`w-16 h-16 ${colorClasses.iconBg} backdrop-blur-sm rounded-2xl flex items-center justify-center mb-6 border ${colorClasses.iconBorder} group-hover:${colorClasses.iconBg.replace('/20', '/30')} transition-all duration-300`}>
                       <level.icon className={`w-8 h-8 ${colorClasses.iconColor}`} />
@@ -142,7 +141,7 @@ export default function AccessPage() {
                     <h3 className="text-2xl font-bold text-white mb-4">{level.title}</h3>
                     <p className="text-gray-300 mb-6 leading-relaxed">{level.description}</p>
                     
-                    <ul className="space-y-3 mb-8">
+                    <ul className="space-y-3 mb-8 flex-grow">
                       {level.features.map((feature) => (
                         <li key={feature} className="flex items-center text-sm text-gray-300">
                           <div className={`w-2 h-2 ${colorClasses.dotColor} rounded-full mr-3 flex-shrink-0`} />
@@ -153,10 +152,9 @@ export default function AccessPage() {
 
                     <a 
                       href={level.link}
-                      className="group/btn w-full bg-white/10 backdrop-blur-sm text-white px-6 py-4 rounded-2xl font-semibold text-lg border border-white/20 hover:bg-white/20 hover:shadow-[0_0_20px_rgba(255,255,255,0.1)] transition-all duration-300 flex items-center justify-center"
+                      className="group/btn w-full bg-white/10 backdrop-blur-sm text-white px-6 py-4 rounded-2xl font-semibold text-lg border border-white/20 hover:bg-white/20 hover:shadow-[0_0_20px_rgba(255,255,255,0.1)] transition-all duration-300 flex items-center justify-center mt-auto"
                     >
                       Access {level.title.split(' ')[0]} Dashboard
-                      <ArrowRight className="w-5 h-5 ml-2 group-hover/btn:translate-x-1 transition-transform duration-300" />
                     </a>
                   </motion.div>
                 )

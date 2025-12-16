@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
-import { PaymentDisabledBanner } from '@/components/restaurant/PaymentSetupBanner'
 import EnhancedRevenueDashboard from '@/components/restaurant/EnhancedRevenueDashboard'
 import PeakHoursAnalysis from '@/components/restaurant/PeakHoursAnalysis'
 import MenuPerformanceRanking from '@/components/restaurant/MenuPerformanceRanking'
@@ -390,7 +389,6 @@ export default function RestaurantDashboard() {
 
     } catch (error) {
       console.error('Error downloading invoice:', error)
-      alert('Failed to download invoice. Please try again.')
     } finally {
       setDownloadingInvoice(null)
     }
@@ -485,11 +483,9 @@ export default function RestaurantDashboard() {
 
       setOnlineOrderingEnabled(newStatus)
 
-      // Show success message
-      alert(data.message)
+      // Online ordering status updated
     } catch (error) {
       console.error('Error updating online ordering status:', error)
-      alert(`Failed to update online ordering status: ${error instanceof Error ? error.message : 'Unknown error'}`)
     } finally {
       setUpdatingOnlineOrdering(false)
     }
@@ -707,9 +703,6 @@ export default function RestaurantDashboard() {
           Last updated: {formatDateTime(lastUpdated.toISOString())}
         </div>
       </div>
-
-      {/* Payment Setup Banners */}
-      <PaymentDisabledBanner />
 
       {/* Real-time Stats Cards */}
       <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-6">

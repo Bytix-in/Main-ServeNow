@@ -77,8 +77,7 @@ export default function CartSheet({
       setSelectedTableId('')
       onClose()
       
-      // Show success message
-      alert('Order placed successfully!')
+      // Order placed successfully
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to place order')
     } finally {

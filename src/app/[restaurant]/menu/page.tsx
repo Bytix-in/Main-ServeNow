@@ -1849,39 +1849,6 @@ export default function PublicMenuPage() {
 
 
 
-  // Function to wait for Razorpay SDK to load (optimized)
-  const waitForRazorpaySDK = (): Promise<boolean> => {
-    // Use the global promise if available
-    if (typeof window !== 'undefined' && (window as any).razorpayLoadPromise) {
-      return (window as any).razorpayLoadPromise;
-    }
-
-    // Fallback: check if already loaded
-    return new Promise((resolve) => {
-      if (typeof window !== 'undefined' && (window as any).Razorpay) {
-        resolve(true);
-        return;
-      }
-
-      let attempts = 0;
-      const maxAttempts = 30; // 3 seconds max wait (reduced from 5)
-
-      const checkSDK = () => {
-        attempts++;
-        if (typeof window !== 'undefined' && (window as any).Razorpay) {
-          resolve(true);
-        } else if (attempts >= maxAttempts) {
-          console.error('Razorpay SDK failed to load after 3 seconds');
-          resolve(false);
-        } else {
-          setTimeout(checkSDK, 100);
-        }
-      };
-
-      checkSDK();
-    });
-  };
-
   // Order placement function with payment integration
 
   const placeOrder = async () => {
@@ -2096,145 +2063,12 @@ export default function PublicMenuPage() {
 
 
 
-      // Check if payment processing is configured
-
-      if (paymentData.payment_configured === false) {
-
-        // No payment processing - show success message and redirect
-
-        alert(paymentData.message || 'Order placed successfully! The restaurant will contact you for payment.')
-
+      // For online payments, redirect to success page
+      // Payment will be handled via UPI QR code on the invoice
+      if (paymentData.redirect_url) {
         window.location.href = paymentData.redirect_url
-
-        return
-
-      } else if (paymentData.razorpay_order_id) {
-
-        console.log('✅ Payment data received:', paymentData);
-        console.log('✅ Razorpay Order ID:', paymentData.razorpay_order_id);
-        console.log('✅ Razorpay Key ID:', paymentData.razorpay_key_id);
-
-        // Check if Razorpay is already loaded (instant check)
-        if (typeof window !== 'undefined' && (window as any).Razorpay) {
-          console.log('✅ Razorpay SDK already loaded - opening payment immediately');
-          initializeRazorpayPayment(paymentData);
-        } else {
-          // Wait for Razorpay SDK to load
-          console.log('⏳ Waiting for Razorpay SDK...');
-          const sdkLoaded = await waitForRazorpaySDK();
-          console.log('✅ Razorpay SDK loaded:', sdkLoaded);
-
-          if (sdkLoaded) {
-            initializeRazorpayPayment(paymentData);
-          } else {
-            console.log('🔍 Razorpay SDK not loaded');
-            alert('Payment system is loading. Please try again in a moment.');
-            setOrderLoading(false);
-            return;
-          }
-        }
-
-        // Helper function to initialize Razorpay payment
-        function initializeRazorpayPayment(paymentData: any) {
-          console.log('🚀 Initializing Razorpay checkout...');
-
-          try {
-            const options = {
-              key: paymentData.razorpay_key_id,
-              amount: paymentData.amount,
-              currency: paymentData.currency || 'INR',
-              name: restaurant?.name || 'Restaurant',
-              description: 'Order Payment',
-              order_id: paymentData.razorpay_order_id,
-              handler: function (response: any) {
-                console.log('✅ Payment successful:', response);
-                window.location.href = `/payment/success?order_id=${paymentData.order_id}&payment_id=${response.razorpay_payment_id}`;
-              },
-              prefill: {
-                name: customerInfo.name,
-                contact: customerInfo.phone
-              },
-              theme: {
-                color: '#3B82F6'
-              },
-              modal: {
-                ondismiss: async function () {
-                  console.log('❌ Payment cancelled by user');
-
-                  // Mark payment as failed in the database
-                  try {
-                    await fetch('/api/update-payment-status', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({
-                        order_id: paymentData.order_id,
-                        payment_status: 'failed',
-                        reason: 'Payment cancelled by user'
-                      })
-                    });
-                  } catch (error) {
-                    console.error('Failed to update payment status:', error);
-                  }
-
-                  // Redirect to failure page
-                  window.location.href = `/payment/failure?order_id=${paymentData.order_id}&error=Payment was cancelled`;
-                }
-              }
-            };
-
-            const razorpay = new (window as any).Razorpay(options);
-
-            razorpay.on('payment.failed', async function (response: any) {
-              console.error('Payment failed:', response.error);
-              const errorMsg = response.error?.description || 'Payment could not be completed';
-
-              // Mark payment as failed in the database
-              try {
-                await fetch('/api/update-payment-status', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    order_id: paymentData.order_id,
-                    payment_status: 'failed',
-                    reason: errorMsg
-                  })
-                });
-              } catch (error) {
-                console.error('Failed to update payment status:', error);
-              }
-
-              // Redirect to failure page
-              window.location.href = `/payment/failure?order_id=${paymentData.order_id}&error=${encodeURIComponent(errorMsg)}`;
-            });
-
-            // Open payment modal immediately
-            razorpay.open();
-            console.log('✅ Razorpay modal opened');
-
-          } catch (error) {
-            console.error('🔍 Razorpay initialization error:', error);
-            alert('Failed to initialize payment. Please try again.');
-            setOrderLoading(false);
-            return;
-          }
-        }
-
-      } else if (paymentData.redirect_url) {
-
-        // No payment processing configured - redirect to success page
-
-        alert(paymentData.message || 'Order placed successfully!')
-
-        window.location.href = paymentData.redirect_url
-
       } else {
-
-        // Standard success case
-
-        alert('Order placed successfully!')
-
         window.location.href = `/payment/success?order_id=${paymentData.order_id}`
-
       }
 
 

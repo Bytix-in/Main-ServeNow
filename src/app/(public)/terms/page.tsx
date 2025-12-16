@@ -91,7 +91,7 @@ export default function TermsPage() {
                       <ul className="list-disc pl-6 text-gray-300">
                         <li>Digital menu management and QR code ordering system</li>
                         <li>Real-time order processing and tracking</li>
-                        <li>Payment processing through Cashfree gateway</li>
+                        <li>Payment processing through UPI and cash</li>
                         <li>Kitchen and service staff management tools</li>
                       </ul>
                       <ul className="list-disc pl-6 text-gray-300">
@@ -173,10 +173,10 @@ export default function TermsPage() {
                     <div className="mb-6">
                       <h3 className="text-xl font-semibold mb-3 text-white">4.2 Transaction Processing</h3>
                       <ul className="list-disc pl-6 mb-4 text-gray-300">
-                        <li><strong>Payment Gateway:</strong> All customer payments processed through Cashfree</li>
-                        <li><strong>Transaction Fees:</strong> Cashfree charges apply as per their fee structure</li>
-                        <li><strong>Settlement:</strong> Funds settled to your bank account within 1-2 business days</li>
-                        <li><strong>Refunds:</strong> Processed according to our refund policy and Cashfree terms</li>
+                        <li><strong>Payment Methods:</strong> UPI and cash payments supported</li>
+                        <li><strong>Transaction Fees:</strong> No additional transaction fees for UPI payments</li>
+                        <li><strong>Settlement:</strong> UPI payments settled directly to your account</li>
+                        <li><strong>Refunds:</strong> Processed according to our refund policy</li>
                       </ul>
                     </div>
 
@@ -357,7 +357,7 @@ export default function TermsPage() {
                         <ul className="list-disc pl-6 text-red-200 text-sm">
                           <li>Services provided "as is" without warranties of any kind</li>
                           <li>We do not guarantee uninterrupted or error-free service</li>
-                          <li>We are not responsible for third-party service failures (Cashfree, internet providers)</li>
+                          <li>We are not responsible for third-party service failures (internet providers, UPI services)</li>
                           <li>We do not guarantee specific business results or revenue increases</li>
                         </ul>
                       </div>

@@ -479,9 +479,7 @@ export default function OrdersManagementPage() {
 
           // Provide more specific error messages
           if (result.error?.includes('credentials')) {
-            errorMessage = 'Payment gateway not configured. Please contact administrator.';
-          } else if (result.error?.includes('Cashfree')) {
-            errorMessage = 'Payment gateway error. Please try again or contact support.';
+            errorMessage = 'Payment system not configured. Please contact administrator.';
           }
 
           throw new Error(errorMessage);
