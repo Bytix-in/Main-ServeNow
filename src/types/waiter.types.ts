@@ -64,6 +64,7 @@ export interface WaiterCreateOrderRequest {
   customer_name: string
   customer_phone: string
   table_number: string
+  table_id?: string // Optional - for table management system
   customer_note?: string
   items: Array<{
     dish_id: string

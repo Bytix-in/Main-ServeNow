@@ -195,9 +195,6 @@ export async function fetchInvoiceData(orderId: string): Promise<InvoiceData> {
       items
     }
 
-    // Debug log to check payment method
-    console.log('Invoice data payment_method:', invoiceData.payment_method)
-    
     return invoiceData
 
   } catch (error) {

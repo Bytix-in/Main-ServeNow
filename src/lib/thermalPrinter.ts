@@ -251,12 +251,7 @@ class ThermalPrinterService {
       throw new Error('Printer not connected. Please connect first.')
     }
 
-    // Debug log to check invoice data
-    console.log('📄 Printing invoice with data:', {
-      items: invoice.items,
-      subtotal: invoice.subtotal,
-      total: invoice.total
-    })
+
 
     try {
       // Initialize printer
@@ -511,15 +506,7 @@ class ThermalPrinterService {
       await this.printSeparator()
 
       // Special Instructions / Notes (if available)
-      console.log('📝 Checking special instructions:', {
-        has_field: !!kot.special_instructions,
-        value: kot.special_instructions,
-        trimmed: kot.special_instructions?.trim(),
-        will_print: !!(kot.special_instructions && kot.special_instructions.trim())
-      })
-      
       if (kot.special_instructions && kot.special_instructions.trim()) {
-        console.log('✅ Printing special instructions:', kot.special_instructions)
         await this.printText('') // Empty line
         await this.printText('SPECIAL INSTRUCTIONS:', {
           bold: true
@@ -527,8 +514,6 @@ class ThermalPrinterService {
         await this.printText(kot.special_instructions)
         await this.printText('') // Empty line
         await this.printSeparator()
-      } else {
-        console.log('⚠️ No special instructions to print')
       }
 
       // Total Items

@@ -48,12 +48,6 @@ export default function KOTAutoPrint() {
         
         // Only update if status actually changed
         setIsPrinterConnected((prev) => {
-          if (prev !== connected) {
-            console.log(`🖨️ Printer status changed: ${connected ? 'CONNECTED' : 'DISCONNECTED'}`)
-            if (!connected && printQueue.length > 0) {
-              console.log(`⚠️ ${printQueue.length} KOT(s) waiting in queue. Please reconnect printer.`)
-            }
-          }
           return connected
         })
       } catch (error) {
@@ -107,8 +101,6 @@ export default function KOTAutoPrint() {
         }
 
         if (pendingLogs && pendingLogs.length > 0) {
-          console.log(`📋 Found ${pendingLogs.length} pending KOT(s)`)
-          
           // Add to print queue (avoid duplicates)
           pendingLogs.forEach((log: any) => {
             if (log.kot_tickets) {
@@ -117,14 +109,13 @@ export default function KOTAutoPrint() {
               // Check if already in queue
               const alreadyInQueue = printQueue.some(q => q.id === kot.id)
               if (!alreadyInQueue) {
-                console.log('📋 Adding KOT to queue:', kot.kot_number)
                 setPrintQueue((prev) => [...prev, kot])
                 
                 // Play notification sound
                 try {
                   audioRef.current?.play()
                 } catch (e) {
-                  console.log('Could not play notification sound')
+                  // Silent fail for audio
                 }
               }
             }
@@ -153,19 +144,12 @@ export default function KOTAutoPrint() {
       
       // Check if printer is connected
       if (!isPrinterConnected) {
-        console.log('⚠️ Printer not connected. KOT queued:', kot.kot_number)
         return
       }
 
       setIsPrinting(true)
 
       try {
-        console.log('🖨️ Auto-printing KOT:', kot.kot_number)
-        console.log('📝 KOT Data:', {
-          kot_number: kot.kot_number,
-          special_instructions: kot.special_instructions,
-          has_instructions: !!kot.special_instructions
-        })
         
         await thermalPrinter.printKOT({
           kot_number: kot.kot_number,
@@ -178,7 +162,6 @@ export default function KOTAutoPrint() {
           special_instructions: kot.special_instructions
         })
 
-        console.log('✅ KOT printed successfully:', kot.kot_number)
         setLastPrintedKOT(kot.kot_number)
 
         // Update print log status

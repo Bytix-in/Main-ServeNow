@@ -150,7 +150,6 @@ export const useRealTimeNotifications = () => {
 
     eventSource.onopen = () => {
       setIsConnected(true);
-      console.log('Connected to notification stream');
     };
 
     eventSource.onmessage = (event) => {
@@ -164,7 +163,6 @@ export const useRealTimeNotifications = () => {
 
     eventSource.onerror = () => {
       setIsConnected(false);
-      console.log('Notification stream disconnected');
       
       // Reconnect after 3 seconds
       setTimeout(() => {

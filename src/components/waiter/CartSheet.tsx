@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useWaiterAuth } from '@/contexts/WaiterAuthContext'
 import { useWaiterOrders } from '@/hooks/useWaiterOrders'
+import { useAvailableTables } from '@/hooks/useAvailableTables'
 
 interface CartItem {
   dish_id: string
@@ -29,10 +30,11 @@ export default function CartSheet({
 }: CartSheetProps) {
   const { waiter } = useWaiterAuth()
   const { createOrder } = useWaiterOrders()
+  const { availableTables, loading: tablesLoading } = useAvailableTables(waiter?.restaurant_id || '')
   
   const [customerName, setCustomerName] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
-  const [tableNumber, setTableNumber] = useState('')
+  const [selectedTableId, setSelectedTableId] = useState('')
   const [notes, setNotes] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -40,9 +42,17 @@ export default function CartSheet({
   const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0)
   const total = subtotal
 
+  const selectedTable = availableTables.find(t => t.id === selectedTableId)
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
+
+    if (!selectedTable) {
+      setError('Please select a table')
+      return
+    }
+
     setIsSubmitting(true)
 
     try {
@@ -55,7 +65,8 @@ export default function CartSheet({
         restaurant_id: waiter.restaurant_id,
         customer_name: customerName,
         customer_phone: customerPhone,
-        table_number: tableNumber,
+        table_number: selectedTable.table_number,
+        table_id: selectedTable.id,
         customer_note: notes,
         items: cart,
         total_amount: total
@@ -63,12 +74,12 @@ export default function CartSheet({
 
       // Success - clear cart and close
       onClearCart()
+      setSelectedTableId('')
       onClose()
       
       // Show success message
       alert('Order placed successfully!')
     } catch (err) {
-      console.error('Order submission error:', err)
       setError(err instanceof Error ? err.message : 'Failed to place order')
     } finally {
       setIsSubmitting(false)
@@ -167,15 +178,41 @@ export default function CartSheet({
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Table Number *
+                Table *
               </label>
-              <input
-                type="text"
-                value={tableNumber}
-                onChange={(e) => setTableNumber(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+              <select
+                value={selectedTableId}
+                onChange={(e) => setSelectedTableId(e.target.value)}
+                disabled={tablesLoading || availableTables.length === 0}
                 required
-              />
+                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition ${
+                  availableTables.length === 0
+                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                    : 'bg-white text-gray-900'
+                }`}
+              >
+                <option value="">
+                  {tablesLoading 
+                    ? 'Loading tables...' 
+                    : availableTables.length === 0 
+                    ? 'No tables available' 
+                    : 'Select a table'}
+                </option>
+                {availableTables.map((table) => (
+                  <option key={table.id} value={table.id}>
+                    Table {table.table_number} ({table.seating_capacity} seats)
+                  </option>
+                ))}
+              </select>
+              {availableTables.length === 0 && !tablesLoading ? (
+                <p className="text-xs text-red-600 mt-1">
+                  ⚠️ No tables found. Please ask the restaurant owner to create tables first.
+                </p>
+              ) : (
+                <p className="text-xs text-gray-500 mt-1">
+                  Select an available table for this order
+                </p>
+              )}
             </div>
 
             <div>
@@ -223,6 +260,7 @@ export default function CartSheet({
           </form>
         </div>
       </div>
+
     </div>
   )
 }

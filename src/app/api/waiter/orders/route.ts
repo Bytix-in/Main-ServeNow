@@ -90,10 +90,7 @@ export async function POST(request: NextRequest) {
     // Generate unique order ID
     const uniqueOrderId = generateOrderId()
 
-    // Log customer note for debugging
-    console.log('📝 Creating order with customer note:', body.customer_note)
-
-    // Create order
+    // Create order with table_id
     const { data: order, error: orderError } = await supabaseAdmin
       .from('orders')
       .insert({
@@ -101,6 +98,7 @@ export async function POST(request: NextRequest) {
         customer_name: body.customer_name,
         customer_phone: body.customer_phone,
         table_number: body.table_number,
+        table_id: body.table_id || null,
         customer_address: body.customer_note || null,
         order_type: 'dine_in',
         items: body.items,
@@ -127,10 +125,31 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Reserve table if table_id is provided
+    if (body.table_id) {
+      try {
+        const { error: reserveError } = await supabaseAdmin.rpc('reserve_table', {
+          p_table_id: body.table_id,
+          p_order_id: order.id,
+          p_waiter_id: waiter.id
+        })
+
+        if (reserveError) {
+          console.error('Table reservation error:', reserveError)
+          // Don't fail the order, but log the error
+          // The trigger will still update the table status
+        }
+      } catch (reserveErr) {
+        console.error('Table reservation exception:', reserveErr)
+        // Continue with order creation
+      }
+    }
+
     // TODO: Trigger inventory deduction
     // This will be integrated with existing inventory service
 
     // Generate KOT automatically (call service directly instead of HTTP)
+    // This is optional - order creation succeeds even if KOT fails
     try {
       const { KOTService } = await import('@/lib/kot-service')
       
@@ -145,13 +164,11 @@ export async function POST(request: NextRequest) {
           quantity_option_id: item.quantity_option_id,
           quantity_option_label: item.quantity_option_label
         })),
-        special_instructions: body.customer_note || null,
+        special_instructions: body.customer_note || undefined,
         waiter_id: waiter.id,
         waiter_name: waiter.waiter_name,
         table_number: body.table_number
       })
-
-      console.log('✅ KOT generated successfully:', kot.kot_number)
 
       // Create print log
       const { error: printLogError } = await supabaseAdmin
@@ -164,13 +181,11 @@ export async function POST(request: NextRequest) {
         }])
 
       if (printLogError) {
-        console.error('❌ Failed to create print log:', printLogError)
-      } else {
-        console.log('✅ Print log created for KOT:', kot.kot_number)
+        console.error('Failed to create print log:', printLogError)
       }
 
     } catch (kotError) {
-      console.error('❌ KOT generation error:', kotError)
+      // KOT generation failed - this is non-critical, order is still created successfully
       // Don't fail the order creation if KOT fails
     }
 

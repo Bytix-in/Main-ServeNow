@@ -32,5 +32,3 @@ export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
     schema: 'public'
   }
 })
-
-console.log('Supabase client initialized successfully')
