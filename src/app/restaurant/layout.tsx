@@ -224,11 +224,13 @@ function RestaurantLayoutContent({
             </Link>
 
             <Link
-              href="/restaurant/payments"
-              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/payments' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
+              href="/restaurant/upi-settings"
+              className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/upi-settings' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
             >
-              <CreditCard className="w-5 h-5 flex-shrink-0" />
-              {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Payments</span>}
+              <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+              </svg>
+              {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">UPI Settings</span>}
             </Link>
 
             <Link

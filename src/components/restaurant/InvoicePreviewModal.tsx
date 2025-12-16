@@ -32,11 +32,20 @@ export default function InvoicePreviewModal({ orderId, orderNumber, onClose }: I
     setError(null)
 
     try {
+      // Fetch invoice HTML from API which includes UPI QR code
+      // skipPhoneCheck=true allows restaurant dashboard to view invoices
+      const response = await fetch(`/api/dynamic-invoice?orderId=${orderId}&skipPhoneCheck=true&format=html`)
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch invoice')
+      }
+      
+      const html = await response.text()
+      setInvoiceHTML(html)
+      
+      // Also fetch invoice data for other operations
       const data = await fetchInvoiceData(orderId)
       setInvoiceData(data)
-      
-      const html = generateInvoiceHTML(data)
-      setInvoiceHTML(html)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load invoice')
       console.error('Failed to load invoice:', err)
@@ -52,7 +61,6 @@ export default function InvoicePreviewModal({ orderId, orderNumber, onClose }: I
     try {
       await downloadProfessionalInvoice(invoiceData)
     } catch (err) {
-      alert('Failed to download PDF. Please try again.')
       console.error('Download error:', err)
     } finally {
       setIsDownloading(false)
@@ -64,7 +72,6 @@ export default function InvoicePreviewModal({ orderId, orderNumber, onClose }: I
 
     // Check if printer is connected
     if (!thermalPrinter.isConnected()) {
-      alert('Printer not connected. Please connect your printer from the dashboard first.')
       return
     }
 
@@ -72,6 +79,43 @@ export default function InvoicePreviewModal({ orderId, orderNumber, onClose }: I
     try {
       // Debug: Log invoice data before conversion
       console.log('📋 Invoice data from database:', invoiceData)
+
+      // Generate UPI QR data if payment method is UPI/online
+      let upiQRData: string | undefined
+      
+      if (invoiceData.payment_method === 'upi' || invoiceData.payment_method === 'online') {
+        try {
+          // First get restaurant_id from the order
+          const { supabase } = await import('@/lib/supabase')
+          const { data: orderData } = await supabase
+            .from('orders')
+            .select('restaurant_id')
+            .eq('id', orderId)
+            .single()
+
+          if (orderData?.restaurant_id) {
+            const response = await fetch('/api/invoice/generate-upi-qr', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                restaurant_id: orderData.restaurant_id,
+                order_id: orderId,
+                invoice_id: invoiceData.unique_order_id,
+                amount: invoiceData.total_amount,
+                table_number: invoiceData.table_number
+              })
+            })
+
+            if (response.ok) {
+              const responseData = await response.json()
+              upiQRData = responseData.data?.upi_string // Use the UPI string for thermal printer
+            }
+          }
+        } catch (error) {
+          console.error('Failed to generate UPI QR for thermal printer:', error)
+          // Continue without QR code
+        }
+      }
 
       // Convert to printable format
       const printableInvoice: PrintableInvoice = {
@@ -96,16 +140,16 @@ export default function InvoicePreviewModal({ orderId, orderNumber, onClose }: I
         handlingCharge: invoiceData.handling_charge,
         gatewayCharge: invoiceData.payment_gateway_charge,
         total: invoiceData.total_amount,
-        paymentMethod: invoiceData.payment_method
+        paymentMethod: invoiceData.payment_method,
+        upiQRData: upiQRData // Add UPI QR data
       }
 
       // Debug: Log converted data
       console.log('🖨️ Printable invoice data:', printableInvoice)
 
       await thermalPrinter.printInvoice(printableInvoice)
-      alert('✅ Invoice printed successfully!')
+      // Invoice printed successfully
     } catch (err) {
-      alert(`Print failed: ${err instanceof Error ? err.message : 'Unknown error'}`)
       console.error('Print error:', err)
     } finally {
       setIsPrinting(false)

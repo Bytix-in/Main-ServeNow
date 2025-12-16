@@ -48,7 +48,6 @@ export default function InvoiceActions({
 
   const handleDownloadPDF = async () => {
     if (!isPaymentCompleted) {
-      alert('Invoice can only be downloaded for completed payments')
       return
     }
 
@@ -67,7 +66,6 @@ export default function InvoiceActions({
       await downloadProfessionalInvoice(data)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to download invoice')
-      alert('Failed to download invoice. Please try again.')
       console.error('Download error:', err)
     } finally {
       setIsLoading(false)
@@ -76,7 +74,6 @@ export default function InvoiceActions({
 
   const handleOpenPrinter = async () => {
     if (!isPaymentCompleted) {
-      alert('Invoice can only be printed for completed payments')
       return
     }
 
@@ -87,7 +84,6 @@ export default function InvoiceActions({
 
   const handleViewInvoice = async () => {
     if (!isPaymentCompleted) {
-      alert('Invoice can only be viewed for completed payments')
       return
     }
 
@@ -112,7 +108,6 @@ export default function InvoiceActions({
         newWindow.document.close()
       }
     } catch (err) {
-      alert('Failed to view invoice')
       console.error('View error:', err)
     } finally {
       setIsLoading(false)

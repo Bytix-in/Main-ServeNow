@@ -144,9 +144,9 @@ export async function fetchInvoiceData(orderId: string): Promise<InvoiceData> {
     // No handling charge
     const handlingCharge = order.handling_charge || 0
     
-    // For online payments, calculate gateway charge from subtotal
+    // For online/upi payments, calculate gateway charge from subtotal
     // For cash payments, no gateway charge
-    const paymentGatewayCharge = (order.payment_method === 'online') ? subtotal * 0.024 : 0
+    const paymentGatewayCharge = (order.payment_method === 'online' || order.payment_method === 'upi') ? subtotal * 0.024 : 0
     
     // Use the stored total amount from database (already calculated correctly during order placement)
     const totalAmount = order.total_amount
@@ -206,7 +206,7 @@ export async function fetchInvoiceData(orderId: string): Promise<InvoiceData> {
  * Generate POS thermal printer style invoice HTML
  * Optimized for 58mm thermal receipt format
  */
-export function generateInvoiceHTML(invoiceData: InvoiceData): string {
+export function generateInvoiceHTML(invoiceData: InvoiceData, upiQRCode?: string): string {
   const formatCurrency = (amount: number): string => `₹${amount.toFixed(2)}`
   const formatDate = (dateString: string): string => {
     return new Date(dateString).toLocaleString('en-IN', {
@@ -465,7 +465,7 @@ export function generateInvoiceHTML(invoiceData: InvoiceData): string {
         <div class="status-badges">
             <span class="status-badge ${invoiceData.payment_status === 'completed' ? 'paid' : ''}">${formatStatus(invoiceData.payment_status)}</span>
             ${invoiceData.payment_method ? `
-            <span class="status-badge ${invoiceData.payment_method === 'cash' ? 'cash' : ''}">${invoiceData.payment_method === 'cash' ? 'CASH' : 'ONLINE'}</span>
+            <span class="status-badge ${invoiceData.payment_method === 'cash' ? 'cash' : ''}">${invoiceData.payment_method === 'cash' ? 'CASH' : invoiceData.payment_method === 'upi' ? 'UPI' : 'ONLINE'}</span>
             ` : ''}
         </div>
 
@@ -488,7 +488,7 @@ export function generateInvoiceHTML(invoiceData: InvoiceData): string {
             </div>
             ` : ''}
             
-            ${invoiceData.payment_method === 'online' && invoiceData.payment_gateway_charge > 0 ? `
+            ${(invoiceData.payment_method === 'online' || invoiceData.payment_method === 'upi') && invoiceData.payment_gateway_charge > 0 ? `
             <div class="total-row">
                 <span>Gateway Charge:</span>
                 <span>${formatCurrency(invoiceData.payment_gateway_charge)}</span>
@@ -506,6 +506,23 @@ export function generateInvoiceHTML(invoiceData: InvoiceData): string {
             </div>
             ` : ''}
         </div>
+
+        ${upiQRCode && (invoiceData.payment_method === 'online' || invoiceData.payment_method === 'upi') ? `
+        <!-- UPI QR Code -->
+        <div style="text-align: center; margin: 20px 0; padding: 15px; border: 2px dashed #333; border-radius: 8px; background: #f9f9f9;">
+            <div style="font-size: 12px; font-weight: bold; margin-bottom: 10px; color: #333;">
+                Scan to Pay via UPI
+            </div>
+            <img src="${upiQRCode}" alt="UPI QR Code" style="width: 180px; height: 180px; margin: 0 auto; display: block; border: 2px solid #333; border-radius: 4px; background: white; padding: 5px;" />
+            <div style="font-size: 10px; color: #666; margin-top: 10px; line-height: 1.4;">
+                Scan with any UPI app<br>
+                (Google Pay, PhonePe, Paytm, etc.)
+            </div>
+            <div style="font-size: 11px; font-weight: bold; color: #000; margin-top: 8px;">
+                Amount: ${formatCurrency(invoiceData.total_amount)}
+            </div>
+        </div>
+        ` : ''}
 
         <!-- Footer -->
         <div class="receipt-footer">
@@ -549,13 +566,46 @@ function escapeHtml(text: string): string {
  * Generate invoice on-demand (no storage)
  * This is the main function to use for invoice generation
  */
-export async function generateDynamicInvoice(orderId: string): Promise<string> {
+export async function generateDynamicInvoice(orderId: string, includeUPIQR: boolean = true): Promise<string> {
   try {
     // Fetch fresh data from immutable tables
     const invoiceData = await fetchInvoiceData(orderId)
     
+    // Generate UPI QR code if payment method is online/upi and includeUPIQR is true
+    let upiQRCode: string | undefined
+    
+    if (includeUPIQR && (invoiceData.payment_method === 'online' || invoiceData.payment_method === 'upi')) {
+      try {
+        // Import UPI service dynamically to avoid circular dependencies
+        const { generateUPIQR } = await import('@/lib/upi-service')
+        
+        // Get restaurant ID from the order
+        const { data: order } = await supabase
+          .from('orders')
+          .select('restaurant_id')
+          .eq('id', orderId)
+          .single()
+
+        if (order?.restaurant_id) {
+          // Generate UPI QR code directly
+          const upiResult = await generateUPIQR({
+            restaurant_id: order.restaurant_id,
+            order_id: orderId,
+            invoice_id: invoiceData.unique_order_id,
+            amount: invoiceData.total_amount,
+            table_number: invoiceData.table_number
+          })
+          
+          upiQRCode = upiResult.qr_code_data_url
+        }
+      } catch (error) {
+        console.error('Failed to generate UPI QR code for invoice:', error)
+        // Continue without QR code if generation fails
+      }
+    }
+    
     // Generate HTML invoice
-    const htmlInvoice = generateInvoiceHTML(invoiceData)
+    const htmlInvoice = generateInvoiceHTML(invoiceData, upiQRCode)
     return htmlInvoice
     
   } catch (error) {

@@ -400,8 +400,8 @@ export default function FeaturesPage() {
               </p>
               <div className="grid grid-cols-1 gap-3">
                 <div className="bg-white/5 p-4 rounded-xl border border-white/10 text-center">
-                  <div className="text-lg font-bold text-white mb-2">Cashfree</div>
-                  <div className="text-xs text-gray-400">Secure Indian Payment Gateway</div>
+                  <div className="text-lg font-bold text-white mb-2">UPI Payments</div>
+                  <div className="text-xs text-gray-400">Secure Indian Payment System</div>
                   <div className="flex justify-center space-x-2 mt-2">
                     <span className="text-xs bg-green-500/20 text-green-400 px-2 py-1 rounded">UPI</span>
                     <span className="text-xs bg-blue-500/20 text-blue-400 px-2 py-1 rounded">Cards</span>

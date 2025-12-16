@@ -13,8 +13,6 @@ const supabaseAdmin = createClient(
  */
 export async function checkAndNotifyLowStock(restaurantId: string, context: string = 'inventory_update') {
   try {
-    console.log(`🔍 Checking low stock for restaurant ${restaurantId} (${context})`)
-    
     // Get all inventory items first, then filter for low stock (same approach as check-low-stock API)
     const { data: allItems, error: itemsError } = await supabaseAdmin
       .from('inventory_items')
@@ -32,11 +30,8 @@ export async function checkAndNotifyLowStock(restaurantId: string, context: stri
     ) || []
     
     if (lowStockItems.length === 0) {
-      console.log('✅ No low stock items found')
       return { success: true, lowStockCount: 0 }
     }
-
-    console.log(`⚠️  Found ${lowStockItems.length} low stock items`)
     
     // Get restaurant details for email
     const { data: restaurant } = await supabaseAdmin
@@ -46,7 +41,6 @@ export async function checkAndNotifyLowStock(restaurantId: string, context: stri
       .single()
 
     if (!restaurant?.email) {
-      console.log('❌ No email configured for restaurant')
       return { success: false, error: 'No email configured for restaurant' }
     }
 

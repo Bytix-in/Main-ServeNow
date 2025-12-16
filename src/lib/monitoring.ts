@@ -38,7 +38,7 @@ class ProductionMonitoring {
       }
       
       // You can replace this with your monitoring service
-      console.log(JSON.stringify(logData))
+      // console.log(JSON.stringify(logData))
     }
   }
 
@@ -79,7 +79,7 @@ class ProductionMonitoring {
         ...context
       }
       
-      console.log(JSON.stringify(perfData))
+      // console.log(JSON.stringify(perfData))
     }
   }
 
@@ -97,7 +97,7 @@ class ProductionMonitoring {
         ...context
       }
       
-      console.log(JSON.stringify(metricData))
+      // console.log(JSON.stringify(metricData))
     }
   }
 

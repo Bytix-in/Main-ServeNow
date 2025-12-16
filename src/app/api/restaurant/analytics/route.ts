@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
 
     // Payment method breakdown
     const onlinePayments = completedOrders.filter(order => 
-      ['online', 'card', 'upi', 'digital', 'razorpay', 'cashfree'].includes(order.payment_method?.toLowerCase() || '')
+      ['online', 'upi', 'digital'].includes(order.payment_method?.toLowerCase() || '')
     ).length
     const cashPayments = completedOrders.length - onlinePayments
 

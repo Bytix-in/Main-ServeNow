@@ -84,7 +84,7 @@ export default function PrivacyPolicyPage() {
                       <div className="bg-black/60 p-4 rounded-lg border border-white/10">
                         <h3 className="font-semibold text-white mb-2">Payment Information</h3>
                         <p className="text-gray-300 text-sm">
-                          Processed securely through trusted third-party payment gateways (such as Cashfree or Razorpay). ServeNow does not store your payment details.
+                          Payments are processed via UPI or cash. ServeNow does not store your payment details.
                         </p>
                       </div>
 

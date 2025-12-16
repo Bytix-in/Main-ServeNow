@@ -102,7 +102,7 @@ export default function PrinterTestPage() {
           <ThermalPrinterManager
             invoiceData={testInvoiceData as any}
             onPrintComplete={() => {
-              alert('✅ Test print completed successfully!')
+              // Test print completed
             }}
           />
         </div>

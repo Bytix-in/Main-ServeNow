@@ -15,10 +15,11 @@ export async function GET(request: NextRequest) {
     const orderId = searchParams.get('orderId')
     const customerPhone = searchParams.get('customerPhone')
     const format = searchParams.get('format') || 'html' // html, json
+    const skipPhoneCheck = searchParams.get('skipPhoneCheck') === 'true' // For restaurant dashboard
 
-    if (!orderId || !customerPhone) {
+    if (!orderId) {
       return NextResponse.json(
-        { error: 'Order ID and customer phone are required' },
+        { error: 'Order ID is required' },
         { status: 400 }
       )
     }
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // Verify customer phone matches (security check)
+    // Verify customer phone matches (security check) - skip for restaurant dashboard
     const { supabase } = await import('@/lib/supabase')
     const { data: order, error: orderError } = await supabase
       .from('orders')
@@ -40,9 +41,17 @@ export async function GET(request: NextRequest) {
       .eq('id', orderId)
       .single()
 
-    if (orderError || !order || order.customer_phone !== customerPhone) {
+    if (orderError || !order) {
       return NextResponse.json(
-        { error: 'Order not found or phone number mismatch' },
+        { error: 'Order not found' },
+        { status: 404 }
+      )
+    }
+
+    // Only check phone if not skipped (for customer-facing pages)
+    if (!skipPhoneCheck && customerPhone && order.customer_phone !== customerPhone) {
+      return NextResponse.json(
+        { error: 'Phone number mismatch' },
         { status: 404 }
       )
     }
@@ -57,8 +66,8 @@ export async function GET(request: NextRequest) {
         type: 'dynamic-invoice-data'
       })
     } else {
-      // Return HTML invoice
-      const htmlContent = await generateDynamicInvoice(orderId)
+      // Return HTML invoice with UPI QR code
+      const htmlContent = await generateDynamicInvoice(orderId, true)
       return new NextResponse(htmlContent, {
         headers: {
           'Content-Type': 'text/html; charset=utf-8',
@@ -122,10 +131,10 @@ export async function POST(request: NextRequest) {
 
     console.log(`🧾 Generating dynamic invoice for order: ${orderId}`)
 
-    // Generate invoice data and HTML
+    // Generate invoice data and HTML with UPI QR code
     const [invoiceData, htmlContent] = await Promise.all([
       fetchInvoiceData(orderId),
-      generateDynamicInvoice(orderId)
+      generateDynamicInvoice(orderId, true)
     ])
 
     console.log(`✅ Dynamic invoice generated successfully for order: ${orderId}`)

@@ -59,7 +59,7 @@ class ProductionNotificationService {
           this.audioContext = new AudioContext();
         }
       } catch (error) {
-        console.log('Audio context initialization failed, using fallback audio');
+        // Audio context initialization failed, using fallback audio
       }
     }
   };
@@ -130,7 +130,6 @@ class ProductionNotificationService {
   // Display individual notification
   private async displayNotification(order: PaidOrderNotification): Promise<void> {
     if (!this.isReady()) {
-      console.log('Notifications not ready, skipping notification for order:', order.unique_order_id);
       return;
     }
 
@@ -185,7 +184,6 @@ class ProductionNotificationService {
         await this.playHTMLAudio();
       }
     } catch (error) {
-      console.log('Audio playback failed:', error);
       // Try vibration as last resort on mobile
       this.tryVibration();
     }
