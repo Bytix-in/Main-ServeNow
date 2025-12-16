@@ -233,11 +233,13 @@ export default function RestaurantAnalytics() {
     }
   }
 
+
+
   // Print invoice for a specific order
   const printInvoice = async (order: any) => {
     try {
       setDownloadingInvoice(order.id)
-      
+
       // Generate invoice HTML using the existing GET API
       const response = await fetch(
         `/api/dynamic-invoice?orderId=${order.id}&customerPhone=${order.customer_phone}&format=html`
@@ -249,10 +251,10 @@ export default function RestaurantAnalytics() {
 
       // Get the HTML content
       const htmlContent = await response.text()
-      
+
       // Create a new window for printing
       const printWindow = window.open('', '_blank', 'width=800,height=600')
-      
+
       if (!printWindow) {
         alert('Please allow popups to print invoices')
         return
@@ -315,9 +317,9 @@ export default function RestaurantAnalytics() {
         </body>
         </html>
       `)
-      
+
       printWindow.document.close()
-      
+
     } catch (error) {
       console.error('Error printing invoice:', error)
       alert('Failed to generate invoice. Please try again.')
@@ -340,10 +342,10 @@ export default function RestaurantAnalytics() {
       <div className="bg-white p-6 rounded-3xl shadow border border-gray-200">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 mb-2">Revenue Analytics</h1>
+            <h1 className="text-2xl font-bold text-gray-900 mb-2">Restaurant Report</h1>
             <p className="text-gray-600">Detailed insights into your restaurant's performance</p>
           </div>
-          
+
           <div className="flex flex-col sm:flex-row gap-4">
             {/* Period Selection */}
             <div className="flex items-center gap-2">
@@ -397,7 +399,7 @@ export default function RestaurantAnalytics() {
                 <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                 Refresh
               </Button>
-              
+
               {analyticsData && (
                 <Button
                   onClick={exportToCSV}
@@ -515,12 +517,12 @@ export default function RestaurantAnalytics() {
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis 
-                      dataKey="date" 
+                    <XAxis
+                      dataKey="date"
                       tickFormatter={(value) => formatDate(value)}
                     />
                     <YAxis tickFormatter={(value) => `₹${value}`} />
-                    <Tooltip 
+                    <Tooltip
                       labelFormatter={(value) => formatDate(value)}
                       formatter={(value: number) => [formatCurrency(value), 'Revenue']}
                     />
@@ -543,12 +545,12 @@ export default function RestaurantAnalytics() {
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={analyticsData.dailyData}>
                     <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis 
-                      dataKey="date" 
+                    <XAxis
+                      dataKey="date"
                       tickFormatter={(value) => formatDate(value)}
                     />
                     <YAxis />
-                    <Tooltip 
+                    <Tooltip
                       labelFormatter={(value) => formatDate(value)}
                     />
                     <Line
@@ -582,7 +584,7 @@ export default function RestaurantAnalytics() {
                     <p className="text-sm text-gray-500">orders</p>
                   </div>
                 </div>
-                
+
                 <div className="flex items-center justify-between p-4 bg-green-50 rounded-xl">
                   <div className="flex items-center gap-3">
                     <Banknote className="w-6 h-6 text-green-600" />
@@ -642,7 +644,7 @@ export default function RestaurantAnalytics() {
                 </Button>
               </div>
             </div>
-            
+
             {showOrderDetails && (
               <div className="p-6">
                 <div className="overflow-x-auto">
@@ -688,13 +690,12 @@ export default function RestaurantAnalytics() {
                             </span>
                           </td>
                           <td className="py-3 px-4">
-                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                              order.payment_status === 'completed' 
-                                ? 'bg-green-100 text-green-800'
-                                : order.payment_status === 'pending'
+                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${order.payment_status === 'completed'
+                              ? 'bg-green-100 text-green-800'
+                              : order.payment_status === 'pending'
                                 ? 'bg-yellow-100 text-yellow-800'
                                 : 'bg-red-100 text-red-800'
-                            }`}>
+                              }`}>
                               {order.payment_status}
                             </span>
                           </td>
@@ -706,7 +707,7 @@ export default function RestaurantAnalytics() {
                           <td className="py-3 px-4">
                             <div className="max-w-xs">
                               <p className="text-sm text-gray-900 truncate">
-                                {order.items?.map((item: any) => 
+                                {order.items?.map((item: any) =>
                                   `${item.dish_name || item.name} (${item.quantity})`
                                 ).join(', ') || 'N/A'}
                               </p>

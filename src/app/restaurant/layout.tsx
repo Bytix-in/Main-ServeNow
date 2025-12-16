@@ -34,7 +34,7 @@ export default function RestaurantLayout({
     if (typeof window !== 'undefined') {
       const hostname = window.location.hostname
       const pathname = window.location.pathname
-      
+
       // If on restaurants subdomain at /restaurant path (which is root after rewrite)
       if (
         (hostname === 'restaurants.servenow.in' || hostname.startsWith('restaurants.localhost')) &&
@@ -88,7 +88,7 @@ function RestaurantLayoutContent({
 
     // Set initial state
     handleResize()
-    
+
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
   }, [])
@@ -117,7 +117,7 @@ function RestaurantLayoutContent({
 
       {/* Mobile Overlay */}
       {mobileMenuOpen && (
-        <div 
+        <div
           className="md:hidden fixed inset-0 bg-black bg-opacity-50 z-40"
           onClick={() => setMobileMenuOpen(false)}
         />
@@ -139,9 +139,9 @@ function RestaurantLayoutContent({
             <Menu className="w-6 h-6 text-gray-500" />
           </button>
           {(!collapsed || mobileMenuOpen) && (
-            <img 
-              src="/Logo-White2.png" 
-              alt="ServeNow Logo" 
+            <img
+              src="/Logo-White2.png"
+              alt="ServeNow Logo"
               className="w-12 h-12"
             />
           )}
@@ -236,7 +236,7 @@ function RestaurantLayoutContent({
               className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/analytics' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'} ${collapsed ? 'md:justify-center' : ''}`}
             >
               <BarChart3 className="w-5 h-5 flex-shrink-0" />
-              {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Analytics</span>}
+              {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Report</span>}
             </Link>
 
             {/* Waiters Section with Dropdown */}
@@ -250,12 +250,12 @@ function RestaurantLayoutContent({
                   {(!collapsed || mobileMenuOpen) && <span className="text-sm font-medium">Manage Waiters</span>}
                 </div>
                 {(!collapsed || mobileMenuOpen) && (
-                  waitersDropdownOpen ? 
-                    <ChevronDown className="w-4 h-4 flex-shrink-0" /> : 
+                  waitersDropdownOpen ?
+                    <ChevronDown className="w-4 h-4 flex-shrink-0" /> :
                     <ChevronRight className="w-4 h-4 flex-shrink-0" />
                 )}
               </button>
-              
+
               {/* Dropdown Menu */}
               {waitersDropdownOpen && (!collapsed || mobileMenuOpen) && (
                 <div className="ml-8 space-y-1">
@@ -266,7 +266,7 @@ function RestaurantLayoutContent({
                     <Users className="w-4 h-4 flex-shrink-0" />
                     <span className="text-sm font-medium">Waiter List</span>
                   </Link>
-                  
+
                   <Link
                     href="/restaurant/waiters/analytics"
                     className={`flex items-center gap-3 px-2 py-2 rounded-xl transition cursor-pointer ${pathname === '/restaurant/waiters/analytics' ? 'bg-gray-200 text-gray-900 shadow-sm' : 'text-gray-600 hover:bg-gray-100'}`}
