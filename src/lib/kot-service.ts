@@ -23,15 +23,53 @@ export class KOTService {
       throw new Error('Cannot generate KOT for locked order');
     }
 
-    // 2. Generate KOT number
-    const { data: kotNumberData, error: kotNumberError } = await supabase
-      .rpc('generate_kot_number');
+    // 2. Generate KOT number with retry logic for duplicates
+    let kotNumber: string = '';
+    let attempts = 0;
+    const maxAttempts = 5;
 
-    if (kotNumberError) {
-      throw new Error('Failed to generate KOT number');
+    while (attempts < maxAttempts) {
+      try {
+        const { data: kotNumberData, error: kotNumberError } = await supabase
+          .rpc('generate_kot_number');
+
+        if (kotNumberError) {
+          throw new Error(`Failed to generate KOT number: ${kotNumberError.message}`);
+        }
+
+        kotNumber = kotNumberData as string;
+        
+        // Check if this number already exists
+        const { data: existing } = await supabase
+          .from('kot_tickets')
+          .select('id')
+          .eq('kot_number', kotNumber)
+          .single();
+
+        // If no existing KOT with this number, we're good
+        if (!existing) {
+          break;
+        }
+
+        // Number exists, try again
+        attempts++;
+        if (attempts >= maxAttempts) {
+          throw new Error('Failed to generate unique KOT number after multiple attempts');
+        }
+
+        // Wait a bit before retrying (exponential backoff)
+        await new Promise(resolve => setTimeout(resolve, 100 * attempts));
+      } catch (error) {
+        if (attempts >= maxAttempts - 1) {
+          throw error;
+        }
+        attempts++;
+      }
     }
 
-    const kotNumber = kotNumberData as string;
+    if (!kotNumber) {
+      throw new Error('Failed to generate KOT number');
+    }
 
     // 3. Create KOT ticket
     const kotData = {
@@ -53,8 +91,12 @@ export class KOTService {
       .select()
       .single();
 
-    if (kotError || !kot) {
-      throw new Error('Failed to create KOT ticket');
+    if (kotError) {
+      throw new Error(`Failed to create KOT ticket: ${kotError.message}`);
+    }
+
+    if (!kot) {
+      throw new Error('Failed to create KOT ticket: No data returned');
     }
 
     return kot as KOTTicket;
