@@ -288,6 +288,29 @@ export function useMenuItems(restaurantId?: string) {
 
   const deleteMenuItem = async (id: string) => {
     try {
+      // First, delete related inventory deduction logs
+      const { error: deductionLogError } = await supabase
+        .from('inventory_deduction_log')
+        .delete()
+        .eq('menu_item_id', id)
+      
+      if (deductionLogError) {
+        console.error('Error deleting inventory deduction logs:', deductionLogError)
+        // Continue anyway - the table might not exist or be empty
+      }
+
+      // Then delete related quantity options
+      const { error: optionsError } = await supabase
+        .from('quantity_options')
+        .delete()
+        .eq('menu_item_id', id)
+      
+      if (optionsError) {
+        console.error('Error deleting quantity options:', optionsError)
+        // Continue anyway
+      }
+
+      // Finally, delete the menu item itself
       const { error: deleteError } = await supabase
         .from('menu_items')
         .delete()

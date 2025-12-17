@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Pencil, Trash2, Clock, IndianRupee, Utensils, Check, ChevronDown, Eye, EyeOff, Plus, X, Package, Link as LinkIcon, ExternalLink } from 'lucide-react'
+import { Pencil, Trash2, Clock, IndianRupee, Utensils, Check, ChevronDown, Eye, EyeOff, Plus, X, Package, Link as LinkIcon, ExternalLink, AlertTriangle, Loader2 } from 'lucide-react'
 import { Combobox } from '@headlessui/react'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/Dialog'
@@ -54,6 +54,16 @@ export default function DishManagementPage() {
   const [query, setQuery] = useState('')
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [editingDish, setEditingDish] = useState<any | null>(null)
+  
+  // Toast notification state
+  const [toastMessage, setToastMessage] = useState<string>('')
+  const [toastType, setToastType] = useState<'success' | 'error' | 'warning'>('success')
+  
+  // Delete loading state
+  const [deletingDishId, setDeletingDishId] = useState<string | null>(null)
+  
+  // Add dish loading state
+  const [isAddingDish, setIsAddingDish] = useState<boolean>(false)
 
   // Use the custom hooks
   const { restaurant, loading: restaurantLoading, error: restaurantError } = useRestaurant()
@@ -75,6 +85,13 @@ export default function DishManagementPage() {
             .replace(/\s+/g, '')
             .includes(query.toLowerCase().replace(/\s+/g, ''))
         )
+
+  // Helper function to show toast notifications
+  function showToast(message: string, type: 'success' | 'error' | 'warning' = 'success') {
+    setToastMessage(message)
+    setToastType(type)
+    setTimeout(() => setToastMessage(''), 4000)
+  }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value })
@@ -133,14 +150,16 @@ export default function DishManagementPage() {
   }
 
   const handleAddDish = async () => {
+    if (isAddingDish) return // Prevent multiple clicks
+    
     if (!restaurant) {
-      alert('Restaurant not found. Please try again.')
+      showToast('Restaurant not found. Please try again.', 'error')
       return
     }
 
     // Validate required fields
     if (!form.name || !form.type || !form.prepTime) {
-      alert('Please fill in all required fields.')
+      showToast('Please fill in all required fields.', 'error')
       return
     }
 
@@ -148,21 +167,23 @@ export default function DishManagementPage() {
     if (form.hasQuantityOptions) {
       const validOptions = form.quantityOptions.filter(opt => opt.label && opt.price)
       if (validOptions.length === 0) {
-        alert('Please add at least one quantity option with label and price.')
+        showToast('Please add at least one quantity option with label and price.', 'error')
         return
       }
       
       const hasDefault = validOptions.some(opt => opt.isDefault)
       if (!hasDefault) {
-        alert('Please mark one quantity option as default.')
+        showToast('Please mark one quantity option as default.', 'error')
         return
       }
     } else {
       if (!form.price) {
-        alert('Please enter a price for the dish.')
+        showToast('Please enter a price for the dish.', 'error')
         return
       }
     }
+    
+    setIsAddingDish(true)
 
     try {
       const dishData = {
@@ -204,13 +225,15 @@ export default function DishManagementPage() {
           useInventoryDeduction: false
         })
         setQuery('') // Clear the search query when form is reset
-        alert('Dish added successfully!')
+        showToast('Dish added successfully!', 'success')
       } else {
-        alert('Failed to save dish. Please try again.')
+        showToast('Failed to save dish. Please try again.', 'error')
       }
     } catch (error) {
       console.error('Error saving dish:', error)
-      alert('Failed to save dish. Please try again.')
+      showToast('Failed to save dish. Please try again.', 'error')
+    } finally {
+      setIsAddingDish(false)
     }
   }
 
@@ -271,27 +294,30 @@ export default function DishManagementPage() {
     if (updated) {
       setIsEditOpen(false)
       setEditingDish(null)
+      showToast('Dish updated successfully!', 'success')
     } else {
-      alert('Failed to update dish. Please check required fields and try again.')
+      showToast('Failed to update dish. Please check required fields and try again.', 'error')
     }
   }
 
   const handleDelete = async (dishId: string) => {
-    if (!confirm('Are you sure you want to delete this dish?')) {
-      return
-    }
-
+    if (deletingDishId) return // Prevent multiple clicks
+    
+    setDeletingDishId(dishId)
+    
     try {
       const success = await deleteMenuItem(dishId)
       
       if (success) {
-        alert('Dish deleted successfully!')
+        showToast('Dish deleted successfully!', 'success')
       } else {
-        alert('Failed to delete dish. Please try again.')
+        showToast('Failed to delete dish. Please try again.', 'error')
       }
     } catch (error) {
       console.error('Error deleting dish:', error)
-      alert('Failed to delete dish. Please try again.')
+      showToast('Failed to delete dish. Please try again.', 'error')
+    } finally {
+      setDeletingDishId(null)
     }
   }
 
@@ -301,13 +327,13 @@ export default function DishManagementPage() {
       
       if (success) {
         const status = !currentAvailability ? 'available' : 'unavailable'
-        alert(`Dish marked as ${status} successfully!`)
+        showToast(`Dish marked as ${status} successfully!`, 'success')
       } else {
-        alert('Failed to update dish availability. Please try again.')
+        showToast('Failed to update dish availability. Please try again.', 'error')
       }
     } catch (error) {
       console.error('Error updating availability:', error)
-      alert('Failed to update dish availability. Please try again.')
+      showToast('Failed to update dish availability. Please try again.', 'error')
     }
   }
 
@@ -353,6 +379,23 @@ export default function DishManagementPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 p-8">
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className={`fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg flex items-center gap-3 animate-slide-in max-w-md ${
+          toastType === 'success' ? 'bg-green-50 border border-green-200 text-green-800' :
+          toastType === 'error' ? 'bg-red-50 border border-red-200 text-red-800' :
+          'bg-yellow-50 border border-yellow-200 text-yellow-800'
+        }`}>
+          {toastType === 'success' && <Check className="w-5 h-5 flex-shrink-0" />}
+          {toastType === 'error' && <X className="w-5 h-5 flex-shrink-0" />}
+          {toastType === 'warning' && <AlertTriangle className="w-5 h-5 flex-shrink-0" />}
+          <span className="flex-1">{toastMessage}</span>
+          <button onClick={() => setToastMessage('')} className="p-1 hover:bg-black/5 rounded">
+            ✕
+          </button>
+        </div>
+      )}
+
       <div className="max-w-7xl mx-auto">
         <div className="flex items-center gap-3 mb-1">
           <Utensils className="w-7 h-7 text-gray-700" />
@@ -392,7 +435,7 @@ export default function DishManagementPage() {
                 }}
                 onUploadError={(error) => {
                   console.error('Upload error:', error);
-                  alert(`Upload failed: ${error}`);
+                  showToast(`Upload failed: ${error}`, 'error');
                 }}
               />
             </div>
@@ -720,10 +763,18 @@ export default function DishManagementPage() {
             
             <button
               onClick={handleAddDish}
-              className="w-full bg-black text-white py-2 rounded hover:bg-gray-900 transition font-semibold text-lg flex items-center justify-center gap-2"
+              disabled={isAddingDish}
+              className="w-full bg-black text-white py-2 rounded hover:bg-gray-900 transition font-semibold text-lg flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               type="button"
             >
-              + Add Dish
+              {isAddingDish ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  Adding Dish...
+                </>
+              ) : (
+                '+ Add Dish'
+              )}
             </button>
           </div>
           
@@ -772,7 +823,7 @@ export default function DishManagementPage() {
                           }`}>
                             {dish.is_available ? 'Available' : 'Not Available'}
                           </span>
-                          {dish.use_inventory_deduction && (
+                          {(dish as any).use_inventory_deduction && (
                             <span className="px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded-full flex items-center gap-1">
                               <Package className="w-3 h-3" />
                               Auto Inventory
@@ -807,7 +858,7 @@ export default function DishManagementPage() {
                         </div>
                         
                         <div className="mt-2">
-                          {dish.use_inventory_deduction ? (
+                          {(dish as any).use_inventory_deduction ? (
                             <div className="flex items-center gap-2 text-sm">
                               <Package className="w-4 h-4 text-purple-600" />
                               <span className="text-purple-700 font-medium">Inventory-managed dish</span>
@@ -865,9 +916,14 @@ export default function DishManagementPage() {
                           variant="outline"
                           size="sm"
                           onClick={() => handleDelete(dish.id)}
-                          className="p-2 text-red-600 hover:text-red-700 hover:border-red-300"
+                          disabled={deletingDishId === dish.id}
+                          className="p-2 text-red-600 hover:text-red-700 hover:border-red-300 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          {deletingDishId === dish.id ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Trash2 className="w-4 h-4" />
+                          )}
                         </Button>
                       </div>
                     </div>

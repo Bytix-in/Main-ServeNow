@@ -105,6 +105,107 @@ export async function GET(request: NextRequest) {
       errors.push(`Stock logs exception: ${e.message}`)
     }
 
+    // Try to get FIFO consumption logs (if FIFO is enabled)
+    const useFIFO = process.env.NEXT_PUBLIC_USE_FIFO_INVENTORY === 'true'
+    if (useFIFO) {
+      try {
+        let consumptionQuery = supabaseAdmin
+          .from('inventory_consumption')
+          .select('*')
+          .eq('restaurant_id', restaurantId)
+          .order('consumption_date', { ascending: false })
+          .limit(500)
+
+        if (fromDate) {
+          consumptionQuery = consumptionQuery.gte('consumption_date', `${fromDate}T00:00:00.000Z`)
+        }
+        if (toDate) {
+          consumptionQuery = consumptionQuery.lte('consumption_date', `${toDate}T23:59:59.999Z`)
+        }
+
+        const { data: consumptionLogs, error: consumptionError } = await consumptionQuery
+
+        if (!consumptionError && consumptionLogs && consumptionLogs.length > 0) {
+          // Get inventory item names
+          const itemIds = [...new Set(consumptionLogs.map(log => log.item_id))]
+          const { data: items } = await supabaseAdmin
+            .from('inventory_items')
+            .select('item_id, item_name, unit')
+            .in('item_id', itemIds)
+
+          const itemMap = (items || []).reduce((acc, item) => {
+            acc[item.item_id] = { 
+              name: item.item_name, 
+              unit: item.unit
+            }
+            return acc
+          }, {} as any)
+
+          // Get order information
+          const orderIds = [...new Set(consumptionLogs
+            .filter(log => log.order_id)
+            .map(log => log.order_id))]
+          
+          let orderMap: any = {}
+          if (orderIds.length > 0) {
+            const { data: orders } = await supabaseAdmin
+              .from('orders')
+              .select('id, unique_order_id, customer_name')
+              .in('id', orderIds)
+
+            orderMap = (orders || []).reduce((acc, order) => {
+              acc[order.id] = order
+              return acc
+            }, {} as any)
+          }
+
+          // Get dish information
+          const dishIds = [...new Set(consumptionLogs
+            .filter(log => log.dish_id)
+            .map(log => log.dish_id))]
+          
+          let dishMap: any = {}
+          if (dishIds.length > 0) {
+            const { data: dishes } = await supabaseAdmin
+              .from('menu_items')
+              .select('id, name')
+              .in('id', dishIds)
+
+            dishMap = (dishes || []).reduce((acc, dish) => {
+              acc[dish.id] = dish.name
+              return acc
+            }, {} as any)
+          }
+
+          for (const log of consumptionLogs) {
+            const item = itemMap[log.item_id]
+            const order = log.order_id ? orderMap[log.order_id] : null
+            const dish = log.dish_id ? dishMap[log.dish_id] : null
+
+            history.push({
+              log_id: log.id,
+              item_id: log.item_id,
+              item_name: item?.name || 'Unknown Item',
+              unit: item?.unit || '',
+              quantity_changed: Number(log.quantity_consumed),
+              unit_price: Number(log.cost_per_unit),
+              value_deducted: Number(log.total_cost),
+              change_type: log.consumption_type === 'order' ? 'used' : log.consumption_type || 'used',
+              reason: order ? `Order deduction - Order #${order.unique_order_id}` : 'Manual adjustment',
+              timestamp: log.consumption_date,
+              order_id: order?.id,
+              order_unique_id: order?.unique_order_id,
+              customer_name: order?.customer_name,
+              dish_name: dish,
+              portion_info: null
+            })
+          }
+        }
+      } catch (e: any) {
+        errors.push(`FIFO consumption logs: ${e.message}`)
+      }
+    }
+
     // Try to get enhanced deduction logs
     try {
       // First check if table exists

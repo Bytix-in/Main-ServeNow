@@ -103,7 +103,33 @@ export async function POST(
       )
     }
 
-    // Step 6: Create audit log
+    // Step 6: Deduct inventory for completed order
+    try {
+      const { deductInventoryForCompletedOrder } = await import('@/lib/improved-inventory-service')
+      
+      // Parse order items
+      let orderItems = []
+      if (typeof order.items === 'string') {
+        orderItems = JSON.parse(order.items)
+      } else if (Array.isArray(order.items)) {
+        orderItems = order.items
+      }
+
+      if (orderItems.length > 0) {
+        const deductionResult = await deductInventoryForCompletedOrder(
+          restaurant_id,
+          orderId,
+          orderItems
+        )
+
+        console.log('Inventory deduction result:', deductionResult)
+      }
+    } catch (inventoryError) {
+      console.error('Inventory deduction error:', inventoryError)
+      // Don't fail the order lock if inventory deduction fails
+    }
+
+    // Step 7: Create audit log
     if (order.waiter_id) {
       await supabaseAdmin
         .from('order_edit_logs')
