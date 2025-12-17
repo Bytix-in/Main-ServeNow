@@ -42,8 +42,8 @@ export function useAvailableTables(restaurantId: string | null) {
 
     fetchAvailableTables()
 
-    // Subscribe to table changes
-    const channel = supabase
+    // Subscribe to table changes (for table creation, updates, deletion)
+    const tablesChannel = supabase
       .channel('available-tables-changes')
       .on(
         'postgres_changes',
@@ -59,8 +59,26 @@ export function useAvailableTables(restaurantId: string | null) {
       )
       .subscribe()
 
+    // Subscribe to order changes (for table availability when orders are placed/completed)
+    const ordersChannel = supabase
+      .channel('available-orders-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'orders',
+          filter: `restaurant_id=eq.${restaurantId}`
+        },
+        () => {
+          fetchAvailableTables()
+        }
+      )
+      .subscribe()
+
     return () => {
-      supabase.removeChannel(channel)
+      supabase.removeChannel(tablesChannel)
+      supabase.removeChannel(ordersChannel)
     }
   }, [restaurantId, fetchAvailableTables])
 

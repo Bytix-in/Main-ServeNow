@@ -99,7 +99,7 @@ export async function PATCH(
   }
 }
 
-// DELETE - Delete restaurant
+// DELETE - Delete restaurant with cascade deletion
 export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string } }
@@ -114,7 +114,63 @@ export async function DELETE(
       )
     }
 
-    // Delete restaurant from database (this will cascade to related records)
+    // Delete all related data in the correct order to avoid foreign key constraints
+    
+    // 1. Delete order edit logs (references waiter_accounts)
+    await supabaseAdmin.from('order_edit_logs').delete().eq('restaurant_id', id)
+    
+    // 2. Delete order history
+    await supabaseAdmin.from('order_history').delete().eq('restaurant_id', id)
+    
+    // 3. Delete inventory deduction logs
+    await supabaseAdmin.from('inventory_deduction_log').delete().eq('restaurant_id', id)
+    
+    // 4. Delete inventory consumption
+    await supabaseAdmin.from('inventory_consumption').delete().eq('restaurant_id', id)
+    
+    // 5. Delete inventory batches
+    await supabaseAdmin.from('inventory_batches').delete().eq('restaurant_id', id)
+    
+    // 6. Delete inventory monthly summary
+    await supabaseAdmin.from('inventory_monthly_summary').delete().eq('restaurant_id', id)
+    
+    // 7. Delete recipes
+    await supabaseAdmin.from('recipes').delete().eq('restaurant_id', id)
+    
+    // 8. Delete inventory items
+    await supabaseAdmin.from('inventory_items').delete().eq('restaurant_id', id)
+    
+    // 9. Delete quantity options
+    await supabaseAdmin.from('quantity_options').delete().eq('restaurant_id', id)
+    
+    // 10. Delete menu items
+    await supabaseAdmin.from('menu_items').delete().eq('restaurant_id', id)
+    
+    // 11. Delete orders
+    await supabaseAdmin.from('orders').delete().eq('restaurant_id', id)
+    
+    // 12. Delete tables
+    await supabaseAdmin.from('tables').delete().eq('restaurant_id', id)
+    
+    // 13. Delete waiter accounts
+    await supabaseAdmin.from('waiter_accounts').delete().eq('restaurant_id', id)
+    
+    // 14. Delete UPI security
+    await supabaseAdmin.from('upi_security').delete().eq('restaurant_id', id)
+    
+    // 15. Delete UPI PIN OTPs
+    await supabaseAdmin.from('upi_pin_otps').delete().eq('restaurant_id', id)
+    
+    // 16. Delete UPI security logs
+    await supabaseAdmin.from('upi_security_logs').delete().eq('restaurant_id', id)
+    
+    // 17. Delete offers
+    await supabaseAdmin.from('offers').delete().eq('restaurant_id', id)
+    
+    // 18. Delete suppliers
+    await supabaseAdmin.from('suppliers').delete().eq('restaurant_id', id)
+    
+    // 19. Finally, delete the restaurant
     const { error } = await supabaseAdmin
       .from('restaurants')
       .delete()
@@ -123,20 +179,20 @@ export async function DELETE(
     if (error) {
       console.error('Error deleting restaurant:', error)
       return NextResponse.json(
-        { error: 'Failed to delete restaurant' },
+        { error: 'Failed to delete restaurant', details: error.message },
         { status: 500 }
       )
     }
 
     return NextResponse.json({
       success: true,
-      message: 'Restaurant deleted successfully'
+      message: 'Restaurant and all related data deleted successfully'
     })
 
   } catch (error) {
     console.error('Error deleting restaurant:', error)
     return NextResponse.json(
-      { error: 'Failed to delete restaurant' },
+      { error: 'Failed to delete restaurant', details: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }
     )
   }
