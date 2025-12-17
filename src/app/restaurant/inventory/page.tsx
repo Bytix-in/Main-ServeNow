@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Plus, Download, Upload, Filter, AlertTriangle, CheckCircle2, XCircle, RefreshCw, Users, BookOpen, ListOrdered, HelpCircle, Edit, Trash2 } from 'lucide-react'
+import { Plus, Download, Upload, Filter, AlertTriangle, CheckCircle2, XCircle, RefreshCw, Users, BookOpen, ListOrdered, HelpCircle, Edit, Trash2, BarChart3 } from 'lucide-react'
 import { createClient } from '@supabase/supabase-js'
 import { useAuth } from '@/contexts/AuthContext'
 import RecipeSetupGuide from '@/components/inventory/RecipeSetupGuide'
+import MonthlyReportModal from '@/components/inventory/MonthlyReportModal'
 
 type InventoryItem = {
   item_id: string
@@ -23,7 +24,7 @@ export default function InventoryPage() {
   const { user } = useAuth()
   const [restaurantId, setRestaurantId] = useState<string>('')
   const [items, setItems] = useState<InventoryItem[]>([])
-  const [tab, setTab] = useState<'overview'|'items'|'recipes'|'history'>('overview')
+  const [tab, setTab] = useState<'overview'|'batches'|'recipes'|'history'>('overview')
   const [loading, setLoading] = useState<boolean>(false)
   const [error, setError] = useState<string>('')
   const [q, setQ] = useState<string>('')
@@ -31,6 +32,7 @@ export default function InventoryPage() {
   const [showForm, setShowForm] = useState<boolean>(false)
   const [form, setForm] = useState<Partial<InventoryItem>>({})
   const [summary, setSummary] = useState<any>(null)
+  const [saveLoading, setSaveLoading] = useState<boolean>(false)
 
   // Recipes tab state
   const [dishes, setDishes] = useState<Array<{ id: string; name: string }>>([])
@@ -50,6 +52,34 @@ export default function InventoryPage() {
     inventory_items: { item_name: string, unit: string }
   }>>([])
   const [showSetupGuide, setShowSetupGuide] = useState(false)
+
+  // Batch management state
+  const [showBatchForm, setShowBatchForm] = useState(false)
+  const [batchForm, setBatchForm] = useState<{
+    item_id: string
+    quantity_purchased: number
+    purchase_price_per_unit: number
+    purchase_date: string
+    batch_number: string
+    notes: string
+  }>({
+    item_id: '',
+    quantity_purchased: 0,
+    purchase_price_per_unit: 0,
+    purchase_date: new Date().toISOString().split('T')[0], // Today's date
+    batch_number: '',
+    notes: ''
+  })
+  const [activeBatches, setActiveBatches] = useState<any[]>([])
+  const [selectedItemForBatches, setSelectedItemForBatches] = useState<string>('')
+  const [batchLoading, setBatchLoading] = useState(false)
+  const [batchSaveLoading, setBatchSaveLoading] = useState(false)
+  const [editingBatchId, setEditingBatchId] = useState<string | null>(null)
+  const [deleteLoading, setDeleteLoading] = useState(false)
+  const [reportMonth, setReportMonth] = useState(new Date().getMonth() + 1)
+  const [reportYear, setReportYear] = useState(new Date().getFullYear())
+  const [useFIFO, setUseFIFO] = useState(false)
+  const [showMonthlyReport, setShowMonthlyReport] = useState(false)
 
   // Inventory history state
   const [inventoryHistory, setInventoryHistory] = useState<Array<{
@@ -77,6 +107,10 @@ export default function InventoryPage() {
   const [historyItemFilter, setHistoryItemFilter] = useState<string>('')
   const [emailLoading, setEmailLoading] = useState<boolean>(false)
   const [emailMessage, setEmailMessage] = useState<string>('')
+  
+  // Toast notification state
+  const [toastMessage, setToastMessage] = useState<string>('')
+  const [toastType, setToastType] = useState<'success' | 'error' | 'warning'>('success')
 
   const supabase = useMemo(() => {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL as string
@@ -354,6 +388,20 @@ export default function InventoryPage() {
     setTimeout(() => setRecipeError(''), 5000)
   }
 
+  // Helper function to show toast notifications
+  function showToast(message: string, type: 'success' | 'error' | 'warning' = 'success') {
+    setToastMessage(message)
+    setToastType(type)
+    setTimeout(() => setToastMessage(''), 4000)
+  }
+
+  // Helper function to convert number to ordinal (1st, 2nd, 3rd, etc.)
+  function getOrdinal(n: number): string {
+    const s = ['th', 'st', 'nd', 'rd']
+    const v = n % 100
+    return n + (s[(v - 20) % 10] || s[v] || s[0])
+  }
+
   // Get dishes that have recipes (for All Recipes mode)
   const dishesWithRecipes = useMemo(() => {
     if (recipeViewMode !== 'all') return dishes
@@ -366,6 +414,12 @@ export default function InventoryPage() {
   }, [dishes, allRecipes, recipeViewMode])
 
   useEffect(() => {
+    // Check if FIFO is enabled
+    const fifoEnabled = process.env.NEXT_PUBLIC_USE_FIFO_INVENTORY === 'true'
+    setUseFIFO(fifoEnabled)
+  }, [])
+
+  useEffect(() => {
     if (!restaurantId) return
     if (tab === 'recipes') { 
       fetchDishes(); 
@@ -375,8 +429,12 @@ export default function InventoryPage() {
       }
     } else if (tab === 'history') {
       fetchInventoryHistory()
+    } else if (tab === 'batches') {
+      if (selectedItemForBatches) {
+        fetchActiveBatches(selectedItemForBatches)
+      }
     }
-  }, [restaurantId, tab, recipeViewMode, historyDateRange, historyItemFilter])
+  }, [restaurantId, tab, recipeViewMode, historyDateRange, historyItemFilter, selectedItemForBatches])
 
   useEffect(() => { 
     if (recipeViewMode === 'single') {
@@ -449,8 +507,146 @@ export default function InventoryPage() {
     setForm({ item_id: '', item_name: '', category: '', unit: '', quantity_available: 0, unit_price: 0, minimum_threshold: 0 })
   }
 
+  function resetBatchForm() {
+    setBatchForm({
+      item_id: '',
+      quantity_purchased: 0,
+      purchase_price_per_unit: 0,
+      purchase_date: new Date().toISOString().split('T')[0], // Reset to today
+      batch_number: '',
+      notes: ''
+    })
+    setEditingBatchId(null)
+  }
+
+  async function fetchActiveBatches(itemId: string) {
+    if (!itemId) return
+    setBatchLoading(true)
+    try {
+      const res = await fetch(`/api/inventory/batch/active/${itemId}?restaurant_id=${restaurantId}`)
+      const data = await res.json()
+      if (res.ok) {
+        setActiveBatches(data.batches || [])
+      } else {
+        setError(data.error || 'Failed to load batches')
+      }
+    } catch (e: any) {
+      setError(e?.message || 'Failed to load batches')
+    } finally {
+      setBatchLoading(false)
+    }
+  }
+
+  async function saveBatch() {
+    if (!restaurantId || !batchForm.item_id || batchSaveLoading) return
+    
+    if (batchForm.quantity_purchased <= 0) {
+      showToast('Quantity must be greater than 0', 'error')
+      return
+    }
+
+    if (batchForm.purchase_price_per_unit < 0) {
+      showToast('Price cannot be negative', 'error')
+      return
+    }
+
+    setBatchSaveLoading(true)
+
+    try {
+      const isEditing = !!editingBatchId
+      const url = isEditing ? `/api/inventory/batch/${editingBatchId}` : '/api/inventory/batch/purchase'
+      const method = isEditing ? 'PUT' : 'POST'
+
+      const res = await fetch(url, {
+        method,
+        headers: { 
+          'Content-Type': 'application/json',
+          'x-role': 'owner'
+        },
+        body: JSON.stringify({
+          restaurant_id: restaurantId,
+          item_id: batchForm.item_id,
+          quantity_purchased: batchForm.quantity_purchased,
+          purchase_price_per_unit: batchForm.purchase_price_per_unit,
+          purchase_date: batchForm.purchase_date,
+          batch_number: batchForm.batch_number,
+          notes: batchForm.notes
+        })
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        showToast(data.error || `Failed to ${isEditing ? 'update' : 'add'} batch`, 'error')
+        setBatchSaveLoading(false)
+        return
+      }
+
+      setShowBatchForm(false)
+      resetBatchForm()
+      setEditingBatchId(null)
+      fetchItems()
+      if (selectedItemForBatches) {
+        fetchActiveBatches(selectedItemForBatches)
+      }
+      showToast(`Stock batch ${isEditing ? 'updated' : 'added'} successfully!`, 'success')
+    } catch (error) {
+      showToast(`Failed to ${editingBatchId ? 'update' : 'add'} batch. Please try again.`, 'error')
+    } finally {
+      setBatchSaveLoading(false)
+    }
+  }
+
+  async function editBatch(batch: any) {
+    setBatchForm({
+      item_id: batch.item_id,
+      quantity_purchased: Number(batch.quantity_purchased),
+      purchase_price_per_unit: Number(batch.purchase_price_per_unit),
+      purchase_date: new Date(batch.purchase_date).toISOString().split('T')[0],
+      batch_number: batch.batch_number || '',
+      notes: batch.notes || ''
+    })
+    setEditingBatchId(batch.id)
+    setShowBatchForm(true)
+  }
+
+  async function deleteBatch(batchId: string, batchNumber: string) {
+    try {
+      const res = await fetch(`/api/inventory/batch/${batchId}?restaurant_id=${restaurantId}`, {
+        method: 'DELETE',
+        headers: {
+          'x-role': 'owner'
+        }
+      })
+      
+      const data = await res.json()
+      
+      if (!res.ok) {
+        showToast(data.error || 'Failed to delete batch', 'error')
+        return
+      }
+      
+      // Refresh batches and items
+      fetchItems()
+      if (selectedItemForBatches) {
+        fetchActiveBatches(selectedItemForBatches)
+      }
+      
+      showToast('Batch deleted successfully', 'success')
+      
+    } catch (error) {
+      showToast('Failed to delete batch. Please try again.', 'error')
+    }
+  }
+
+  function openMonthlyReport() {
+    setShowMonthlyReport(true)
+  }
+
   async function saveItem() {
-    if (!restaurantId) return
+    if (!restaurantId || saveLoading) return
+    
+    setSaveLoading(true)
     
     const payload = {
       restaurant_id: restaurantId,
@@ -480,8 +676,46 @@ export default function InventoryPage() {
       const data = await res.json()
       
       if (!res.ok) { 
-        alert(data.error || 'Failed to save item')
+        showToast(data.error || 'Failed to save item', 'error')
+        setSaveLoading(false)
         return 
+      }
+      
+      const newItemId = data.item.item_id
+      
+      // If creating a new item with FIFO enabled and has initial quantity, create first batch
+      if (!isEditing && useFIFO && Number(form.quantity_available || 0) > 0 && Number(form.unit_price || 0) > 0) {
+        try {
+          const batchRes = await fetch('/api/inventory/batch/purchase', {
+            method: 'POST',
+            headers: { 
+              'Content-Type': 'application/json',
+              'x-role': 'owner'
+            },
+            body: JSON.stringify({
+              restaurant_id: restaurantId,
+              item_id: newItemId,
+              quantity_purchased: Number(form.quantity_available),
+              purchase_price_per_unit: Number(form.unit_price),
+              purchase_date: new Date().toISOString().split('T')[0],
+              batch_number: 'INITIAL',
+              notes: 'Initial stock entry'
+            })
+          })
+          
+          if (!batchRes.ok) {
+            console.error('Failed to create initial batch')
+          } else {
+            // Automatically select the newly created item and fetch its batches
+            setSelectedItemForBatches(newItemId)
+            // Fetch batches after a short delay to ensure database has updated
+            setTimeout(() => {
+              fetchActiveBatches(newItemId)
+            }, 500)
+          }
+        } catch (batchError) {
+          console.error('Error creating initial batch:', batchError)
+        }
       }
       
       setShowForm(false)
@@ -489,10 +723,12 @@ export default function InventoryPage() {
       fetchItems()
       
       // Show success message
-      alert(isEditing ? 'Item updated successfully' : 'Item created successfully')
+      showToast(isEditing ? 'Item updated successfully' : 'Item created successfully', 'success')
       
     } catch (error) {
-      alert('Failed to save item. Please try again.')
+      showToast('Failed to save item. Please try again.', 'error')
+    } finally {
+      setSaveLoading(false)
     }
   }
 
@@ -573,10 +809,10 @@ export default function InventoryPage() {
   }
 
   async function deleteItem(itemId: string, itemName: string) {
-    if (!confirm(`Are you sure you want to delete "${itemName}"? This action cannot be undone.`)) {
-      return
-    }
-
+    if (deleteLoading) return
+    
+    setDeleteLoading(true)
+    
     try {
       const res = await fetch(`/api/inventory/${itemId}?restaurant_id=${restaurantId}`, {
         method: 'DELETE',
@@ -588,23 +824,49 @@ export default function InventoryPage() {
       const data = await res.json()
       
       if (!res.ok) {
-        alert(data.error || 'Failed to delete item')
+        showToast(data.error || 'Failed to delete item', 'error')
+        setDeleteLoading(false)
         return
+      }
+      
+      // Clear selection if the deleted item was selected
+      if (selectedItemForBatches === itemId) {
+        setSelectedItemForBatches('')
+        setActiveBatches([])
       }
       
       // Refresh the items list
       fetchItems()
       
       // Show success message
-      alert(`"${itemName}" has been deleted successfully`)
+      showToast(`"${itemName}" deleted successfully`, 'success')
       
     } catch (error) {
-      alert('Failed to delete item. Please try again.')
+      showToast('Failed to delete item. Please try again.', 'error')
+    } finally {
+      setDeleteLoading(false)
     }
   }
 
   return (
     <div className="space-y-4 p-2 sm:p-0">
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className={`fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg flex items-center gap-3 animate-slide-in max-w-md ${
+          toastType === 'success' ? 'bg-green-50 border border-green-200 text-green-800' :
+          toastType === 'error' ? 'bg-red-50 border border-red-200 text-red-800' :
+          'bg-yellow-50 border border-yellow-200 text-yellow-800'
+        }`}>
+          {toastType === 'success' && <CheckCircle2 className="w-5 h-5 flex-shrink-0" />}
+          {toastType === 'error' && <XCircle className="w-5 h-5 flex-shrink-0" />}
+          {toastType === 'warning' && <AlertTriangle className="w-5 h-5 flex-shrink-0" />}
+          <span className="flex-1">{toastMessage}</span>
+          <button onClick={() => setToastMessage('')} className="p-1 hover:bg-black/5 rounded">
+            ✕
+          </button>
+        </div>
+      )}
+
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <h1 className="text-xl sm:text-2xl font-semibold">Inventory Management</h1>
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
@@ -622,27 +884,14 @@ export default function InventoryPage() {
 
       <div className="flex gap-2 border-b overflow-x-auto">
         <button className={`px-3 py-2 whitespace-nowrap ${tab==='overview'?'border-b-2 border-black':''}`} onClick={()=>setTab('overview')}>Overview</button>
-        <button className={`px-3 py-2 whitespace-nowrap ${tab==='items'?'border-b-2 border-black':''}`} onClick={()=>setTab('items')}>Items</button>
+        <button className={`px-3 py-2 whitespace-nowrap ${tab==='batches'?'border-b-2 border-black':''}`} onClick={()=>setTab('batches')}>
+          Inventory {useFIFO && <span className="ml-1 px-1.5 py-0.5 bg-green-100 text-green-700 text-xs rounded">FIFO</span>}
+        </button>
         <button className={`px-3 py-2 whitespace-nowrap ${tab==='recipes'?'border-b-2 border-black':''}`} onClick={()=>setTab('recipes')}>Recipes</button>
         <button className={`px-3 py-2 whitespace-nowrap ${tab==='history'?'border-b-2 border-black':''}`} onClick={()=>setTab('history')}>History</button>
       </div>
 
-      {tab==='items' && (
-      <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
-        <button onClick={() => setShowForm(true)} className="px-3 py-2 bg-black text-white rounded-lg flex items-center justify-center gap-2 text-sm sm:w-auto">
-          <Plus className="w-4 h-4"/> 
-          <span>Add Item</span>
-        </button>
-        <div className="flex items-center gap-2 border rounded-lg px-3 py-2 min-w-0 flex-1 sm:flex-initial">
-          <Filter className="w-4 h-4 text-gray-500 flex-shrink-0"/>
-          <select value={category} onChange={e => setCategory(e.target.value)} className="outline-none min-w-0 flex-1">
-            <option value="">All categories</option>
-            {categories.map(c => <option key={c} value={c}>{c}</option>)}
-          </select>
-        </div>
-        <input value={q} onChange={e => setQ(e.target.value)} className="border rounded-lg px-3 py-2 flex-1 min-w-0" placeholder="Search items..." />
-      </div>
-      )}
+
 
       {(tab==='recipes' || tab==='history') && (
       <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
@@ -668,144 +917,336 @@ export default function InventoryPage() {
       </div>
       )}
 
-      {tab==='items' && (
-      <div className="bg-white rounded-xl border">
-        {/* Mobile Card View */}
-        <div className="block sm:hidden">
-          {loading ? (
-            <div className="p-6 text-center">Loading...</div>
-          ) : items.length === 0 ? (
-            <div className="p-6 text-center text-gray-500">No inventory items</div>
-          ) : (
-            <div className="divide-y">
-              {items.map(it => (
-                <div key={it.item_id} className="p-4 space-y-3">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="font-medium text-base">{it.item_name}</div>
-                      <div className="text-sm text-gray-500">{it.category}</div>
-                    </div>
-                    <div className={`flex items-center gap-1 text-sm ${statusColor(it)}`}>
-                      {statusIcon(it)}
-                      <span className="text-xs">
-                        {Number(it.quantity_available) <= 0 ? 'Out' : Number(it.quantity_available) <= Number(it.minimum_threshold) ? 'Low' : 'OK'}
-                      </span>
-                    </div>
+      {tab==='batches' && (
+        <div className="space-y-4">
+          {/* Item Selector and Actions */}
+          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+            <div className="flex-1">
+              <label className="block text-xs text-gray-600 mb-1">Select Item to Manage</label>
+              <select 
+                className="border rounded-lg px-3 py-2 w-full text-sm" 
+                value={selectedItemForBatches} 
+                onChange={e => setSelectedItemForBatches(e.target.value)}
+              >
+                <option value="">-- Choose an item --</option>
+                {items.map(item => (
+                  <option key={item.item_id} value={item.item_id}>
+                    {item.item_name} - {item.quantity_available} {item.unit} ({item.category})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  resetForm()
+                  setShowForm(true)
+                }}
+                className="px-3 py-2 bg-green-600 text-white rounded-lg flex items-center gap-2 text-sm hover:bg-green-700"
+              >
+                <Plus className="w-4 h-4" />
+                New Item
+              </button>
+              <button
+                onClick={() => {
+                  if (!selectedItemForBatches) {
+                    showToast('Please select an item first', 'warning')
+                    return
+                  }
+                  const selectedItem = items.find(i => i.item_id === selectedItemForBatches)
+                  if (selectedItem) {
+                    deleteItem(selectedItem.item_id, selectedItem.item_name)
+                  }
+                }}
+                disabled={!selectedItemForBatches || deleteLoading}
+                className="px-3 py-2 border border-red-300 text-red-600 rounded-lg flex items-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-red-50"
+              >
+                {deleteLoading ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    Deleting...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4" />
+                    Delete Item
+                  </>
+                )}
+              </button>
+              <button
+                onClick={() => {
+                  if (!selectedItemForBatches) {
+                    showToast('Please select an item first', 'warning')
+                    return
+                  }
+                  setBatchForm(f => ({ ...f, item_id: selectedItemForBatches }))
+                  setShowBatchForm(true)
+                }}
+                disabled={!selectedItemForBatches}
+                className="px-3 py-2 bg-black text-white rounded-lg flex items-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Plus className="w-4 h-4" />
+                Add Purchase
+              </button>
+              <button
+                onClick={() => selectedItemForBatches && fetchActiveBatches(selectedItemForBatches)}
+                disabled={!selectedItemForBatches || batchLoading}
+                className="px-3 py-2 border rounded-lg flex items-center gap-2 text-sm disabled:opacity-50"
+              >
+                <RefreshCw className={`w-4 h-4 ${batchLoading ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+            </div>
+          </div>
+
+          {/* Active Batches Display */}
+          {selectedItemForBatches && (
+            <div className="bg-white rounded-xl border">
+              <div className="p-4 border-b flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="font-semibold">Active Batches (FIFO Order)</h3>
+                  <p className="text-sm text-gray-500 mt-1">
+                    Oldest batches are consumed first automatically
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <select 
+                    value={reportMonth} 
+                    onChange={(e) => setReportMonth(Number(e.target.value))}
+                    className="border rounded px-2 py-1.5 text-sm"
+                  >
+                    <option value="1">January</option>
+                    <option value="2">February</option>
+                    <option value="3">March</option>
+                    <option value="4">April</option>
+                    <option value="5">May</option>
+                    <option value="6">June</option>
+                    <option value="7">July</option>
+                    <option value="8">August</option>
+                    <option value="9">September</option>
+                    <option value="10">October</option>
+                    <option value="11">November</option>
+                    <option value="12">December</option>
+                  </select>
+                  <select 
+                    value={reportYear} 
+                    onChange={(e) => setReportYear(Number(e.target.value))}
+                    className="border rounded px-2 py-1.5 text-sm"
+                  >
+                    {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i).map(year => (
+                      <option key={year} value={year}>{year}</option>
+                    ))}
+                  </select>
+                  <button
+                    onClick={openMonthlyReport}
+                    className="px-3 py-1.5 bg-green-600 text-white rounded-lg text-sm flex items-center gap-2 hover:bg-green-700 transition whitespace-nowrap"
+                  >
+                    <BarChart3 className="w-4 h-4" />
+                    Monthly Report
+                  </button>
+                </div>
+              </div>
+
+              {/* Mobile Card View */}
+              <div className="block sm:hidden">
+                {batchLoading ? (
+                  <div className="p-6 text-center">
+                    <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2" />
+                    Loading batches...
                   </div>
-                  <div className="grid grid-cols-2 gap-4 text-sm">
-                    <div>
-                      <span className="text-gray-500">Quantity:</span>
-                      <span className="ml-1 font-medium">{it.quantity_available} {it.unit}</span>
-                    </div>
-                    <div>
-                      <span className="text-gray-500">Rate:</span>
-                      <span className="ml-1">₹{Number(it.unit_price || 0).toFixed(2)}</span>
-                    </div>
-                    <div>
-                      <span className="text-gray-500">Value:</span>
-                      <span className="ml-1 font-medium text-green-600">₹{(Number(it.quantity_available) * Number(it.unit_price || 0)).toFixed(2)}</span>
-                    </div>
-                    <div>
-                      <span className="text-gray-500">Threshold:</span>
-                      <span className="ml-1">{it.minimum_threshold}</span>
-                    </div>
+                ) : activeBatches.length === 0 ? (
+                  <div className="p-6 text-center text-gray-500">
+                    No active batches found. Add a purchase to get started.
                   </div>
-                  <div className="text-xs text-gray-400">
-                    Updated: {new Date(it.last_updated).toLocaleDateString()}
+                ) : (
+                  <div className="divide-y">
+                    {activeBatches.map((batch, idx) => {
+                      const isExhausted = Number(batch.quantity_remaining) === 0
+                      return (
+                      <div key={batch.id} className={`p-4 space-y-3 ${isExhausted ? 'bg-gray-50 opacity-75' : ''}`}>
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                              <span className={`px-2 py-1 text-xs rounded-full font-medium ${isExhausted ? 'bg-gray-200 text-gray-600' : 'bg-blue-100 text-blue-800'}`}>
+                                {getOrdinal(idx + 1)} Batch
+                              </span>
+                              {isExhausted && (
+                                <span className="px-2 py-1 bg-red-100 text-red-600 text-xs rounded-full font-medium">
+                                  Empty
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-xs text-gray-500 mt-1">
+                              {new Date(batch.purchase_date).toLocaleDateString()}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => editBatch(batch)}
+                              className="p-2 text-blue-600 hover:bg-blue-50 rounded transition-colors"
+                              title="Edit batch"
+                            >
+                              <Edit className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => deleteBatch(batch.id, batch.batch_number || getOrdinal(idx + 1))}
+                              className="p-2 text-red-600 hover:bg-red-50 rounded transition-colors"
+                              title="Delete batch"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4 text-sm">
+                          <div>
+                            <span className="text-gray-500">Remaining:</span>
+                            <span className={`ml-1 font-medium ${isExhausted ? 'text-red-600' : 'text-green-600'}`}>
+                              {Number(batch.quantity_remaining).toFixed(2)} {items.find(i => i.item_id === selectedItemForBatches)?.unit}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-gray-500">Price:</span>
+                            <span className="ml-1">₹{Number(batch.purchase_price_per_unit).toFixed(2)}</span>
+                          </div>
+                          <div>
+                            <span className="text-gray-500">Purchased:</span>
+                            <span className="ml-1">{Number(batch.quantity_purchased).toFixed(2)}</span>
+                          </div>
+                          <div>
+                            <span className="text-gray-500">Value:</span>
+                            <span className="ml-1 font-medium">
+                              ₹{(Number(batch.quantity_remaining) * Number(batch.purchase_price_per_unit)).toFixed(2)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      )
+                    })}
                   </div>
-                  <div className="flex gap-2 pt-2">
-                    <button
-                      onClick={() => editItem(it)}
-                      className="flex-1 px-3 py-2 text-blue-600 bg-blue-50 rounded text-sm flex items-center justify-center gap-1"
-                    >
-                      <Edit className="w-3 h-3" />
-                      Edit
-                    </button>
-                    <button
-                      onClick={() => deleteItem(it.item_id, it.item_name)}
-                      className="flex-1 px-3 py-2 text-red-600 bg-red-50 rounded text-sm flex items-center justify-center gap-1"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      Delete
-                    </button>
+                )}
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden sm:block overflow-x-auto">
+                <table className="min-w-full text-sm">
+                  <thead>
+                    <tr className="bg-gray-50 text-left">
+                      <th className="px-4 py-3">FIFO Order</th>
+                      <th className="px-4 py-3">Purchase Date</th>
+                      <th className="px-4 py-3">Batch #</th>
+                      <th className="px-4 py-3">Quantity Purchased</th>
+                      <th className="px-4 py-3">Remaining</th>
+                      <th className="px-4 py-3">Price/Unit</th>
+                      <th className="px-4 py-3">Batch Value</th>
+                      <th className="px-4 py-3">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {batchLoading ? (
+                      <tr>
+                        <td colSpan={8} className="px-4 py-6 text-center">
+                          <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2" />
+                          Loading batches...
+                        </td>
+                      </tr>
+                    ) : activeBatches.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} className="px-4 py-6 text-center text-gray-500">
+                          No active batches found. Add a purchase to get started.
+                        </td>
+                      </tr>
+                    ) : (
+                      activeBatches.map((batch, idx) => (
+                        <tr key={batch.id} className="border-t hover:bg-gray-50">
+                          <td className="px-4 py-3">
+                            <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full font-medium">
+                              {getOrdinal(idx + 1)}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            {new Date(batch.purchase_date).toLocaleDateString()}
+                          </td>
+                          <td className="px-4 py-3 text-gray-600">
+                            {batch.batch_number || '-'}
+                          </td>
+                          <td className="px-4 py-3">
+                            {Number(batch.quantity_purchased).toFixed(2)}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className="font-medium text-green-600">
+                              {Number(batch.quantity_remaining).toFixed(2)}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            ₹{Number(batch.purchase_price_per_unit).toFixed(2)}
+                          </td>
+                          <td className="px-4 py-3 font-medium">
+                            ₹{(Number(batch.quantity_remaining) * Number(batch.purchase_price_per_unit)).toFixed(2)}
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={() => editBatch(batch)}
+                                className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition-colors"
+                                title="Edit batch"
+                              >
+                                <Edit className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={() => deleteBatch(batch.id, batch.batch_number || getOrdinal(idx + 1))}
+                                className="p-1.5 text-red-600 hover:bg-red-50 rounded transition-colors"
+                                title="Delete batch"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Batch Summary */}
+              {activeBatches.length > 0 && (
+                <div className="p-4 border-t bg-gray-50">
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                    <div>
+                      <div className="text-xs text-gray-500 mb-1">Total Batches</div>
+                      <div className="text-lg font-semibold">{activeBatches.length}</div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-gray-500 mb-1">Total Stock</div>
+                      <div className="text-lg font-semibold text-green-600">
+                        {activeBatches.reduce((sum, b) => sum + Number(b.quantity_remaining), 0).toFixed(2)} {items.find(i => i.item_id === selectedItemForBatches)?.unit}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-gray-500 mb-1">Total Value</div>
+                      <div className="text-lg font-semibold text-blue-600">
+                        ₹{activeBatches.reduce((sum, b) => sum + (Number(b.quantity_remaining) * Number(b.purchase_price_per_unit)), 0).toFixed(2)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-gray-500 mb-1">Weighted Avg Cost</div>
+                      <div className="text-lg font-semibold text-purple-600">
+                        ₹{(() => {
+                          const totalValue = activeBatches.reduce((sum, b) => sum + (Number(b.quantity_remaining) * Number(b.purchase_price_per_unit)), 0)
+                          const totalQty = activeBatches.reduce((sum, b) => sum + Number(b.quantity_remaining), 0)
+                          return totalQty > 0 ? (totalValue / totalQty).toFixed(2) : '0.00'
+                        })()}
+                      </div>
+                    </div>
                   </div>
                 </div>
-              ))}
+              )}
             </div>
           )}
-        </div>
 
-        {/* Desktop Table View */}
-        <div className="hidden sm:block overflow-x-auto">
-          <table className="min-w-full text-sm">
-            <thead>
-              <tr className="bg-gray-50 text-left">
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Item</th>
-                <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3">Unit</th>
-                <th className="px-4 py-3">Quantity</th>
-                <th className="px-4 py-3">Rate (₹)</th>
-                <th className="px-4 py-3">Value (₹)</th>
-                <th className="px-4 py-3">Threshold</th>
-                <th className="px-4 py-3">Updated</th>
-                <th className="px-4 py-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr><td className="px-4 py-6" colSpan={10}>Loading...</td></tr>
-              ) : items.length === 0 ? (
-                <tr><td className="px-4 py-6" colSpan={10}>No inventory items</td></tr>
-              ) : (
-                items.map(it => (
-                  <tr key={it.item_id} className="border-t">
-                    <td className={`px-4 py-3 ${statusColor(it)}`}>
-                      <div className="flex items-center gap-2">
-                        {statusIcon(it)}
-                        <span className="hidden lg:inline">
-                          {Number(it.quantity_available) <= 0 ? 'Out of Stock' : Number(it.quantity_available) <= Number(it.minimum_threshold) ? 'Low' : 'Available'}
-                        </span>
-                        <span className="lg:hidden">
-                          {Number(it.quantity_available) <= 0 ? 'Out' : Number(it.quantity_available) <= Number(it.minimum_threshold) ? 'Low' : 'OK'}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">{it.item_name}</td>
-                    <td className="px-4 py-3">{it.category}</td>
-                    <td className="px-4 py-3">{it.unit}</td>
-                    <td className="px-4 py-3">{it.quantity_available}</td>
-                    <td className="px-4 py-3">₹{Number(it.unit_price || 0).toFixed(2)}</td>
-                    <td className="px-4 py-3 font-medium">₹{(Number(it.quantity_available) * Number(it.unit_price || 0)).toFixed(2)}</td>
-                    <td className="px-4 py-3">{it.minimum_threshold}</td>
-                    <td className="px-4 py-3 text-gray-500">{new Date(it.last_updated).toLocaleDateString()}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-1">
-                        <button
-                          onClick={() => editItem(it)}
-                          className="px-2 py-1 text-blue-600 hover:bg-blue-50 rounded text-sm flex items-center gap-1"
-                          title="Edit item"
-                        >
-                          <Edit className="w-3 h-3" />
-                          <span className="hidden xl:inline">Edit</span>
-                        </button>
-                        <button
-                          onClick={() => deleteItem(it.item_id, it.item_name)}
-                          className="px-2 py-1 text-red-600 hover:bg-red-50 rounded text-sm flex items-center gap-1"
-                          title="Delete item"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                          <span className="hidden xl:inline">Delete</span>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+
         </div>
-      </div>) }
+      )}
 
       {tab==='recipes' && (
         <div className="space-y-3">
@@ -1594,9 +2035,26 @@ export default function InventoryPage() {
               </div>
             </div>
             <div className="flex flex-col sm:flex-row justify-end gap-2 pt-2">
-              <button className="px-3 py-2 rounded-lg border text-sm" onClick={() => { setShowForm(false); resetForm(); }}>Cancel</button>
-              <button className="px-3 py-2 rounded-lg bg-black text-white text-sm" onClick={saveItem}>
-                {form.item_id ? 'Update' : 'Save'}
+              <button 
+                className="px-3 py-2 rounded-lg border text-sm" 
+                onClick={() => { setShowForm(false); resetForm(); }}
+                disabled={saveLoading}
+              >
+                Cancel
+              </button>
+              <button 
+                className="px-3 py-2 rounded-lg bg-black text-white text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2" 
+                onClick={saveItem}
+                disabled={saveLoading}
+              >
+                {saveLoading ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  form.item_id ? 'Update' : 'Save'
+                )}
               </button>
             </div>
           </div>
@@ -1610,6 +2068,156 @@ export default function InventoryPage() {
           onClose={() => setShowSetupGuide(false)}
         />
       )}
+
+      {/* Batch Purchase Form Modal */}
+      {showBatchForm && (
+        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-semibold">
+                  {editingBatchId ? 'Edit Stock Batch' : 'Add Stock Purchase (Batch)'}
+                </h2>
+                <p className="text-sm text-gray-500 mt-1">
+                  {editingBatchId ? 'Update batch details' : 'Record a new purchase with batch-level pricing'}
+                </p>
+              </div>
+              <button 
+                onClick={() => { setShowBatchForm(false); resetBatchForm(); }} 
+                className="p-2 rounded-lg hover:bg-gray-100"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="sm:col-span-2">
+                <label className="block text-xs text-gray-600 mb-1">Item *</label>
+                <select
+                  className="border rounded-lg px-3 py-2 w-full text-sm"
+                  value={batchForm.item_id}
+                  onChange={e => setBatchForm(f => ({ ...f, item_id: e.target.value }))}
+                  disabled={!!selectedItemForBatches}
+                >
+                  <option value="">Select an item</option>
+                  {items.map(item => (
+                    <option key={item.item_id} value={item.item_id}>
+                      {item.item_name} ({item.category})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs text-gray-600 mb-1">Quantity Purchased *</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="e.g., 50"
+                  className="border rounded-lg px-3 py-2 w-full text-sm"
+                  value={batchForm.quantity_purchased || ''}
+                  onChange={e => setBatchForm(f => ({ ...f, quantity_purchased: Number(e.target.value) }))}
+                />
+                <div className="text-xs text-gray-500 mt-1">
+                  Unit: {items.find(i => i.item_id === batchForm.item_id)?.unit || '-'}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs text-gray-600 mb-1">Purchase Price per Unit *</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="e.g., 50.00"
+                  className="border rounded-lg px-3 py-2 w-full text-sm"
+                  value={batchForm.purchase_price_per_unit || ''}
+                  onChange={e => setBatchForm(f => ({ ...f, purchase_price_per_unit: Number(e.target.value) }))}
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs text-gray-600 mb-1">Purchase Date *</label>
+                <input
+                  type="date"
+                  className="border rounded-lg px-3 py-2 w-full text-sm"
+                  value={batchForm.purchase_date}
+                  onChange={e => setBatchForm(f => ({ ...f, purchase_date: e.target.value }))}
+                  max={new Date().toISOString().split('T')[0]} // Can't select future dates
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs text-gray-600 mb-1">Batch Number (Optional)</label>
+                <input
+                  type="text"
+                  placeholder="e.g., BATCH-001"
+                  className="border rounded-lg px-3 py-2 w-full text-sm"
+                  value={batchForm.batch_number}
+                  onChange={e => setBatchForm(f => ({ ...f, batch_number: e.target.value }))}
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs text-gray-600 mb-1">Notes</label>
+                <textarea
+                  placeholder="Additional notes about this purchase..."
+                  className="border rounded-lg px-3 py-2 w-full text-sm"
+                  rows={2}
+                  value={batchForm.notes}
+                  onChange={e => setBatchForm(f => ({ ...f, notes: e.target.value }))}
+                />
+              </div>
+
+              <div className="sm:col-span-2 bg-green-50 border border-green-200 rounded-lg p-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-green-900">Total Purchase Value:</span>
+                  <span className="text-xl font-bold text-green-900">
+                    ₹{(batchForm.quantity_purchased * batchForm.purchase_price_per_unit).toFixed(2)}
+                  </span>
+                </div>
+                <div className="text-xs text-green-700 mt-1">
+                  {batchForm.quantity_purchased} {items.find(i => i.item_id === batchForm.item_id)?.unit || 'units'} × ₹{batchForm.purchase_price_per_unit.toFixed(2)} per unit
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row justify-end gap-2 pt-2">
+              <button 
+                className="px-4 py-2 rounded-lg border text-sm" 
+                onClick={() => { setShowBatchForm(false); resetBatchForm(); }}
+                disabled={batchSaveLoading}
+              >
+                Cancel
+              </button>
+              <button 
+                className="px-4 py-2 rounded-lg bg-black text-white text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2" 
+                onClick={saveBatch}
+                disabled={batchSaveLoading || !batchForm.item_id || batchForm.quantity_purchased <= 0 || batchForm.purchase_price_per_unit < 0}
+              >
+                {batchSaveLoading ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  editingBatchId ? 'Update Batch' : 'Add Purchase Batch'
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Monthly Report Modal */}
+      <MonthlyReportModal
+        isOpen={showMonthlyReport}
+        onClose={() => setShowMonthlyReport(false)}
+        restaurantId={restaurantId}
+        month={reportMonth}
+        year={reportYear}
+      />
     </div>
   )
 }

@@ -2,9 +2,12 @@
 
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
-import { Save, AlertCircle, CheckCircle, QrCode, Info } from 'lucide-react'
+import { Save, AlertCircle, CheckCircle, QrCode, Info, Shield } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import type { UPISettings } from '@/types/upi.types'
+import UPIPinModal from '@/components/restaurant/UPIPinModal'
+import UPIPinSetup from '@/components/restaurant/UPIPinSetup'
+import UPIForgotPin from '@/components/restaurant/UPIForgotPin'
 
 export default function UPISettingsPage() {
   const { user } = useAuth()
@@ -12,18 +15,142 @@ export default function UPISettingsPage() {
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
   
+  // PIN protection states
+  const [pinStatus, setPinStatus] = useState<{ exists: boolean; isLocked: boolean } | null>(null)
+  const [showPinModal, setShowPinModal] = useState(false)
+  const [showPinSetup, setShowPinSetup] = useState(false)
+  const [showForgotPin, setShowForgotPin] = useState(false)
+  const [isPinVerified, setIsPinVerified] = useState(false)
+  const [checkingPin, setCheckingPin] = useState(true)
+  
   const [settings, setSettings] = useState<UPISettings>({
     upi_id: null,
     upi_payee_name: null,
     upi_enabled: false
   })
 
-  // Fetch current settings
+  // Check PIN status on mount
   useEffect(() => {
     if (user?.restaurantId) {
-      fetchSettings()
+      checkPINStatus()
     }
   }, [user?.restaurantId])
+
+  // Fetch settings only after PIN is verified
+  useEffect(() => {
+    if (isPinVerified && user?.restaurantId) {
+      fetchSettings()
+    }
+  }, [isPinVerified, user?.restaurantId])
+
+  const checkPINStatus = async () => {
+    try {
+      setCheckingPin(true)
+      const response = await fetch('/api/restaurant/upi-security/check-pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ restaurant_id: user?.restaurantId })
+      })
+
+      const data = await response.json()
+
+      if (data.success) {
+        setPinStatus(data.data)
+        
+        if (!data.data.exists) {
+          // No PIN exists, show setup
+          setShowPinSetup(true)
+        } else {
+          // PIN exists, show verification modal
+          setShowPinModal(true)
+        }
+      }
+    } catch (error) {
+      console.error('Error checking PIN status:', error)
+      setMessage({ type: 'error', text: 'Failed to check security status' })
+    } finally {
+      setCheckingPin(false)
+    }
+  }
+
+  const handlePinVerify = async (pin: string) => {
+    try {
+      const response = await fetch('/api/restaurant/upi-security/verify-pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ restaurant_id: user?.restaurantId, pin })
+      })
+
+      const data = await response.json()
+
+      if (data.success) {
+        setIsPinVerified(true)
+        setShowPinModal(false)
+        return { success: true }
+      } else {
+        return {
+          success: false,
+          error: data.error,
+          locked: data.locked,
+          lockedUntil: data.lockedUntil ? new Date(data.lockedUntil) : undefined,
+          remainingAttempts: data.remainingAttempts
+        }
+      }
+    } catch (error) {
+      return { success: false, error: 'Failed to verify PIN' }
+    }
+  }
+
+  const handlePinSetup = async (pin: string, confirmPin: string) => {
+    try {
+      const response = await fetch('/api/restaurant/upi-security/create-pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          restaurant_id: user?.restaurantId,
+          pin,
+          confirm_pin: confirmPin
+        })
+      })
+
+      const data = await response.json()
+
+      if (data.success) {
+        setIsPinVerified(true)
+        setShowPinSetup(false)
+        setMessage({ type: 'success', text: 'PIN created successfully!' })
+        return { success: true }
+      } else {
+        return { success: false, error: data.error }
+      }
+    } catch (error) {
+      return { success: false, error: 'Failed to create PIN' }
+    }
+  }
+
+  const handleForgotPin = () => {
+    setShowPinModal(false)
+    setShowForgotPin(true)
+  }
+
+  const handleForgotPinSuccess = () => {
+    setShowForgotPin(false)
+    setIsPinVerified(true)
+    setMessage({ type: 'success', text: 'PIN reset successfully!' })
+  }
+
+  const handleForgotPinBack = () => {
+    setShowForgotPin(false)
+    setShowPinModal(true)
+  }
+
+  const handlePinModalClose = () => {
+    setShowPinModal(false)
+    setShowPinSetup(false)
+    setShowForgotPin(false)
+    // Redirect back to dashboard or previous page
+    window.history.back()
+  }
 
   const fetchSettings = async () => {
     try {
@@ -107,6 +234,36 @@ export default function UPISettingsPage() {
     }
   }
 
+  // Show loading while checking PIN
+  if (checkingPin) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
+        <p className="text-gray-600">Checking security...</p>
+      </div>
+    )
+  }
+
+  // Show PIN modals
+  if (showPinSetup) {
+    return <UPIPinSetup onSetupComplete={handlePinSetup} onClose={handlePinModalClose} />
+  }
+
+  if (showPinModal) {
+    return <UPIPinModal onVerify={handlePinVerify} onForgotPin={handleForgotPin} onClose={handlePinModalClose} />
+  }
+
+  if (showForgotPin && user?.restaurantId) {
+    return (
+      <UPIForgotPin
+        restaurantId={user.restaurantId}
+        onSuccess={handleForgotPinSuccess}
+        onBack={handleForgotPinBack}
+      />
+    )
+  }
+
+  // Show loading while fetching settings
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -115,17 +272,30 @@ export default function UPISettingsPage() {
     )
   }
 
+  // Only show settings if PIN is verified
+  if (!isPinVerified) {
+    return null
+  }
+
   return (
     <div className="p-6 max-w-4xl mx-auto">
       {/* Header */}
       <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <QrCode className="w-8 h-8 text-blue-600" />
-          <h1 className="text-3xl font-bold text-gray-900">UPI Payment Settings</h1>
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="flex items-center gap-3 mb-2">
+              <QrCode className="w-8 h-8 text-blue-600" />
+              <h1 className="text-3xl font-bold text-gray-900">UPI Payment Settings</h1>
+            </div>
+            <p className="text-gray-600">
+              Configure UPI QR code payments for your restaurant. Customers can scan and pay directly.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-green-600 bg-green-50 px-4 py-2 rounded-lg border border-green-200">
+            <Shield className="w-5 h-5" />
+            <span className="text-sm font-medium">PIN Protected</span>
+          </div>
         </div>
-        <p className="text-gray-600">
-          Configure UPI QR code payments for your restaurant. Customers can scan and pay directly.
-        </p>
       </div>
 
       {/* Status Banner - Show if UPI is not configured */}

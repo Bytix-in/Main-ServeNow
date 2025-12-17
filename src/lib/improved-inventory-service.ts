@@ -1,12 +1,20 @@
 import { createClient } from '@supabase/supabase-js'
 import { INVENTORY_CONFIG } from '@/config/inventory'
 import { logInventoryDeduction, logInventoryUpdate, logLowStockAlert } from '@/lib/monitoring'
+import { 
+  consumeInventoryFIFO, 
+  getCurrentBatchStock, 
+  validateStockBeforeConsumption 
+} from '@/lib/inventory-batch-fifo'
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!,
   { auth: { autoRefreshToken: false, persistSession: false } }
 )
+
+// Feature flag for FIFO system
+const USE_FIFO_SYSTEM = process.env.NEXT_PUBLIC_USE_FIFO_INVENTORY === 'true'
 
 export interface InventoryItem {
   item_id: string
@@ -29,7 +37,8 @@ export interface Recipe {
 }
 
 export interface OrderItem {
-  menu_item_id: string
+  menu_item_id?: string
+  dish_id?: string // Support both formats
   quantity: number
   selected_option?: {
     label: string
@@ -235,7 +244,12 @@ export class ImprovedInventoryService {
     }> = []
 
     for (const orderItem of orderItems) {
-      const recipes = await this.getRecipesForMenuItem(orderItem.menu_item_id)
+      // Support both menu_item_id and dish_id formats
+      const menuItemId = orderItem.menu_item_id || orderItem.dish_id
+      
+      if (!menuItemId) continue
+      
+      const recipes = await this.getRecipesForMenuItem(menuItemId)
       
       if (recipes.length === 0) {
         // No recipe found - item is available but won't deduct inventory
@@ -256,9 +270,9 @@ export class ImprovedInventoryService {
           .single()
 
         if (!inventoryItem || inventoryItem.quantity_available < requiredQuantity) {
-          unavailableItems.push(orderItem.menu_item_id)
+          unavailableItems.push(menuItemId)
           shortages.push({
-            menuItemId: orderItem.menu_item_id,
+            menuItemId: menuItemId,
             ingredientName: inventoryItem?.item_name || 'Unknown ingredient',
             required: requiredQuantity,
             available: inventoryItem?.quantity_available || 0,
@@ -321,18 +335,21 @@ export class ImprovedInventoryService {
     // Process each order item
     for (const orderItem of orderItems) {
       try {
+        // Support both menu_item_id and dish_id formats
+        const menuItemId = orderItem.menu_item_id || orderItem.dish_id
+        
         // Validate order item
-        if (!orderItem.menu_item_id || orderItem.quantity <= 0) {
+        if (!menuItemId || orderItem.quantity <= 0) {
           result.warnings.push(`Skipping invalid order item: ${JSON.stringify(orderItem)}`)
           result.itemsSkipped++
           continue
         }
 
         // Get recipes for this menu item
-        const recipes = await this.getRecipesForMenuItem(orderItem.menu_item_id)
+        const recipes = await this.getRecipesForMenuItem(menuItemId)
         
         if (recipes.length === 0) {
-          result.warnings.push(`No recipes found for menu item: ${orderItem.menu_item_id}`)
+          result.warnings.push(`No recipes found for menu item: ${menuItemId}`)
           result.itemsSkipped++
           continue
         }
@@ -345,16 +362,37 @@ export class ImprovedInventoryService {
           try {
             const requiredQuantity = recipe.quantity_required * portionMultiplier * orderItem.quantity
 
-            await this.updateItemQuantity(
-              recipe.ingredient_id,
-              restaurantId,
-              -requiredQuantity,
-              `Order deduction - Order #${uniqueOrderId}`,
-              orderId
-            )
+            // Use FIFO system if enabled, otherwise use simple deduction
+            if (USE_FIFO_SYSTEM) {
+              // FIFO consumption with batch tracking
+              const fifoResult = await consumeInventoryFIFO(
+                recipe.ingredient_id,
+                requiredQuantity,
+                restaurantId,
+                orderId,
+                recipe.dish_id,
+                'order'
+              )
 
-            result.ingredientsDeducted++
-            // Successfully deducted ingredient
+              if (!fifoResult.success) {
+                throw new Error(fifoResult.error || 'FIFO consumption failed')
+              }
+
+              result.ingredientsDeducted++
+              // Successfully deducted ingredient via FIFO
+            } else {
+              // Simple deduction (legacy method)
+              await this.updateItemQuantity(
+                recipe.ingredient_id,
+                restaurantId,
+                -requiredQuantity,
+                `Order deduction - Order #${uniqueOrderId}`,
+                orderId
+              )
+
+              result.ingredientsDeducted++
+              // Successfully deducted ingredient
+            }
 
           } catch (error) {
             const errorMsg = `Failed to deduct ingredient ${recipe.ingredient_id}: ${error instanceof Error ? error.message : 'Unknown error'}`

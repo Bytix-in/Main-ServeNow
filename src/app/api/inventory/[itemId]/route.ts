@@ -155,6 +155,82 @@ export async function DELETE(
       )
     }
 
+    // Delete all related records in the correct order
+    const { createClient } = await import('@supabase/supabase-js')
+    const supabaseAdmin = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!,
+      { auth: { autoRefreshToken: false, persistSession: false } }
+    )
+
+    // 1. Delete from inventory_deduction_details (references ingredient_id)
+    const { error: deductionDetailsError } = await supabaseAdmin
+      .from('inventory_deduction_details')
+      .delete()
+      .eq('ingredient_id', params.itemId)
+
+    if (deductionDetailsError) {
+      console.error('Error deleting deduction details:', deductionDetailsError)
+    }
+
+    // 2. Get all batches for this item
+    const { data: batches } = await supabaseAdmin
+      .from('inventory_batches')
+      .select('id')
+      .eq('item_id', params.itemId)
+      .eq('restaurant_id', restaurantId)
+
+    // 3. Delete consumption records for all batches
+    if (batches && batches.length > 0) {
+      const batchIds = batches.map(b => b.id)
+      
+      const { error: consumptionDeleteError } = await supabaseAdmin
+        .from('inventory_consumption')
+        .delete()
+        .in('batch_id', batchIds)
+
+      if (consumptionDeleteError) {
+        console.error('Error deleting consumption records:', consumptionDeleteError)
+      }
+
+      // 4. Delete the batches
+      const { error: batchDeleteError } = await supabaseAdmin
+        .from('inventory_batches')
+        .delete()
+        .eq('item_id', params.itemId)
+        .eq('restaurant_id', restaurantId)
+
+      if (batchDeleteError) {
+        console.error('Error deleting batches:', batchDeleteError)
+        return NextResponse.json(
+          { error: 'Failed to delete item batches. Please try again.' },
+          { status: 500 }
+        )
+      }
+    }
+
+    // 5. Delete from recipes (if item is used as ingredient)
+    const { error: recipesError } = await supabaseAdmin
+      .from('recipes')
+      .delete()
+      .eq('ingredient_id', params.itemId)
+
+    if (recipesError) {
+      console.error('Error deleting recipes:', recipesError)
+    }
+
+    // 6. Delete from stock_logs
+    const { error: stockLogsError } = await supabaseAdmin
+      .from('stock_logs')
+      .delete()
+      .eq('item_id', params.itemId)
+      .eq('restaurant_id', restaurantId)
+
+    if (stockLogsError) {
+      console.error('Error deleting stock logs:', stockLogsError)
+    }
+
+    // 7. Finally delete the inventory item
     await improvedInventoryService.deleteInventoryItem(params.itemId, restaurantId)
 
     return NextResponse.json({ success: true, message: 'Item deleted successfully' })

@@ -1,163 +1,183 @@
 import nodemailer from 'nodemailer'
 
-// Email configuration
-const createTransporter = () => {
-  console.log('Creating email transporter...')
-  console.log('Email user:', process.env.EMAIL_USER ? 'Set' : 'Not set')
-  console.log('Email password:', process.env.EMAIL_APP_PASSWORD ? 'Set (length: ' + process.env.EMAIL_APP_PASSWORD.length + ')' : 'Not set')
-  
-  return nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-      user: process.env.EMAIL_USER, // Your Gmail address
-      pass: process.env.EMAIL_APP_PASSWORD // Gmail App Password (not regular password)
-    },
-    debug: true, // Enable debug output
-    logger: true // Log to console
-  })
-}
+const transporter = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_APP_PASSWORD
+  }
+})
 
-// Low stock notification email template
-const createLowStockEmailTemplate = (restaurantName: string, lowStockItems: any[]) => {
-  const itemsList = lowStockItems.map(item => 
-    `• ${item.item_name} - ${item.quantity_available} ${item.unit} remaining (Threshold: ${item.minimum_threshold} ${item.unit})`
-  ).join('\n')
-
-  return {
-    subject: `🚨 Low Stock Alert - ${restaurantName}`,
-    html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <div style="background-color: #f8f9fa; padding: 20px; border-radius: 8px;">
-          <h2 style="color: #dc3545; margin: 0;">🚨 Low Stock Alert</h2>
-          <p style="color: #6c757d; margin: 10px 0 0 0;">Restaurant: ${restaurantName}</p>
-        </div>
-        
-        <div style="padding: 20px; background-color: white;">
-          <p style="font-size: 16px; margin: 0 0 15px 0;">The following inventory items are running low:</p>
-          
-          <div style="background-color: #fff3cd; border: 1px solid #ffeaa7; padding: 15px; border-radius: 5px; margin: 15px 0;">
-            <pre style="margin: 0; font-family: Arial, sans-serif; font-size: 14px; line-height: 1.5;">${itemsList}</pre>
+export async function sendOTPEmail(
+  email: string,
+  otp: string,
+  restaurantName: string
+): Promise<boolean> {
+  try {
+    await transporter.sendMail({
+      from: `"ServeNow Security" <${process.env.EMAIL_USER}>`,
+      to: email,
+      subject: 'UPI Settings PIN Reset - OTP',
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 10px 10px 0 0; text-align: center;">
+            <h1 style="color: white; margin: 0; font-size: 28px;">🔐 UPI PIN Reset</h1>
           </div>
           
-          <p style="font-size: 14px; color: #6c757d; margin: 20px 0 0 0;">
-            Please restock these items to avoid running out during service hours.
-          </p>
-          
-          <div style="margin-top: 20px; padding: 15px; background-color: #e7f3ff; border-radius: 5px;">
-            <p style="margin: 0; font-size: 14px; color: #0066cc;">
-              <strong>💡 Tip:</strong> You can manage your inventory and add new stock items in your ServeNow dashboard.
+          <div style="background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px;">
+            <p style="color: #374151; font-size: 16px; margin-bottom: 20px;">
+              Hello <strong>${restaurantName}</strong>,
             </p>
+            
+            <p style="color: #374151; font-size: 16px; margin-bottom: 20px;">
+              You requested to reset your UPI Settings PIN. Use the OTP below to proceed:
+            </p>
+            
+            <div style="background: white; padding: 25px; text-align: center; margin: 30px 0; border-radius: 8px; border: 2px dashed #667eea;">
+              <div style="color: #9ca3af; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px;">
+                Your OTP Code
+              </div>
+              <h1 style="color: #667eea; letter-spacing: 8px; margin: 0; font-size: 36px; font-weight: bold;">
+                ${otp}
+              </h1>
+            </div>
+            
+            <div style="background: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; margin: 20px 0; border-radius: 4px;">
+              <p style="color: #92400e; margin: 0; font-size: 14px;">
+                ⚠️ <strong>Important:</strong> This OTP will expire in <strong>5 minutes</strong>.
+              </p>
+            </div>
+            
+            <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
+              If you didn't request this PIN reset, please ignore this email and ensure your account is secure.
+            </p>
+            
+            <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #e5e7eb;">
+              <p style="color: #9ca3af; font-size: 12px; margin: 0; text-align: center;">
+                ServeNow - Restaurant Management System<br/>
+                This is an automated email, please do not reply.
+              </p>
+            </div>
           </div>
         </div>
-        
-        <div style="text-align: center; padding: 20px; background-color: #f8f9fa; border-radius: 0 0 8px 8px;">
-          <p style="margin: 0; font-size: 12px; color: #6c757d;">
-            This is an automated notification from www.servenow.in
-          </p>
-        </div>
-      </div>
-    `,
-    text: `
-Low Stock Alert - ${restaurantName}
-
-The following inventory items are running low:
-
-${itemsList}
-
-Please restock these items to avoid running out during service hours.
-
-This is an automated notification from ServeNow Inventory Management System.
-    `
+      `
+    })
+    return true
+  } catch (error) {
+    console.error('Failed to send OTP email:', error)
+    return false
   }
 }
 
-// Send low stock notification email
-export async function sendLowStockNotification(
-  restaurantEmail: string,
-  restaurantName: string,
-  lowStockItems: any[]
-) {
+export async function testEmailConnection(): Promise<boolean> {
   try {
-    console.log('=== Starting sendLowStockNotification ===')
-    console.log('Restaurant email:', restaurantEmail)
-    console.log('Restaurant name:', restaurantName)
-    console.log('Low stock items count:', lowStockItems.length)
-    
-    if (!process.env.EMAIL_USER || !process.env.EMAIL_APP_PASSWORD) {
-      console.error('Email configuration missing. Please set EMAIL_USER and EMAIL_APP_PASSWORD environment variables.')
-      return { success: false, error: 'Email configuration missing' }
-    }
-
-    if (!restaurantEmail) {
-      console.error('Restaurant email not provided')
-      return { success: false, error: 'Restaurant email not provided' }
-    }
-
-    if (lowStockItems.length === 0) {
-      console.log('No low stock items to notify about')
-      return { success: true, message: 'No low stock items' }
-    }
-
-    console.log('Creating transporter...')
-    const transporter = createTransporter()
-    
-    console.log('Testing transporter connection...')
     await transporter.verify()
-    console.log('Transporter verified successfully')
-    
-    console.log('Creating email template...')
-    const emailTemplate = createLowStockEmailTemplate(restaurantName, lowStockItems)
+    return true
+  } catch (error) {
+    console.error('Email service connection failed:', error)
+    return false
+  }
+}
 
-    const mailOptions = {
-      from: `"ServeNow Inventory" <${process.env.EMAIL_USER}>`,
-      to: restaurantEmail,
-      subject: emailTemplate.subject,
-      text: emailTemplate.text,
-      html: emailTemplate.html
-    }
+export async function sendLowStockNotification(
+  email: string,
+  restaurantName: string,
+  lowStockItems: Array<{
+    item_name: string
+    quantity_available: number
+    minimum_threshold: number
+    unit: string
+  }>
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const itemsHtml = lowStockItems
+      .map(
+        (item) => `
+        <tr>
+          <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #374151;">
+            ${item.item_name}
+          </td>
+          <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center; color: #dc2626; font-weight: bold;">
+            ${Number(item.quantity_available).toFixed(2)} ${item.unit}
+          </td>
+          <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center; color: #6b7280;">
+            ${Number(item.minimum_threshold).toFixed(2)} ${item.unit}
+          </td>
+        </tr>
+      `
+      )
+      .join('')
 
-    console.log('Mail options:', {
-      from: mailOptions.from,
-      to: mailOptions.to,
-      subject: mailOptions.subject
+    await transporter.sendMail({
+      from: `"ServeNow Inventory Alert" <${process.env.EMAIL_USER}>`,
+      to: email,
+      subject: `⚠️ Low Stock Alert - ${restaurantName}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <div style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); padding: 30px; border-radius: 10px 10px 0 0; text-align: center;">
+            <h1 style="color: white; margin: 0; font-size: 28px;">⚠️ Low Stock Alert</h1>
+          </div>
+          
+          <div style="background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px;">
+            <p style="color: #374151; font-size: 16px; margin-bottom: 20px;">
+              Hello <strong>${restaurantName}</strong>,
+            </p>
+            
+            <p style="color: #374151; font-size: 16px; margin-bottom: 20px;">
+              The following inventory items are running low and need to be restocked:
+            </p>
+            
+            <div style="background: white; padding: 20px; border-radius: 8px; margin: 20px 0; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+              <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                  <tr style="background: #f3f4f6;">
+                    <th style="padding: 12px; text-align: left; color: #6b7280; font-size: 14px; border-bottom: 2px solid #e5e7eb;">
+                      Item Name
+                    </th>
+                    <th style="padding: 12px; text-align: center; color: #6b7280; font-size: 14px; border-bottom: 2px solid #e5e7eb;">
+                      Current Stock
+                    </th>
+                    <th style="padding: 12px; text-align: center; color: #6b7280; font-size: 14px; border-bottom: 2px solid #e5e7eb;">
+                      Minimum Threshold
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${itemsHtml}
+                </tbody>
+              </table>
+            </div>
+            
+            <div style="background: #fef2f2; border-left: 4px solid #ef4444; padding: 15px; margin: 20px 0; border-radius: 4px;">
+              <p style="color: #991b1b; margin: 0; font-size: 14px;">
+                <strong>Action Required:</strong> Please restock these items as soon as possible to avoid running out of stock.
+              </p>
+            </div>
+            
+            <div style="text-align: center; margin-top: 30px;">
+              <a href="${process.env.NEXT_PUBLIC_APP_URL}/restaurant/inventory" 
+                 style="display: inline-block; background: #ef4444; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; font-weight: bold;">
+                View Inventory Dashboard
+              </a>
+            </div>
+            
+            <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #e5e7eb;">
+              <p style="color: #9ca3af; font-size: 12px; margin: 0; text-align: center;">
+                ServeNow - Restaurant Management System<br/>
+                This is an automated alert, please do not reply.
+              </p>
+            </div>
+          </div>
+        </div>
+      `
     })
 
-    console.log('Sending email...')
-    const result = await transporter.sendMail(mailOptions)
-    console.log('Low stock notification sent successfully:', result.messageId)
-    
-    return { 
-      success: true, 
-      messageId: result.messageId,
-      itemsCount: lowStockItems.length
-    }
-
-  } catch (error: any) {
+    return { success: true }
+  } catch (error) {
     console.error('Failed to send low stock notification:', error)
-    return { 
-      success: false, 
-      error: error.message 
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error'
     }
   }
 }
-
-// Test email function
-export async function sendTestEmail(restaurantEmail: string, restaurantName: string) {
-  const testItems = [
-    {
-      item_name: 'Rice',
-      quantity_available: 2,
-      unit: 'kg',
-      minimum_threshold: 5
-    },
-    {
-      item_name: 'Chicken',
-      quantity_available: 1,
-      unit: 'kg', 
-      minimum_threshold: 3
-    }
-  ]
-
-  return await sendLowStockNotification(restaurantEmail, restaurantName, testItems)
-}
-
