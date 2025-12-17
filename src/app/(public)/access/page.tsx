@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Shield, Key, Users, Settings, Lock, CheckCircle, UserCheck } from 'lucide-react'
+import { Key, Users, Settings, Lock, CheckCircle, UserCheck, Shield } from 'lucide-react'
 import { Comfortaa } from 'next/font/google'
 
 const comfortaa = Comfortaa({ subsets: ['latin'] })
@@ -35,21 +35,6 @@ export default function AccessPage() {
       ],
       link: '/waiter/login',
       color: 'green'
-    },
-    {
-      icon: Shield,
-      title: 'Admin Access',
-      description: 'Full system access for administrators and owners',
-      features: [
-        'All manager permissions',
-        'System configuration',
-        'User role management',
-        'Billing and subscriptions',
-        'Security settings',
-        'Data export/import'
-      ],
-      link: '/admin',
-      color: 'purple'
     }
   ]
 
@@ -123,7 +108,7 @@ export default function AccessPage() {
         {/* Access Level Cards */}
         <section className="bg-black/20 backdrop-blur-md py-20">
           <div className="container mx-auto px-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-7xl mx-auto mb-16">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto mb-16">
               {accessLevels.map((level, index) => {
                 const colorClasses = getColorClasses(level.color)
                 return (

@@ -7,7 +7,8 @@ import {
   ChevronDown,
   Eye,
   Loader2,
-  RefreshCw
+  RefreshCw,
+  Trash2
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { getCurrentUserWithRole, getCurrentUserWithRoleAndExpiration, signOut, type User } from '@/lib/auth'
@@ -41,6 +42,7 @@ export default function AdminDashboard() {
   const [sessionExpired, setSessionExpired] = useState(false)
   const [showSessionWarning, setShowSessionWarning] = useState(false)
   const [sessionTimeLeft, setSessionTimeLeft] = useState<number>(0)
+  const [deletingRestaurantId, setDeletingRestaurantId] = useState<string | null>(null)
   const router = useRouter()
 
   useEffect(() => {
@@ -348,7 +350,43 @@ export default function AdminDashboard() {
     }
   }
 
+  const handleDeleteRestaurant = async (restaurantId: string, restaurantName: string) => {
+    if (deletingRestaurantId) return
 
+    const confirmed = window.confirm(`Are you sure you want to delete "${restaurantName}"? This action cannot be undone and will delete all associated data.`)
+    if (!confirmed) return
+
+    setDeletingRestaurantId(restaurantId)
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) {
+        alert('Session expired. Please login again.')
+        return
+      }
+
+      const response = await fetch(`/api/admin/restaurants/${restaurantId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+      })
+
+      if (response.ok) {
+        // Remove restaurant from local state
+        setRestaurants(prev => prev.filter(r => r.id !== restaurantId))
+        alert('Restaurant deleted successfully')
+      } else {
+        const data = await response.json()
+        alert(data.error || 'Failed to delete restaurant')
+      }
+    } catch (error) {
+      console.error('Error deleting restaurant:', error)
+      alert('Failed to delete restaurant. Please try again.')
+    } finally {
+      setDeletingRestaurantId(null)
+    }
+  }
 
   // Calculate stats based on real data
   const totalRestaurants = restaurants.length
@@ -575,6 +613,19 @@ export default function AdminDashboard() {
                           >
                             <Eye className="h-4 w-4 mr-1" />
                             View Details
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                            onClick={() => handleDeleteRestaurant(restaurant.id, restaurant.name)}
+                            disabled={deletingRestaurantId === restaurant.id}
+                          >
+                            {deletingRestaurantId === restaurant.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-4 w-4" />
+                            )}
                           </Button>
                         </div>
                       </div>
