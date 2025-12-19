@@ -121,21 +121,15 @@ export async function POST(
         orderItems = order.items
       }
 
-      console.log('📦 Order items to deduct:', JSON.stringify(orderItems, null, 2))
-
       if (orderItems.length > 0) {
-        console.log('🔄 Starting inventory deduction for order:', orderId)
-        
         const deductionResult = await inventoryService.deductInventoryForOrder(
           orderId,
           restaurant_id,
           orderItems
         )
-
-        console.log('✅ Enhanced inventory deduction result:', JSON.stringify(deductionResult, null, 2))
         
         if (!deductionResult.success) {
-          console.error('❌ Inventory deduction had errors:', deductionResult.errors)
+          // Inventory deduction had errors
         }
         if (deductionResult.warnings.length > 0) {
           console.warn('⚠️ Inventory deduction warnings:', deductionResult.warnings)

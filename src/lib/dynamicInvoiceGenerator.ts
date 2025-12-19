@@ -144,9 +144,8 @@ export async function fetchInvoiceData(orderId: string): Promise<InvoiceData> {
     // No handling charge
     const handlingCharge = order.handling_charge || 0
     
-    // For online/upi payments, calculate gateway charge from subtotal
-    // For cash payments, no gateway charge
-    const paymentGatewayCharge = (order.payment_method === 'online' || order.payment_method === 'upi') ? subtotal * 0.024 : 0
+    // Gateway charge removed
+    const paymentGatewayCharge = 0
     
     // Use the stored total amount from database (already calculated correctly during order placement)
     const totalAmount = order.total_amount

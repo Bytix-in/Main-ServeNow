@@ -1704,23 +1704,12 @@ export default function PublicMenuPage() {
 
 
   const getPaymentGatewayCharge = () => {
-    // Only apply gateway charge for online orders, not dine-in
-    if (orderType === 'dine_in') {
-      return 0
-    }
-
-    const subtotalAfterDiscount = getCartSubtotal() - getDiscountAmount()
-
-    return subtotalAfterDiscount * 0.024
-
+    // Gateway charge removed
+    return 0
   }
 
-
-
   const getFinalTotal = () => {
-
-    return getCartSubtotal() + getPaymentGatewayCharge()
-
+    return getCartSubtotal()
   }
 
 
