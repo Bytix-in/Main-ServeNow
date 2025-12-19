@@ -119,13 +119,13 @@ export default function MenuPerformanceRanking() {
 
       if (menuError) throw menuError;
 
-      // Get orders data
+      // Get orders data - only count locked or completed orders for revenue
       const { data: orders, error: ordersError } = await supabase
         .from('orders')
         .select('*')
         .eq('restaurant_id', user.restaurantId)
         .gte('created_at', startDate.toISOString())
-        .eq('payment_status', 'completed');
+        .in('status', ['locked', 'completed']);
 
       if (ordersError) throw ordersError;
 

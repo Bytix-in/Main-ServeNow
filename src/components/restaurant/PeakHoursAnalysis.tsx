@@ -142,7 +142,8 @@ export default function PeakHoursAnalysis() {
       const hour = orderDate.getHours();
       
       hourlyStats[hour].orders += 1;
-      if (order.payment_status === 'completed') {
+      // Revenue should only count locked or completed orders
+      if (order.status === 'locked' || order.status === 'completed') {
         hourlyStats[hour].revenue += order.total_amount;
       }
       hourlyStats[hour].customers.add(order.customer_phone);
@@ -172,7 +173,8 @@ export default function PeakHoursAnalysis() {
       const dayIndex = orderDate.getDay();
       
       weeklyStats[dayIndex].orders += 1;
-      if (order.payment_status === 'completed') {
+      // Revenue should only count locked or completed orders
+      if (order.status === 'locked' || order.status === 'completed') {
         weeklyStats[dayIndex].revenue += order.total_amount;
       }
       dayCount[dayIndex] += 1;

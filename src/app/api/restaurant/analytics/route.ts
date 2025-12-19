@@ -63,7 +63,12 @@ export async function GET(request: NextRequest) {
 
     // Calculate analytics
     const completedOrders = orders.filter(order => order.payment_status === 'completed')
-    const totalRevenue = completedOrders.reduce((sum, order) => sum + (order.total_amount || 0), 0)
+    
+    // Revenue should only count locked or completed orders
+    const revenueOrders = orders.filter(order => 
+      order.status === 'locked' || order.status === 'completed'
+    )
+    const totalRevenue = revenueOrders.reduce((sum, order) => sum + (order.total_amount || 0), 0)
     const uniqueCustomers = new Set(orders.map(order => order.customer_phone)).size
 
     // Payment method breakdown
@@ -106,7 +111,8 @@ export async function GET(request: NextRequest) {
     const dailyMap = new Map()
     orders.forEach(order => {
       const date = new Date(order.created_at).toISOString().split('T')[0]
-      const revenue = order.payment_status === 'completed' ? (order.total_amount || 0) : 0
+      // Revenue should only count locked or completed orders
+      const revenue = (order.status === 'locked' || order.status === 'completed') ? (order.total_amount || 0) : 0
       
       if (dailyMap.has(date)) {
         const existing = dailyMap.get(date)

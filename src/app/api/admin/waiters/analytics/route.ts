@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
         // Build orders query
         let ordersQuery = supabaseAdmin
           .from('orders')
-          .select('total_amount, payment_status, created_at')
+          .select('total_amount, payment_status, status, created_at')
           .eq('waiter_id', waiter.id)
 
         // Apply date filters
@@ -88,7 +88,9 @@ export async function GET(request: NextRequest) {
         const { data: payments } = await paymentsQuery
 
         const totalOrders = orders?.length || 0
-        const totalSales = orders?.reduce((sum, o) => sum + o.total_amount, 0) || 0
+        // Revenue should only count locked or completed orders
+        const revenueOrders = orders?.filter(o => o.status === 'locked' || o.status === 'completed') || []
+        const totalSales = revenueOrders.reduce((sum, o) => sum + o.total_amount, 0)
         const completedOrders = orders?.filter(o => o.payment_status === 'completed').length || 0
         const pendingOrders = orders?.filter(o => o.payment_status === 'pending').length || 0
         const avgOrderValue = totalOrders > 0 ? totalSales / totalOrders : 0

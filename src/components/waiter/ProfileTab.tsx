@@ -118,7 +118,11 @@ export default function ProfileTab() {
       
       if (orderDate >= start && orderDate <= end) {
         calculatedStats.orders += 1
-        calculatedStats.total += order.total_amount
+        
+        // Revenue should only count locked or completed orders
+        if (order.status === 'locked' || order.status === 'completed') {
+          calculatedStats.total += order.total_amount
+        }
         
         if (order.payment_status === 'completed') {
           calculatedStats.collected += order.total_amount

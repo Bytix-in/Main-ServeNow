@@ -235,17 +235,26 @@ export default function RestaurantDashboard() {
         order.payment_status === 'completed'
       )
 
+      // Revenue should only count locked or completed orders
+      const revenueOrders = orders?.filter(order =>
+        order.status === 'locked' || order.status === 'completed'
+      ) || []
+
+      const todayRevenueOrders = todayOrders.filter(order =>
+        order.status === 'locked' || order.status === 'completed'
+      )
+
       // Calculate unique customers (by phone number)
       const uniqueCustomers = new Set(orders?.map(order => order.customer_phone) || [])
 
       const stats: DashboardStats = {
         totalOrders: orders?.length || 0,
-        totalRevenue: completedOrders.reduce((sum, order) => sum + order.total_amount, 0),
+        totalRevenue: revenueOrders.reduce((sum, order) => sum + order.total_amount, 0),
         newCustomers: uniqueCustomers.size,
         pendingOrders: orders?.filter(order => order.status === 'pending').length || 0,
         completedOrders: completedOrders.length,
         todayOrders: todayOrders.length,
-        todayRevenue: todayCompletedOrders.reduce((sum, order) => sum + order.total_amount, 0)
+        todayRevenue: todayRevenueOrders.reduce((sum, order) => sum + order.total_amount, 0)
       }
 
       // Generate chart data

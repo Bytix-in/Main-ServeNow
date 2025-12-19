@@ -73,6 +73,7 @@ export default function DishManagementPage() {
     loading: menuLoading, 
     error: menuError,
     addMenuItem, 
+    updateMenuItem,
     deleteMenuItem,
     toggleAvailability
   } = useMenuItems(restaurant?.id)
@@ -267,8 +268,6 @@ export default function DishManagementPage() {
       quantityOptions: (dish.quantity_options || []).map((o: any) => ({ id: o.id, label: o.label, price: String(o.price), isDefault: o.is_default }))
     })
   }
-
-  const { updateMenuItem } = useMenuItems(restaurant?.id)
 
   const saveEdit = async () => {
     if (!editingDish) return
