@@ -80,8 +80,8 @@ function generateFallbackInvoice(order: any): string {
     ? order.items.reduce((sum: number, item: any) => sum + (item.total || (item.price * item.quantity) || 0), 0)
     : order.total_amount * (100/102.4); // Reverse calculate if no items
   
-  // Calculate payment gateway charge (2.4%)
-  const paymentGatewayCharge = subtotal * 0.024;
+  // Gateway charge removed
+  const paymentGatewayCharge = 0;
   
   const totalAmount = order.total_amount;
 

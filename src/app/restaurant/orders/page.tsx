@@ -371,9 +371,9 @@ export default function OrdersManagementPage() {
         total + (item.price * item.quantity), 0
       );
 
-      // Calculate total amount (including gateway charge for online payments)
-      const gatewayCharge = manualOrder.paymentMethod === 'online' ? subtotal * 0.024 : 0;
-      const totalAmount = subtotal + gatewayCharge;
+      // Calculate total amount (gateway charge removed)
+      const gatewayCharge = 0;
+      const totalAmount = subtotal;
 
       if (manualOrder.paymentMethod === 'cash') {
         // Handle cash payment - create order directly in database
@@ -714,14 +714,14 @@ export default function OrdersManagementPage() {
     );
   };
 
-  // Get payment gateway charge (2.4% for online payments)
+  // Get payment gateway charge (removed)
   const getManualOrderGatewayCharge = () => {
-    return manualOrder.paymentMethod === 'online' ? getManualOrderSubtotal() * 0.024 : 0;
+    return 0;
   };
 
-  // Get manual order total (subtotal + gateway charges if applicable)
+  // Get manual order total
   const getManualOrderTotal = () => {
-    return getManualOrderSubtotal() + getManualOrderGatewayCharge();
+    return getManualOrderSubtotal();
   };
 
   // Update payment status for cash orders
