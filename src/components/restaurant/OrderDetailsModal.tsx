@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { supabase } from "@/lib/supabase";
-import InvoiceModal from "@/components/invoice/InvoiceModal";
 
 interface OrderDetailsModalProps {
   isOpen: boolean;
@@ -30,6 +29,8 @@ interface OrderDetails {
   created_at: string;
   updated_at: string;
   restaurant_id: string;
+  seats_reserved?: number | null;
+  table_id?: string | null;
 }
 
 export default function OrderDetailsModal({ isOpen, onClose, orderId }: OrderDetailsModalProps) {
@@ -37,7 +38,7 @@ export default function OrderDetailsModal({ isOpen, onClose, orderId }: OrderDet
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [showInvoiceModal, setShowInvoiceModal] = useState(false);
+  const [seatNumbers, setSeatNumbers] = useState<number[]>([]);
 
   useEffect(() => {
     if (isOpen && orderId) {
@@ -64,6 +65,24 @@ export default function OrderDetailsModal({ isOpen, onClose, orderId }: OrderDet
       if (orderError) throw orderError;
 
       setOrder(orderData);
+
+      // Fetch seat information if this is a dine-in order
+      // Check if order has table_id or if it's not an online order
+      if (orderData.table_id || (orderData.table_number && orderData.order_type !== 'online')) {
+        const { data: seatData, error: seatError } = await supabase
+          .from('order_seats')
+          .select('seat_number')
+          .eq('order_id', orderId)
+          .order('seat_number', { ascending: true });
+
+        if (!seatError && seatData && seatData.length > 0) {
+          setSeatNumbers(seatData.map(s => s.seat_number));
+        } else {
+          setSeatNumbers([]);
+        }
+      } else {
+        setSeatNumbers([]);
+      }
 
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch order details');
@@ -134,12 +153,7 @@ export default function OrderDetailsModal({ isOpen, onClose, orderId }: OrderDet
     }
   };
 
-  // Open invoice modal
-  const openInvoiceModal = () => {
-    if (order?.payment_status === 'completed') {
-      setShowInvoiceModal(true);
-    }
-  };
+
 
   if (!isOpen) return null;
 
@@ -166,14 +180,6 @@ export default function OrderDetailsModal({ isOpen, onClose, orderId }: OrderDet
               >
                 <span className={refreshing ? "animate-spin" : ""}>🔄</span>
                 {refreshing ? 'Refreshing...' : 'Refresh'}
-              </button>
-              <button
-                onClick={openInvoiceModal}
-                disabled={order?.payment_status !== 'completed'}
-                className="px-3 py-2 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition flex items-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <span>🧾</span>
-                {order?.payment_status === 'completed' ? 'View Invoice' : 'Payment Required'}
               </button>
               <button
                 onClick={onClose}
@@ -267,6 +273,33 @@ export default function OrderDetailsModal({ isOpen, onClose, orderId }: OrderDet
                           </h4>
                           <div className="bg-gray-50 p-3 rounded-lg border text-center">
                             <p className="font-bold text-2xl text-gray-900">Table {order.table_number}</p>
+                            {seatNumbers.length > 0 ? (
+                              <div className="mt-3 pt-3 border-t border-gray-200">
+                                <p className="text-xs text-gray-600 mb-2 font-medium">Reserved Seats:</p>
+                                <div className="flex flex-wrap gap-1.5 justify-center">
+                                  {seatNumbers.map((seatNum) => (
+                                    <span
+                                      key={seatNum}
+                                      className="inline-flex items-center justify-center w-8 h-8 bg-blue-100 text-blue-700 rounded-md text-sm font-semibold border border-blue-200"
+                                    >
+                                      {seatNum}
+                                    </span>
+                                  ))}
+                                </div>
+                                <p className="text-xs text-gray-500 mt-2">
+                                  {seatNumbers.length} {seatNumbers.length === 1 ? 'seat' : 'seats'} occupied
+                                </p>
+                              </div>
+                            ) : order.seats_reserved && order.seats_reserved > 0 ? (
+                              <div className="mt-3 pt-3 border-t border-gray-200">
+                                <p className="text-xs text-gray-600 mb-2 font-medium">Seats Reserved:</p>
+                                <div className="bg-blue-50 px-3 py-2 rounded-lg inline-block">
+                                  <p className="text-blue-700 font-semibold">
+                                    {order.seats_reserved} {order.seats_reserved === 1 ? 'seat' : 'seats'}
+                                  </p>
+                                </div>
+                              </div>
+                            ) : null}
                           </div>
                         </>
                       )}
@@ -303,18 +336,30 @@ export default function OrderDetailsModal({ isOpen, onClose, orderId }: OrderDet
                   </div>
                   <div className="p-6">
                     <div className="space-y-4">
-                      {order.items && order.items.length > 0 ? order.items.map((item: any, index: number) => (
-                        <div key={index} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-                          <div className="flex-1">
-                            <h4 className="font-medium text-gray-900">{item.dish_name || item.name}</h4>
-                            <p className="text-gray-600 text-sm">Quantity: {item.quantity}</p>
-                            <p className="text-gray-600 text-sm">Unit Price: {formatCurrency(item.price)}</p>
+                      {order.items && order.items.length > 0 ? order.items.map((item: any, index: number) => {
+                        // Calculate total if not present
+                        const itemTotal = item.total || (item.price * item.quantity) || 0;
+                        
+                        return (
+                          <div key={index} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2">
+                                <h4 className="font-medium text-gray-900">{item.dish_name || item.name}</h4>
+                                {item.quantity_option_label && (
+                                  <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-medium rounded-full border border-blue-200">
+                                    {item.quantity_option_label}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-gray-600 text-sm">Quantity: {item.quantity}</p>
+                              <p className="text-gray-600 text-sm">Unit Price: {formatCurrency(item.price)}</p>
+                            </div>
+                            <div className="text-right">
+                              <p className="font-semibold text-gray-900">{formatCurrency(itemTotal)}</p>
+                            </div>
                           </div>
-                          <div className="text-right">
-                            <p className="font-semibold text-gray-900">{formatCurrency(item.total)}</p>
-                          </div>
-                        </div>
-                      )) : (
+                        );
+                      }) : (
                         <div className="text-center py-8 text-gray-500">
                           No items found for this order
                         </div>
@@ -407,16 +452,6 @@ export default function OrderDetailsModal({ isOpen, onClose, orderId }: OrderDet
             )}
           </div>
         </motion.div>
-
-        {/* Invoice Modal */}
-        {showInvoiceModal && order && (
-          <InvoiceModal
-            isOpen={showInvoiceModal}
-            onClose={() => setShowInvoiceModal(false)}
-            orderId={order.id}
-            customerPhone={order.customer_phone}
-          />
-        )}
       </div>
     </>
   );

@@ -71,7 +71,6 @@ export async function GET(request: NextRequest) {
       .order('name')
 
     if (menuError) {
-      console.error('Menu fetch error:', menuError)
       return NextResponse.json(
         {
           success: false,
@@ -90,11 +89,13 @@ export async function GET(request: NextRequest) {
       const { data: options, error: optionsError } = await supabaseAdmin
         .from('quantity_options')
         .select('*')
-        .in('dish_id', itemIds)
-        .order('price')
+        .in('menu_item_id', itemIds)
+        .order('sort_order', { ascending: true })
 
-      if (!optionsError && options) {
-        quantityOptions = options
+      if (optionsError) {
+        // Quantity options fetch error, continue without options
+      } else {
+        quantityOptions = options || []
       }
     }
 
@@ -110,7 +111,7 @@ export async function GET(request: NextRequest) {
       has_quantity_options: item.has_quantity_options,
       image_url: item.image_url,
       quantity_options: item.has_quantity_options
-        ? quantityOptions.filter(opt => opt.dish_id === item.id)
+        ? quantityOptions.filter(opt => opt.menu_item_id === item.id)
         : []
     }))
 
@@ -119,7 +120,6 @@ export async function GET(request: NextRequest) {
       menu_items: menuWithOptions
     })
   } catch (error) {
-    console.error('Menu API error:', error)
     return NextResponse.json(
       {
         success: false,

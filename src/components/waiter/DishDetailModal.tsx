@@ -6,6 +6,8 @@ interface QuantityOption {
   id: string
   label: string
   price: number
+  is_default?: boolean
+  sort_order?: number
 }
 
 interface DishDetailModalProps {
@@ -23,11 +25,14 @@ interface DishDetailModalProps {
 }
 
 export default function DishDetailModal({ dish, onClose, onAddToCart }: DishDetailModalProps) {
-  const [selectedOption, setSelectedOption] = useState<string | undefined>(
-    dish.has_quantity_options && dish.quantity_options.length > 0 
-      ? dish.quantity_options[0].id 
-      : undefined
-  )
+  const [selectedOption, setSelectedOption] = useState<string | undefined>(() => {
+    if (dish.has_quantity_options && dish.quantity_options.length > 0) {
+      // Find the default option, or use the first one if no default is set
+      const defaultOption = dish.quantity_options.find(opt => opt.is_default)
+      return defaultOption ? defaultOption.id : dish.quantity_options[0].id
+    }
+    return undefined
+  })
   const [quantity, setQuantity] = useState(1)
 
   const selectedOptionData = dish.quantity_options.find(opt => opt.id === selectedOption)
@@ -69,7 +74,7 @@ export default function DishDetailModal({ dish, onClose, onAddToCart }: DishDeta
           {/* Dish Name and Description */}
           <div>
             <h2 className="text-2xl font-bold text-gray-900 mb-2">{dish.name}</h2>
-            {dish.description && (
+            {dish.description && dish.description !== 'Inventory-managed dish' && (
               <p className="text-gray-600 leading-relaxed">{dish.description}</p>
             )}
           </div>

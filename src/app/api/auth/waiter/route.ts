@@ -158,7 +158,6 @@ export async function POST(request: NextRequest) {
         )
     }
   } catch (error) {
-    console.error('Waiter auth API error:', error)
     return NextResponse.json(
       {
         success: false,
@@ -211,7 +210,6 @@ export async function GET(request: NextRequest) {
       }
     })
   } catch (error) {
-    console.error('Session verification API error:', error)
     return NextResponse.json(
       {
         success: false,

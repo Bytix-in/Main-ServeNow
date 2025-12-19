@@ -17,6 +17,23 @@ const supabaseAdmin = createClient(
   { auth: { autoRefreshToken: false, persistSession: false } }
 )
 
+/**
+ * Get current timestamp in IST (Asia/Kolkata timezone)
+ * Returns ISO string format with IST timezone offset (+05:30)
+ * This ensures PostgreSQL stores it correctly as IST
+ */
+function getISTTimestamp(): string {
+  const now = new Date()
+  
+  // Convert to IST by adding 5 hours 30 minutes
+  const istOffset = 5.5 * 60 * 60 * 1000 // 5.5 hours in milliseconds
+  const istTime = new Date(now.getTime() + istOffset)
+  // Add IST timezone offset (+05:30) so PostgreSQL knows it's IST
+  const istString = istTime.toISOString().replace('Z', '+05:30')
+  
+  return istString
+}
+
 // =============================================
 // TYPE DEFINITIONS
 // =============================================
@@ -75,11 +92,16 @@ export interface DeductionResult {
 export interface OrderItem {
   menu_item_id: string
   quantity: number
+  quantity_option_id?: string // ID of the selected quantity option
   selected_option?: {
     label: string
     price?: number
     multiplier?: number
   }
+  // Fields added during order creation for inventory deduction
+  portion_multiplier?: number
+  quantity_option_label?: string
+  portion_size_id?: string
 }
 
 // =============================================
@@ -450,6 +472,20 @@ export class EnhancedInventoryService {
   // =============================================
 
   /**
+   * Get multiplier for a portion size label
+   */
+  private getPortionMultiplier(portionLabel: string): number {
+    const labelLower = portionLabel.toLowerCase()
+    
+    if (labelLower.includes('family')) return 2.5
+    if (labelLower.includes('extra large') || labelLower.includes('xl') || labelLower.includes('extra')) return 1.8
+    if (labelLower.includes('large') || labelLower.includes('big')) return 1.4
+    if (labelLower.includes('small') || labelLower.includes('half')) return 0.6
+    
+    return 1.0 // Default to Medium
+  }
+
+  /**
    * Process legacy recipe deduction (for backward compatibility)
    */
   private async processLegacyRecipeDeduction(
@@ -459,9 +495,10 @@ export class EnhancedInventoryService {
     multiplier: number,
     item: OrderItem,
     portion: any,
-    result: any
+    result: any,
+    portionLabel: string = 'Medium' // Pass the detected portion label
   ): Promise<void> {
-    const portionLabel = item.selected_option?.label || 'Medium'
+    // Use the passed portionLabel (already detected in main function)
 
     // Create deduction log
     const { data: deductionLog } = await supabaseAdmin
@@ -498,7 +535,7 @@ export class EnhancedInventoryService {
         .from('inventory_items')
         .update({
           quantity_available: newStock,
-          last_updated: new Date().toISOString()
+          last_updated: getISTTimestamp()
         })
         .eq('item_id', inventoryItem.item_id)
         .eq('restaurant_id', restaurantId)
@@ -518,7 +555,7 @@ export class EnhancedInventoryService {
           quantity_changed: requiredQty,
           reason: `Order deduction - ${portionLabel} portion (legacy)`,
           order_id: orderId,
-          timestamp: new Date().toISOString()
+          timestamp: getISTTimestamp()
         })
 
       // Log details if enhanced table exists
@@ -544,7 +581,7 @@ export class EnhancedInventoryService {
         .from('inventory_deduction_log')
         .update({
           deduction_status: 'completed',
-          completed_at: new Date().toISOString()
+          completed_at: getISTTimestamp()
         })
         .eq('id', deductionLog.id)
     }
@@ -574,17 +611,92 @@ export class EnhancedInventoryService {
 
     for (const item of orderItems) {
       try {
-        const portionLabel = item.selected_option?.label || 'Medium'
-
-        // Determine multiplier with multiple fallback strategies
+        // Determine multiplier and portion label with multiple fallback strategies
         let multiplier = 1.0
         let portion: any = null
+        let portionLabel = 'Medium' // default
 
-        // Strategy 1: Use explicit multiplier if provided
-        if (item.selected_option?.multiplier !== undefined && item.selected_option?.multiplier !== null) {
+        // Strategy 1: Use portion_multiplier and quantity_option_label from order item (preferred - set during order creation)
+        if (item.portion_multiplier !== undefined && item.portion_multiplier !== null) {
+          multiplier = item.portion_multiplier
+          portionLabel = item.quantity_option_label || portionLabel
+        }
+        // Strategy 2: Fetch from quantity_options table using quantity_option_id
+        else if (item.quantity_option_id) {
+          
+          // First, get the quantity option without join
+          const { data: qoData, error: qoError } = await supabaseAdmin
+            .from('quantity_options')
+            .select('label, portion_size_id')
+            .eq('id', item.quantity_option_id)
+            .single()
+
+          if (qoError || !qoData) {
+            // Quantity option not found, will use fallback
+          } else {
+            portionLabel = qoData.label
+
+            // If it has a portion_size_id, fetch the portion details
+            if (qoData.portion_size_id) {
+              const { data: portionData, error: portionError } = await supabaseAdmin
+                .from('portion_sizes')
+                .select('id, multiplier, label')
+                .eq('id', qoData.portion_size_id)
+                .single()
+
+              if (portionError) {
+                // Failed to fetch portion_sizes
+              } else if (portionData) {
+                multiplier = portionData.multiplier
+                portion = { id: portionData.id }
+              }
+            } else {
+              // No portion_size_id, try to match by label
+              const { data: portionData, error: portionError } = await supabaseAdmin
+                .from('portion_sizes')
+                .select('id, multiplier, label')
+                .eq('restaurant_id', restaurantId)
+                .ilike('label', portionLabel)
+                .order('created_at', { ascending: true }) // Get oldest first (most likely the correct one)
+                .limit(1)
+
+              if (portionError) {
+                // Label match failed, will use fallback
+              } else if (portionData && portionData.length > 0) {
+                const firstMatch = Array.isArray(portionData) ? portionData[0] : portionData
+                multiplier = firstMatch.multiplier
+                portion = { id: firstMatch.id }
+                portionLabel = firstMatch.label // Use the exact label from database
+              }
+            }
+          }
+        }
+        // Strategy 3: Use explicit multiplier from selected_option if provided
+        else if (item.selected_option?.multiplier !== undefined && item.selected_option?.multiplier !== null) {
           multiplier = item.selected_option.multiplier
-        } else {
-          // Strategy 2: Try to get from portion_sizes table
+          portionLabel = item.selected_option.label || portionLabel
+        } 
+        // Strategy 4: Try to get from portion_sizes table using portion_size_id
+        else if (item.portion_size_id) {
+          try {
+            const { data: portionData } = await supabaseAdmin
+              .from('portion_sizes')
+              .select('id, multiplier, label')
+              .eq('id', item.portion_size_id)
+              .single()
+
+            if (portionData) {
+              portion = portionData
+              multiplier = portionData.multiplier
+              portionLabel = portionData.label
+            }
+          } catch (e) {
+            // Error fetching portion_size, will use fallback
+          }
+        }
+        // Strategy 5: Try to get from portion_sizes table by label
+        else if (item.quantity_option_label) {
+          portionLabel = item.quantity_option_label
           try {
             const { data: portionData } = await supabaseAdmin
               .from('portion_sizes')
@@ -598,23 +710,25 @@ export class EnhancedInventoryService {
               multiplier = portionData.multiplier
             }
           } catch (e) {
-            // portion_sizes table might not exist, continue to fallback
+            // Continue to fallback
           }
-
-          // Strategy 3: Fallback to label-based detection
-          if (!portion) {
-            const labelLower = portionLabel.toLowerCase()
-            
-            if (labelLower.includes('extra large') || labelLower.includes('xl') || labelLower.includes('extra')) {
-              multiplier = 2.0
-            } else if (labelLower.includes('large') || labelLower.includes('big')) {
-              multiplier = 1.5
-            } else if (labelLower.includes('small') || labelLower.includes('half')) {
-              multiplier = 0.5
-            } else if (labelLower.includes('medium') || labelLower.includes('regular') || labelLower.includes('full')) {
-              multiplier = 1.0
-            }
-            
+        }
+        
+        // Final fallback: Label-based detection if still no multiplier found
+        if (multiplier === 1.0 && !portion && portionLabel !== 'Medium') {
+          const labelLower = portionLabel.toLowerCase()
+          
+          if (labelLower.includes('family')) {
+            multiplier = 2.5
+          } else if (labelLower.includes('extra large') || labelLower.includes('xl') || labelLower.includes('extra')) {
+            multiplier = 1.8
+          } else if (labelLower.includes('large') || labelLower.includes('big')) {
+            multiplier = 1.4
+          } else if (labelLower.includes('small') || labelLower.includes('half')) {
+            multiplier = 0.6
+          }
+          
+          if (multiplier !== 1.0) {
             result.warnings.push(`Portion "${portionLabel}" detected from label, using ${multiplier}x multiplier`)
           }
         }
@@ -637,7 +751,7 @@ export class EnhancedInventoryService {
           // Fallback to legacy recipes table
           const { data: legacyRecipe } = await supabaseAdmin
             .from('recipes')
-            .select('recipe_id, ingredient_id, quantity_required')
+            .select('recipe_id, ingredient_id, quantity_required, base_portion_size')
             .eq('dish_id', dishId)
             .eq('restaurant_id', restaurantId)
 
@@ -646,6 +760,15 @@ export class EnhancedInventoryService {
             result.totalItemsProcessed++
             continue
           }
+
+          // Get base portion size from first recipe item (all items in same recipe have same base portion)
+          const basePortionSize = legacyRecipe[0]?.base_portion_size || 'Medium'
+          
+          // Calculate adjusted multiplier based on base portion
+          // If recipe is for Medium (1.0x) and order is Small (0.6x), multiply by 0.6/1.0 = 0.6
+          // If recipe is for Small (0.6x) and order is Medium (1.0x), multiply by 1.0/0.6 = 1.67
+          const baseMultiplier = this.getPortionMultiplier(basePortionSize)
+          const adjustedMultiplier = multiplier / baseMultiplier
 
           // Use legacy recipe format
           const ingredientIds = legacyRecipe.map(r => r.ingredient_id)
@@ -665,9 +788,9 @@ export class EnhancedInventoryService {
             }
           })
 
-          // Continue with legacy deduction
+          // Continue with legacy deduction using adjusted multiplier
           await this.processLegacyRecipeDeduction(
-            orderId, restaurantId, recipe, multiplier, item, portion, result
+            orderId, restaurantId, recipe, adjustedMultiplier, item, portion, result, portionLabel
           )
           result.totalItemsProcessed++
           continue
@@ -742,7 +865,7 @@ export class EnhancedInventoryService {
             .from('inventory_items')
             .update({
               quantity_available: newStock,
-              last_updated: new Date().toISOString()
+              last_updated: getISTTimestamp()
             })
             .eq('item_id', inventoryItem.item_id)
             .eq('restaurant_id', restaurantId)
@@ -762,7 +885,7 @@ export class EnhancedInventoryService {
               quantity_changed: requiredQty,
               reason: `Order deduction - ${portionLabel} portion`,
               order_id: orderId,
-              timestamp: new Date().toISOString()
+              timestamp: getISTTimestamp()
             })
 
           // Log details if enhanced table exists
@@ -788,7 +911,7 @@ export class EnhancedInventoryService {
             .from('inventory_deduction_log')
             .update({
               deduction_status: 'completed',
-              completed_at: new Date().toISOString()
+              completed_at: getISTTimestamp()
             })
             .eq('id', deductionLog.id)
         }
@@ -886,7 +1009,7 @@ export class EnhancedInventoryService {
         }
 
       } catch (error) {
-        console.error(`Error checking availability for ${item.menu_item_id}:`, error)
+        // Error checking availability, skip this item
       }
     }
 

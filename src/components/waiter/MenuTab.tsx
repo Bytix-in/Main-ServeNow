@@ -44,6 +44,17 @@ export default function MenuTab() {
     return cart.reduce((sum, item) => sum + (item.price * item.quantity), 0)
   }, [cart])
 
+  // Get default price for dishes with quantity options
+  const getDefaultPrice = (item: any) => {
+    if (item.has_quantity_options && item.quantity_options && item.quantity_options.length > 0) {
+      const defaultOption = item.quantity_options.find((opt: any) => opt.is_default)
+      const price = defaultOption ? defaultOption.price : item.quantity_options[0].price
+      return price
+    }
+    
+    return item.price
+  }
+
   const addToCart = (item: any, quantityOptionId?: string, optionPrice?: number, quantity: number = 1) => {
     const price = optionPrice || item.price
     const dishName = quantityOptionId 
@@ -161,21 +172,23 @@ export default function MenuTab() {
               )}
               <div className="p-4 pb-2">
                 <h3 className="font-semibold text-gray-900 mb-1">{item.name}</h3>
-                {item.description && (
+                {item.description && item.description !== 'Inventory-managed dish' && (
                   <p className="text-sm text-gray-600 mb-2 line-clamp-2">{item.description}</p>
                 )}
               </div>
             </div>
             <div className="px-4 pb-4 flex items-center justify-between">
               <span className="text-lg font-bold text-blue-600">
-                {item.has_quantity_options ? `From ₹${item.price}` : `₹${item.price}`}
+                {item.has_quantity_options && item.quantity_options && item.quantity_options.length > 0 ? `From ₹${getDefaultPrice(item)}` : `₹${item.price}`}
               </span>
               <button
                 onClick={(e) => {
                   e.stopPropagation()
                   if (item.has_quantity_options && item.quantity_options.length > 0) {
-                    addToCart(item, item.quantity_options[0].id, item.quantity_options[0].price)
+                    // Open detail modal to let user select quantity option
+                    setSelectedDish(item)
                   } else {
+                    // For regular dishes, add directly to cart
                     addToCart(item)
                   }
                 }}

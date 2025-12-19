@@ -1505,7 +1505,7 @@ export default function PublicMenuPage() {
 
     // Debug logging
 
-    console.log('handleAddToCartClick called with dish:', dish)
+    console.log('🔘 handleAddToCartClick called with dish:', dish.name)
 
     console.log('has_quantity_options:', dish.has_quantity_options)
 
@@ -1517,7 +1517,7 @@ export default function PublicMenuPage() {
 
     if (dish.has_quantity_options && dish.quantity_options && dish.quantity_options.length > 0) {
 
-      console.log('Showing quantity modal')
+      console.log('✅ Showing quantity modal for user to select size')
 
       setDishForQuantitySelection(dish)
 
@@ -1525,7 +1525,7 @@ export default function PublicMenuPage() {
 
     } else {
 
-      console.log('Adding regular dish to cart')
+      console.log('⚠️ No quantity options found, adding dish directly with default price')
 
       // For dishes that should have quantity options but don't have them loaded,
 
@@ -1539,6 +1539,8 @@ export default function PublicMenuPage() {
 
       }
 
+      console.log('Adding dish to cart:', dishToAdd)
+
       addToCart(dishToAdd)
 
     }
@@ -1549,7 +1551,11 @@ export default function PublicMenuPage() {
 
   const addToCartWithQuantity = (dish: MenuItem, selectedOption: any) => {
 
-    console.log('addToCartWithQuantity called with:', dish.name, selectedOption)
+    console.log('🛒 addToCartWithQuantity called')
+
+    console.log('Dish:', dish.name)
+
+    console.log('Selected option:', selectedOption)
 
 
 
@@ -1595,11 +1601,13 @@ export default function PublicMenuPage() {
 
     if (dish.has_quantity_options && dish.quantity_options && dish.quantity_options.length > 0) {
 
+      // Find the default option price to show "From ₹X"
+
       const defaultOption = dish.quantity_options.find((opt: any) => opt.is_default)
 
       const price = defaultOption ? defaultOption.price : dish.quantity_options[0].price
 
-      console.log('Using quantity option price:', price)
+      console.log('Using default quantity option price:', price)
 
       return price
 
@@ -2979,6 +2987,12 @@ export default function PublicMenuPage() {
 
                       if (dish.is_available !== false) {
 
+                        console.log('🍽️ Opening dish details modal for:', dish.name)
+
+                        console.log('📦 Dish has quantity options:', dish.has_quantity_options)
+
+                        console.log('📋 Quantity options:', dish.quantity_options)
+
                         setSelectedDish(dish)
 
                         setSelectedQuantityOption(null) // Reset selected option when opening modal
@@ -3053,6 +3067,18 @@ export default function PublicMenuPage() {
 
                       </h3>
 
+                      {/* Description */}
+
+                      {dish.description && dish.description !== 'Inventory-managed dish' && (
+
+                        <p className={`text-sm mb-2 line-clamp-2 ${dish.is_available !== false ? 'text-gray-600' : 'text-gray-400'}`}>
+
+                          {dish.description}
+
+                        </p>
+
+                      )}
+
                       {/* Price Display */}
 
                       <div className="flex items-center justify-between">
@@ -3063,7 +3089,7 @@ export default function PublicMenuPage() {
 
                             }`}>
 
-                            ₹{getDefaultPrice(dish)}
+                            {dish.has_quantity_options && dish.quantity_options && dish.quantity_options.length > 0 ? 'From ' : ''}₹{getDefaultPrice(dish)}
 
                           </span>
 
@@ -5365,7 +5391,13 @@ export default function PublicMenuPage() {
 
                             whileTap={{ scale: 0.98 }}
 
-                            onClick={() => setSelectedQuantityOption(option)}
+                            onClick={() => {
+
+                              console.log('👆 User clicked on option:', option)
+
+                              setSelectedQuantityOption(option)
+
+                            }}
 
                           >
 
@@ -5533,13 +5565,29 @@ export default function PublicMenuPage() {
 
                       if (selectedDish.has_quantity_options && selectedDish.quantity_options && selectedDish.quantity_options.length > 0) {
 
-                        // Use the selected option or default to the first/default option
+                        // Debug logging
 
-                        const optionToAdd = selectedQuantityOption ||
+                        console.log('🛒 Add to Cart clicked for dish with quantity options')
 
-                          selectedDish.quantity_options.find((opt: any) => opt.is_default) ||
+                        console.log('📋 All quantity options:', selectedDish.quantity_options)
 
-                          selectedDish.quantity_options[0]
+                        console.log('👆 Currently selected option:', selectedQuantityOption)
+
+                        
+
+                        // Use the selected option or default to the option marked as default
+
+                        const defaultOption = selectedDish.quantity_options.find((opt: any) => opt.is_default)
+
+                        console.log('⭐ Default option found:', defaultOption)
+
+                        
+
+                        const optionToAdd = selectedQuantityOption || defaultOption || selectedDish.quantity_options[0]
+
+                        console.log('✅ Final option to add:', optionToAdd)
+
+                        
 
                         addToCartWithQuantity(selectedDish, optionToAdd)
 

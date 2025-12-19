@@ -57,7 +57,6 @@ export function useWaiterMenu(restaurantId: string) {
 
       setMenuItems(data.menu_items)
     } catch (err) {
-      console.error('Menu fetch error:', err)
       setError(err instanceof Error ? err.message : 'Failed to fetch menu')
     } finally {
       setIsLoading(false)

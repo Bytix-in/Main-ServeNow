@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useWaiterAuth } from '@/contexts/WaiterAuthContext'
 import { useWaiterOrders } from '@/hooks/useWaiterOrders'
 import { useAvailableTables } from '@/hooks/useAvailableTables'
+import SeatSelectionModal from './SeatSelectionModal'
 
 interface CartItem {
   dish_id: string
@@ -35,6 +36,8 @@ export default function CartSheet({
   const [customerName, setCustomerName] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
   const [selectedTableId, setSelectedTableId] = useState('')
+  const [selectedSeatIds, setSelectedSeatIds] = useState<string[]>([])
+  const [showSeatSelection, setShowSeatSelection] = useState(false)
   const [notes, setNotes] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -43,6 +46,21 @@ export default function CartSheet({
   const total = subtotal
 
   const selectedTable = availableTables.find(t => t.id === selectedTableId)
+
+  // Auto-close cart when it becomes empty
+  useEffect(() => {
+    if (cart.length === 0) {
+      onClose()
+    }
+  }, [cart.length, onClose])
+
+  // Calculate minimum seats required based on cart quantity
+  const minSeatsRequired = Math.max(1, Math.ceil(cart.reduce((sum, item) => sum + item.quantity, 0) / 3))
+
+  const handleSeatConfirm = (seatIds: string[]) => {
+    setSelectedSeatIds(seatIds)
+    setShowSeatSelection(false)
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -53,6 +71,11 @@ export default function CartSheet({
       return
     }
 
+    if (selectedSeatIds.length === 0) {
+      setError('Please select seats for this order')
+      return
+    }
+
     setIsSubmitting(true)
 
     try {
@@ -60,21 +83,37 @@ export default function CartSheet({
         throw new Error('Not authenticated')
       }
 
-      await createOrder({
-        waiter_id: waiter.id,
-        restaurant_id: waiter.restaurant_id,
-        customer_name: customerName,
-        customer_phone: customerPhone,
-        table_number: selectedTable.table_number,
-        table_id: selectedTable.id,
-        customer_note: notes,
-        items: cart,
-        total_amount: total
+      // Use the new seat-aware order creation endpoint
+      const response = await fetch('/api/orders/with-seats', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          restaurant_id: waiter.restaurant_id,
+          table_id: selectedTable.id,
+          seats_required: selectedSeatIds.length,
+          seat_ids: selectedSeatIds,
+          waiter_id: waiter.id,
+          items: cart.map(item => ({
+            menu_item_id: item.dish_id,
+            quantity: item.quantity,
+            quantity_option_id: item.quantity_option_id
+          })),
+          customer_name: customerName,
+          customer_phone: customerPhone,
+          special_instructions: notes
+        })
       })
+
+      const data = await response.json()
+
+      if (!data.success) {
+        throw new Error(data.error || 'Failed to create order')
+      }
 
       // Success - clear cart and close
       onClearCart()
       setSelectedTableId('')
+      setSelectedSeatIds([])
       onClose()
       
       // Order placed successfully
@@ -181,7 +220,10 @@ export default function CartSheet({
               </label>
               <select
                 value={selectedTableId}
-                onChange={(e) => setSelectedTableId(e.target.value)}
+                onChange={(e) => {
+                  setSelectedTableId(e.target.value)
+                  setSelectedSeatIds([]) // Reset seats when table changes
+                }}
                 disabled={tablesLoading || availableTables.length === 0}
                 required
                 className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition ${
@@ -213,6 +255,55 @@ export default function CartSheet({
                 </p>
               )}
             </div>
+
+            {/* Seat Selection */}
+            {selectedTableId && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Seats * (Minimum {minSeatsRequired} required)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowSeatSelection(true)}
+                  className="w-full px-4 py-3 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-400 hover:bg-blue-50 transition text-left"
+                >
+                  {selectedSeatIds.length > 0 ? (
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium text-gray-900">
+                          {selectedSeatIds.length} seat{selectedSeatIds.length !== 1 ? 's' : ''} selected
+                        </p>
+                        <p className="text-xs text-gray-500 mt-1">
+                          Click to change selection
+                        </p>
+                      </div>
+                      <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium text-gray-700">
+                          Select Seats
+                        </p>
+                        <p className="text-xs text-gray-500 mt-1">
+                          Choose seats for this order
+                        </p>
+                      </div>
+                      <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                      </svg>
+                    </div>
+                  )}
+                </button>
+                {selectedSeatIds.length > 0 && selectedSeatIds.length < minSeatsRequired && (
+                  <p className="text-xs text-orange-600 mt-1">
+                    ⚠️ Please select at least {minSeatsRequired} seat{minSeatsRequired !== 1 ? 's' : ''} for this order
+                  </p>
+                )}
+              </div>
+            )}
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -260,6 +351,17 @@ export default function CartSheet({
         </div>
       </div>
 
+      {/* Seat Selection Modal */}
+      {showSeatSelection && selectedTable && waiter && (
+        <SeatSelectionModal
+          tableId={selectedTable.id}
+          tableNumber={selectedTable.table_number}
+          restaurantId={waiter.restaurant_id}
+          onClose={() => setShowSeatSelection(false)}
+          onConfirm={handleSeatConfirm}
+          minSeats={minSeatsRequired}
+        />
+      )}
     </div>
   )
 }

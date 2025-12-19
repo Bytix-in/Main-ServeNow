@@ -8,6 +8,15 @@ import { useAuth } from '@/contexts/AuthContext'
 import RecipeSetupGuide from '@/components/inventory/RecipeSetupGuide'
 import MonthlyReportModal from '@/components/inventory/MonthlyReportModal'
 
+// Helper function to convert UTC timestamp from database to IST
+function parseISTTimestamp(timestamp: string): Date {
+  // Database stores in UTC, we need to convert to IST by adding 5.5 hours
+  const utcDate = new Date(timestamp)
+  const istOffset = 5.5 * 60 * 60 * 1000 // 5.5 hours in milliseconds
+  const istDate = new Date(utcDate.getTime() + istOffset)
+  return istDate
+}
+
 type InventoryItem = {
   item_id: string
   restaurant_id: string
@@ -43,11 +52,14 @@ export default function InventoryPage() {
   const [recipeError, setRecipeError] = useState<string>('')
   const [successMessage, setSuccessMessage] = useState<string>('')
   const [recipeViewMode, setRecipeViewMode] = useState<'single' | 'all'>('single')
+  const [recipeBasePortion, setRecipeBasePortion] = useState<string>('Medium')
+  const [dishPortions, setDishPortions] = useState<Array<{ label: string; multiplier: number }>>([])
   const [allRecipes, setAllRecipes] = useState<Array<{
     recipe_id: string
     dish_id: string
     ingredient_id: string
     quantity_required: number
+    base_portion_size?: string
     menu_items: { name: string }
     inventory_items: { item_name: string, unit: string }
   }>>([])
@@ -83,21 +95,23 @@ export default function InventoryPage() {
 
   // Inventory history state
   const [inventoryHistory, setInventoryHistory] = useState<Array<{
-    log_id: string
+    id: string
+    timestamp: string
     item_id: string
     item_name: string
     unit: string
-    quantity_changed: number
-    unit_price?: number
-    value_deducted?: number
     change_type: string
-    reason: string
-    timestamp: string
+    quantity_changed: number
+    unit_price: number
+    value_changed: number
     order_id?: string
     order_unique_id?: string
     customer_name?: string
     dish_name?: string
-    portion_info?: string
+    portion_size?: string
+    quantity_ordered?: number
+    reason: string
+    source: string
   }>>([])
   const [historyLoading, setHistoryLoading] = useState<boolean>(false)
   const [historyDateRange, setHistoryDateRange] = useState<{from: string, to: string}>({
@@ -205,17 +219,59 @@ export default function InventoryPage() {
   }
 
   async function fetchRecipeForDish(dishId: string) {
-    if (!dishId) { setRecipeRows([]); return }
+    if (!dishId) { 
+      setRecipeRows([])
+      setRecipeBasePortion('Medium')
+      setDishPortions([])
+      return 
+    }
     setRecipeLoading(true)
     setRecipeError('')
     try {
+      // Fetch recipe
       const params = new URLSearchParams({ menu_item_id: dishId })
       const res = await fetch(`/api/recipes?${params.toString()}`)
       const data = await res.json()
       if (res.ok) {
-        setRecipeRows((data.recipe || []).map((r: any) => ({ recipe_id: r.recipe_id, ingredient_id: r.ingredient_id, quantity_required: Number(r.quantity_required) })))
+        const recipes = data.recipe || []
+        setRecipeRows(recipes.map((r: any) => ({ 
+          recipe_id: r.recipe_id, 
+          ingredient_id: r.ingredient_id, 
+          quantity_required: Number(r.quantity_required) 
+        })))
+        // Set base portion from first recipe item
+        if (recipes.length > 0 && recipes[0].base_portion_size) {
+          setRecipeBasePortion(recipes[0].base_portion_size)
+        } else {
+          setRecipeBasePortion('Medium')
+        }
       } else {
         setRecipeError(data.error || 'Failed to load recipe')
+      }
+
+      // Fetch dish's available portions from quantity_options
+      const { data: quantityOptions, error: optionsError } = await supabase
+        .from('quantity_options')
+        .select('label, portion_sizes(label, multiplier)')
+        .eq('menu_item_id', dishId)
+        .order('sort_order')
+
+      if (!optionsError && quantityOptions && quantityOptions.length > 0) {
+        // Map to get unique portion labels
+        const portions = quantityOptions.map((opt: any) => ({
+          label: opt.label,
+          multiplier: opt.portion_sizes?.multiplier || 1.0
+        }))
+        setDishPortions(portions)
+      } else {
+        // If no quantity options, default to all portions
+        setDishPortions([
+          { label: 'Small', multiplier: 0.6 },
+          { label: 'Medium', multiplier: 1.0 },
+          { label: 'Large', multiplier: 1.4 },
+          { label: 'XL', multiplier: 1.8 },
+          { label: 'Family', multiplier: 2.5 }
+        ])
       }
     } catch (e: any) {
       setRecipeError(e?.message || 'Failed to load recipe')
@@ -463,15 +519,12 @@ export default function InventoryPage() {
           filter: `restaurant_id=eq.${restaurantId}`
         },
         (payload) => {
-          console.log('Inventory change detected:', payload)
           // Refresh items when any change occurs
           fetchItems()
           fetchSummary()
         }
       )
-      .subscribe((status) => {
-        console.log('Inventory subscription status:', status)
-      })
+      .subscribe()
 
     // Subscribe to stock_logs changes for history
     const historyChannel = supabase
@@ -485,16 +538,13 @@ export default function InventoryPage() {
           filter: `restaurant_id=eq.${restaurantId}`
         },
         (payload) => {
-          console.log('Stock log change detected:', payload)
           // Refresh history when new logs are added
           if (tab === 'history') {
             fetchInventoryHistory()
           }
         }
       )
-      .subscribe((status) => {
-        console.log('History subscription status:', status)
-      })
+      .subscribe()
 
     // Cleanup subscriptions on unmount
     return () => {
@@ -1324,7 +1374,48 @@ export default function InventoryPage() {
           {recipeViewMode === 'single' && (
             <>
           {selectedDishId ? (
-            <div className="bg-white rounded-xl border">
+            <>
+              {/* Base Portion Selector */}
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  📏 This recipe is for which portion size?
+                  {/* Debug info */}
+                  <span className="ml-2 text-xs text-gray-500">
+                    (Found {dishPortions.length} portions)
+                  </span>
+                </label>
+                <select 
+                  className="border rounded-lg px-3 py-2 w-full sm:w-64 text-sm bg-white"
+                  value={recipeBasePortion}
+                  onChange={(e) => setRecipeBasePortion(e.target.value)}
+                >
+                  {dishPortions.length > 0 ? (
+                    dishPortions.map((portion) => (
+                      <option key={portion.label} value={portion.label}>
+                        {portion.label} ({portion.multiplier}x)
+                      </option>
+                    ))
+                  ) : (
+                    <>
+                      <option value="Small">Small (0.6x)</option>
+                      <option value="Medium">Medium (1.0x) - Standard</option>
+                      <option value="Large">Large (1.4x)</option>
+                      <option value="XL">Extra Large (1.8x)</option>
+                      <option value="Family">Family (2.5x)</option>
+                    </>
+                  )}
+                </select>
+                <p className="text-xs text-gray-600 mt-2">
+                  💡 Enter ingredient quantities for <strong>{recipeBasePortion}</strong> portion. 
+                  {dishPortions.length > 0 && (
+                    <span className="block mt-1 text-blue-600">
+                      This dish has {dishPortions.length} portion{dishPortions.length > 1 ? 's' : ''}: {dishPortions.map(p => p.label).join(', ')}
+                    </span>
+                  )}
+                </p>
+              </div>
+
+              <div className="bg-white rounded-xl border">
               <div className="overflow-x-auto">
                 <table className="min-w-full text-sm">
                   <thead>
@@ -1371,7 +1462,8 @@ export default function InventoryPage() {
                                   restaurant_id: restaurantId,
                                   menu_item_id: selectedDishId,
                                   ingredient_item_id: r.ingredient_id,
-                                  quantity_required: r.quantity_required
+                                  quantity_required: r.quantity_required,
+                                  base_portion_size: recipeBasePortion
                                 })
                               })
                                       const data = await res.json()
@@ -1425,9 +1517,10 @@ export default function InventoryPage() {
                 </table>
               </div>
             </div>
+            </>
           ) : (
             <div className="p-4 text-gray-600">Choose a dish to manage its recipe.</div>
-              )}
+          )}
             </>
           )}
 
@@ -1444,10 +1537,18 @@ export default function InventoryPage() {
                     No recipes found. Add recipes in Single Dish mode first.
                   </div>
                 ) : (
-                  dishesWithRecipes.map(dish => (
+                  dishesWithRecipes.map(dish => {
+                    // Get base portion for this dish from allRecipes
+                    const dishRecipes = allRecipes.filter(r => r.dish_id === dish.id)
+                    const basePortion = dishRecipes[0]?.base_portion_size || 'Medium'
+                    
+                    return (
                     <div key={dish.id} className="p-4 hover:bg-gray-50 transition-colors flex items-center justify-between">
                       <div className="flex-1">
                         <h4 className="font-medium text-gray-900">{dish.name}</h4>
+                        <p className="text-xs text-gray-500 mt-1">
+                          📏 Recipe for: <span className="font-medium text-blue-600">{basePortion}</span> portion
+                        </p>
                       </div>
                       <button
                         onClick={() => { setSelectedDishId(dish.id); fetchRecipeForDish(dish.id); }}
@@ -1457,7 +1558,8 @@ export default function InventoryPage() {
                         View Recipe
                       </button>
                     </div>
-                  ))
+                    )
+                  })
                 )}
               </div>
             </div>
@@ -1467,22 +1569,35 @@ export default function InventoryPage() {
           {recipeViewMode === 'all' && selectedDishId && (
             <div className="bg-white rounded-xl border">
               {/* Back Button and Dish Name */}
-              <div className="flex items-center gap-3 mb-4 p-4 border-b">
-                <button
-                  onClick={() => setSelectedDishId('')}
-                  className="px-3 py-2 border rounded-lg text-sm hover:bg-gray-50 transition-colors flex items-center gap-2"
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                  </svg>
-                  Back to Dishes
-                </button>
-                <h3 className="text-lg font-semibold">
-                  Recipe for: {dishes.find(d => d.id === selectedDishId)?.name}
-                </h3>
-                <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">
-                  Read-only
-                </span>
+              <div className="p-4 border-b space-y-3">
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => setSelectedDishId('')}
+                    className="px-3 py-2 border rounded-lg text-sm hover:bg-gray-50 transition-colors flex items-center gap-2"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                    </svg>
+                    Back to Dishes
+                  </button>
+                  <h3 className="text-lg font-semibold">
+                    Recipe for: {dishes.find(d => d.id === selectedDishId)?.name}
+                  </h3>
+                  <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">
+                    Read-only
+                  </span>
+                </div>
+                <div className="bg-purple-50 border border-purple-200 rounded-lg px-3 py-2 flex items-center gap-2">
+                  <span className="text-sm text-gray-700">
+                    📏 This recipe is designed for:
+                  </span>
+                  <span className="px-2 py-1 bg-purple-600 text-white text-sm font-medium rounded">
+                    {recipeBasePortion}
+                  </span>
+                  <span className="text-xs text-gray-600">
+                    portion (quantities shown below are for {recipeBasePortion})
+                  </span>
+                </div>
               </div>
 
               {/* Recipe Table */}
@@ -1613,7 +1728,8 @@ export default function InventoryPage() {
                   restaurant_id: restaurantId,
                   menu_item_id: selectedDishId,
                   ingredient_item_id: r.ingredient_id,
-                  quantity_required: r.quantity_required
+                  quantity_required: r.quantity_required,
+                  base_portion_size: recipeBasePortion
                 })
               })
                         
@@ -1720,13 +1836,21 @@ export default function InventoryPage() {
                 </div>
               ) : (
                 <div className="divide-y">
-                  {inventoryHistory.map((entry, idx) => (
-                    <div key={entry.log_id} className="p-4 space-y-3">
+                  {inventoryHistory.map((entry) => (
+                    <div key={entry.id} className="p-4 space-y-3">
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <div className="font-medium text-sm">{entry.item_name}</div>
                           <div className="text-xs text-gray-500">
-                            {new Date(entry.timestamp).toLocaleDateString()} {new Date(entry.timestamp).toLocaleTimeString()}
+                            {parseISTTimestamp(entry.timestamp).toLocaleDateString('en-IN', { 
+                              day: '2-digit', 
+                              month: '2-digit', 
+                              year: 'numeric'
+                            })} {parseISTTimestamp(entry.timestamp).toLocaleTimeString('en-IN', { 
+                              hour: '2-digit', 
+                              minute: '2-digit',
+                              hour12: true
+                            })}
                           </div>
                         </div>
                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${
@@ -1750,23 +1874,19 @@ export default function InventoryPage() {
                               : 'text-green-600'
                           }`}>
                             {entry.change_type === 'used' || entry.change_type === 'wastage' ? '-' : '+'}
-                            {Math.abs(entry.quantity_changed)} {entry.unit}
+                            {entry.quantity_changed.toFixed(2)} {entry.unit}
                           </span>
                         </div>
                         <div>
                           <span className="text-gray-500">Value:</span>
-                          {entry.value_deducted !== undefined && entry.value_deducted !== null ? (
-                            <span className={`ml-1 font-medium ${
-                              entry.change_type === 'used' || entry.change_type === 'wastage'
-                                ? 'text-red-600'
-                                : 'text-green-600'
-                            }`}>
-                              {entry.change_type === 'used' || entry.change_type === 'wastage' ? '-' : '+'}
-                              ₹{Math.abs(entry.value_deducted).toFixed(2)}
-                            </span>
-                          ) : (
-                            <span className="ml-1 text-gray-400 text-xs">N/A</span>
-                          )}
+                          <span className={`ml-1 font-medium ${
+                            entry.change_type === 'used' || entry.change_type === 'wastage'
+                              ? 'text-red-600'
+                              : 'text-green-600'
+                          }`}>
+                            {entry.change_type === 'used' || entry.change_type === 'wastage' ? '-' : '+'}
+                            ₹{entry.value_changed.toFixed(2)}
+                          </span>
                         </div>
                         <div>
                           <span className="text-gray-500">Order:</span>
@@ -1774,7 +1894,7 @@ export default function InventoryPage() {
                             {entry.order_unique_id ? `#${entry.order_unique_id}` : 'Manual'}
                           </span>
                         </div>
-                        {entry.unit_price !== undefined && entry.unit_price > 0 && (
+                        {entry.unit_price > 0 && (
                           <div>
                             <span className="text-gray-500">Rate:</span>
                             <span className="ml-1">₹{entry.unit_price.toFixed(2)}/{entry.unit}</span>
@@ -1796,14 +1916,14 @@ export default function InventoryPage() {
             <div className="hidden sm:block overflow-x-auto">
               <table className="min-w-full text-sm">
                 <thead>
-                  <tr className="bg-gray-50 text-left">
-                    <th className="px-2 sm:px-4 py-3">Date & Time</th>
-                    <th className="px-2 sm:px-4 py-3">Item</th>
-                    <th className="px-2 sm:px-4 py-3">Change Type</th>
-                    <th className="px-2 sm:px-4 py-3">Quantity</th>
-                    <th className="px-2 sm:px-4 py-3">Value (₹)</th>
-                    <th className="px-2 sm:px-4 py-3">Order Details</th>
-                    <th className="px-2 sm:px-4 py-3">Reason</th>
+                  <tr className="bg-gray-50 text-left text-xs sm:text-sm">
+                    <th className="px-2 sm:px-4 py-3 font-semibold">Date & Time</th>
+                    <th className="px-2 sm:px-4 py-3 font-semibold">Item</th>
+                    <th className="px-2 sm:px-4 py-3 font-semibold">Change Type</th>
+                    <th className="px-2 sm:px-4 py-3 font-semibold">Quantity</th>
+                    <th className="px-2 sm:px-4 py-3 font-semibold">Value (₹)</th>
+                    <th className="px-2 sm:px-4 py-3 font-semibold">Order Details</th>
+                    <th className="px-2 sm:px-4 py-3 font-semibold">Reason</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1821,14 +1941,22 @@ export default function InventoryPage() {
                       </td>
                     </tr>
                   ) : (
-                    inventoryHistory.map((entry, idx) => (
-                      <tr key={entry.log_id} className="border-t hover:bg-gray-50">
+                    inventoryHistory.map((entry) => (
+                      <tr key={entry.id} className="border-t hover:bg-gray-50">
                         <td className="px-2 sm:px-4 py-3">
                           <div className="text-sm font-medium">
-                            {new Date(entry.timestamp).toLocaleDateString()}
+                            {parseISTTimestamp(entry.timestamp).toLocaleDateString('en-IN', { 
+                              day: '2-digit', 
+                              month: '2-digit', 
+                              year: 'numeric'
+                            })}
                           </div>
                           <div className="text-xs text-gray-500">
-                            {new Date(entry.timestamp).toLocaleTimeString()}
+                            {parseISTTimestamp(entry.timestamp).toLocaleTimeString('en-IN', { 
+                              hour: '2-digit', 
+                              minute: '2-digit',
+                              hour12: true
+                            })}
                           </div>
                         </td>
                         <td className="px-2 sm:px-4 py-3">
@@ -1836,7 +1964,7 @@ export default function InventoryPage() {
                           <div className="text-xs text-gray-500">{entry.unit}</div>
                         </td>
                         <td className="px-2 sm:px-4 py-3">
-                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
                             entry.change_type === 'used' 
                               ? 'bg-red-100 text-red-800'
                               : entry.change_type === 'purchase'
@@ -1855,54 +1983,59 @@ export default function InventoryPage() {
                               : 'text-green-600'
                           }`}>
                             {entry.change_type === 'used' || entry.change_type === 'wastage' ? '-' : '+'}
-                            {Math.abs(entry.quantity_changed)} {entry.unit}
+                            {entry.quantity_changed.toFixed(2)} {entry.unit}
                           </span>
                         </td>
                         <td className="px-2 sm:px-4 py-3">
-                          {entry.value_deducted !== undefined && entry.value_deducted !== null ? (
-                            <div>
-                              <span className={`font-medium text-sm ${
-                                entry.change_type === 'used' || entry.change_type === 'wastage'
-                                  ? 'text-red-600'
-                                  : 'text-green-600'
-                              }`}>
-                                {entry.change_type === 'used' || entry.change_type === 'wastage' ? '-' : '+'}
-                                ₹{Math.abs(entry.value_deducted).toFixed(2)}
-                              </span>
-                              {entry.unit_price !== undefined && entry.unit_price > 0 && (
-                                <div className="text-xs text-gray-500 mt-0.5">
-                                  @₹{entry.unit_price.toFixed(2)}/{entry.unit}
-                                </div>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="text-gray-400 text-xs">N/A</span>
-                          )}
+                          <div>
+                            <span className={`font-medium text-sm ${
+                              entry.change_type === 'used' || entry.change_type === 'wastage'
+                                ? 'text-red-600'
+                                : 'text-green-600'
+                            }`}>
+                              {entry.change_type === 'used' || entry.change_type === 'wastage' ? '-' : '+'}
+                              ₹{entry.value_changed.toFixed(2)}
+                            </span>
+                            {entry.unit_price > 0 && (
+                              <div className="text-xs text-gray-500 mt-0.5">
+                                @₹{entry.unit_price.toFixed(2)}/{entry.unit}
+                              </div>
+                            )}
+                          </div>
                         </td>
                         <td className="px-2 sm:px-4 py-3">
                           {entry.order_unique_id ? (
                             <div className="space-y-1">
-                              <div className="text-sm font-medium">
+                              <div className="text-sm font-medium text-blue-600">
                                 Order #{entry.order_unique_id}
                               </div>
                               {entry.customer_name && (
                                 <div className="text-xs text-gray-600">
-                                  Customer: {entry.customer_name}
+                                  <span className="font-medium">Customer:</span> {entry.customer_name}
                                 </div>
                               )}
                               {entry.dish_name && (
                                 <div className="text-xs text-gray-600">
-                                  Dish: {entry.dish_name}
-                                  {entry.portion_info && ` (${entry.portion_info})`}
+                                  <span className="font-medium">Dish:</span> {entry.dish_name}
+                                  {entry.portion_size && (
+                                    <span className="ml-1 px-1.5 py-0.5 bg-purple-100 text-purple-700 rounded text-xs font-medium">
+                                      {entry.portion_size}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                              {entry.quantity_ordered && (
+                                <div className="text-xs text-gray-600">
+                                  <span className="font-medium">Qty:</span> {entry.quantity_ordered}
                                 </div>
                               )}
                             </div>
                           ) : (
-                            <span className="text-gray-400 text-sm">Manual adjustment</span>
+                            <span className="text-gray-400 text-sm">—</span>
                           )}
                         </td>
                         <td className="px-2 sm:px-4 py-3">
-                          <div className="text-sm text-gray-600 max-w-xs truncate">
+                          <div className="text-sm text-gray-600 max-w-xs">
                             {entry.reason}
                           </div>
                         </td>
@@ -1916,32 +2049,56 @@ export default function InventoryPage() {
 
           {/* Summary Stats */}
           {inventoryHistory.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               <div className="bg-white rounded-xl border p-3 sm:p-4">
                 <div className="text-sm text-gray-600 mb-1">Total Used</div>
                 <div className="text-xl sm:text-2xl font-bold text-red-600">
-                  {inventoryHistory
+                  ₹{inventoryHistory
                     .filter(e => e.change_type === 'used')
-                    .reduce((sum, e) => sum + e.quantity_changed, 0)
+                    .reduce((sum, e) => sum + e.value_changed, 0)
                     .toFixed(2)}
+                </div>
+                <div className="text-xs text-gray-500 mt-1">
+                  {inventoryHistory.filter(e => e.change_type === 'used').length} transactions
                 </div>
               </div>
               <div className="bg-white rounded-xl border p-3 sm:p-4">
                 <div className="text-sm text-gray-600 mb-1">Total Purchased</div>
                 <div className="text-xl sm:text-2xl font-bold text-green-600">
-                  {inventoryHistory
+                  ₹{inventoryHistory
                     .filter(e => e.change_type === 'purchase')
-                    .reduce((sum, e) => sum + e.quantity_changed, 0)
+                    .reduce((sum, e) => sum + e.value_changed, 0)
                     .toFixed(2)}
+                </div>
+                <div className="text-xs text-gray-500 mt-1">
+                  {inventoryHistory.filter(e => e.change_type === 'purchase').length} transactions
                 </div>
               </div>
               <div className="bg-white rounded-xl border p-3 sm:p-4">
                 <div className="text-sm text-gray-600 mb-1">Total Wastage</div>
                 <div className="text-xl sm:text-2xl font-bold text-orange-600">
-                  {inventoryHistory
+                  ₹{inventoryHistory
                     .filter(e => e.change_type === 'wastage')
-                    .reduce((sum, e) => sum + e.quantity_changed, 0)
+                    .reduce((sum, e) => sum + e.value_changed, 0)
                     .toFixed(2)}
+                </div>
+                <div className="text-xs text-gray-500 mt-1">
+                  {inventoryHistory.filter(e => e.change_type === 'wastage').length} transactions
+                </div>
+              </div>
+              <div className="bg-white rounded-xl border p-3 sm:p-4">
+                <div className="text-sm text-gray-600 mb-1">Net Change</div>
+                <div className={`text-xl sm:text-2xl font-bold ${
+                  inventoryHistory.reduce((sum, e) => 
+                    sum + (e.change_type === 'purchase' ? e.value_changed : -e.value_changed), 0
+                  ) >= 0 ? 'text-green-600' : 'text-red-600'
+                }`}>
+                  ₹{Math.abs(inventoryHistory.reduce((sum, e) => 
+                    sum + (e.change_type === 'purchase' ? e.value_changed : -e.value_changed), 0
+                  )).toFixed(2)}
+                </div>
+                <div className="text-xs text-gray-500 mt-1">
+                  {inventoryHistory.length} total transactions
                 </div>
               </div>
             </div>

@@ -7,7 +7,7 @@ import { CreateTableRequest } from '@/types/table.types'
 interface CreateTableModalProps {
   restaurantId: string
   onClose: () => void
-  onCreate: (data: CreateTableRequest) => Promise<void>
+  onCreate: (data: CreateTableRequest) => Promise<{ success: boolean; error?: string }>
 }
 
 export default function CreateTableModal({
@@ -32,12 +32,17 @@ export default function CreateTableModal({
 
     setIsSubmitting(true)
     try {
-      await onCreate({
+      const result = await onCreate({
         restaurant_id: restaurantId,
         table_number: tableNumber,
         seating_capacity: capacity
       })
-      onClose()
+      
+      if (result.success) {
+        onClose()
+      } else {
+        setError(result.error || 'Failed to create table')
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create table')
     } finally {
