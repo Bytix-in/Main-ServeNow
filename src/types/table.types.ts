@@ -1,6 +1,6 @@
 // Table Management Types
 
-export type TableStatus = 'AVAILABLE' | 'RESERVED' | 'INACTIVE';
+export type TableStatus = 'AVAILABLE' | 'RESERVED' | 'INACTIVE' | 'PARTIALLY_OCCUPIED' | 'FULLY_OCCUPIED';
 
 export interface RestaurantTable {
   id: string;
@@ -17,6 +17,10 @@ export interface RestaurantTable {
   order?: {
     unique_order_id: string;
   } | null;
+  // Seat-level information (optional, populated when needed)
+  total_seats?: number;
+  available_seats?: number;
+  reserved_seats?: number;
 }
 
 export interface CreateTableRequest {

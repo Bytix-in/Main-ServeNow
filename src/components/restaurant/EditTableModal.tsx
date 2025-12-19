@@ -7,7 +7,7 @@ import { RestaurantTable, UpdateTableRequest } from '@/types/table.types'
 interface EditTableModalProps {
   table: RestaurantTable
   onClose: () => void
-  onUpdate: (tableId: string, data: UpdateTableRequest) => Promise<void>
+  onUpdate: (tableId: string, data: UpdateTableRequest) => Promise<{ success: boolean; error?: string }>
 }
 
 export default function EditTableModal({
@@ -32,11 +32,16 @@ export default function EditTableModal({
 
     setIsSubmitting(true)
     try {
-      await onUpdate(table.id, {
+      const result = await onUpdate(table.id, {
         table_number: tableNumber,
         seating_capacity: capacity
       })
-      onClose()
+      
+      if (result.success) {
+        onClose()
+      } else {
+        setError(result.error || 'Failed to update table')
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update table')
     } finally {

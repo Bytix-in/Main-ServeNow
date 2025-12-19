@@ -22,9 +22,24 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // Use the database function for optimal performance
+    // Get tables with seat availability (includes AVAILABLE and PARTIALLY_OCCUPIED)
     const { data: tables, error } = await supabaseAdmin
-      .rpc('get_available_tables', { p_restaurant_id: restaurantId })
+      .from('restaurant_tables')
+      .select(`
+        id,
+        table_number,
+        seating_capacity,
+        status,
+        is_active,
+        table_seats!inner (
+          id,
+          status
+        )
+      `)
+      .eq('restaurant_id', restaurantId)
+      .eq('is_active', true)
+      .in('status', ['AVAILABLE', 'PARTIALLY_OCCUPIED'])
+      .order('table_number', { ascending: true })
 
     if (error) {
       console.error('Error fetching available tables:', error)
@@ -34,9 +49,23 @@ export async function GET(request: NextRequest) {
       )
     }
 
+    // Filter tables that have at least one available seat
+    const tablesWithSeats = (tables || []).filter(table => {
+      const availableSeats = table.table_seats?.filter((seat: any) => seat.status === 'AVAILABLE').length || 0
+      return availableSeats > 0
+    }).map(table => ({
+      id: table.id,
+      table_number: table.table_number,
+      seating_capacity: table.seating_capacity,
+      status: table.status,
+      is_active: table.is_active,
+      available_seats: table.table_seats?.filter((seat: any) => seat.status === 'AVAILABLE').length || 0,
+      reserved_seats: table.table_seats?.filter((seat: any) => seat.status === 'RESERVED').length || 0
+    }))
+
     return NextResponse.json({
       success: true,
-      tables: tables || []
+      tables: tablesWithSeats
     })
   } catch (error) {
     console.error('Get available tables API error:', error)

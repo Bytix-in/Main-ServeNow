@@ -38,6 +38,7 @@ interface Order {
   locked_at?: string | null;
   locked_by?: string | null;
   version?: number;
+  seats_reserved?: number | null;
 }
 
 interface MenuItem {
@@ -1117,7 +1118,14 @@ export default function OrdersManagementPage() {
                       <div className="grid grid-cols-3 gap-2 mb-3">
                         <div className="col-span-1">
                           <p className="text-[10px] text-gray-400 uppercase tracking-wider">Table</p>
-                          <p className="font-medium text-sm text-gray-800">{order.table_number}</p>
+                          <p className="font-medium text-sm text-gray-800">
+                            {order.table_number}
+                            {order.seats_reserved && order.seats_reserved > 0 && (
+                              <span className="text-[10px] text-blue-600 ml-1">
+                                ({order.seats_reserved} {order.seats_reserved === 1 ? 'seat' : 'seats'})
+                              </span>
+                            )}
+                          </p>
                         </div>
                         <div className="col-span-1">
                           <p className="text-[10px] text-gray-400 uppercase tracking-wider">Customer</p>
@@ -1162,35 +1170,6 @@ export default function OrdersManagementPage() {
                             >
                               🖨️
                             </button>
-                          )}
-
-                          {order.payment_status === 'completed' && (
-                            <>
-                              {order.status === 'pending' && (
-                                <button
-                                  onClick={() => updateOrderStatus(order.id, 'in_progress')}
-                                  className="text-[10px] bg-blue-600 text-white px-2 py-1 rounded hover:bg-blue-700 transition"
-                                >
-                                  Start Prep
-                                </button>
-                              )}
-                              {order.status === 'in_progress' && (
-                                <button
-                                  onClick={() => updateOrderStatus(order.id, 'completed')}
-                                  className="text-[10px] bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700 transition"
-                                >
-                                  Mark Ready
-                                </button>
-                              )}
-                              {order.status === 'completed' && (
-                                <button
-                                  onClick={() => updateOrderStatus(order.id, 'served')}
-                                  className="text-[10px] bg-gray-800 text-white px-2 py-1 rounded hover:bg-gray-900 transition"
-                                >
-                                  Served
-                                </button>
-                              )}
-                            </>
                           )}
 
                           <button

@@ -76,9 +76,26 @@ export function useAvailableTables(restaurantId: string | null) {
       )
       .subscribe()
 
+    // Subscribe to seat changes (for real-time seat reservations/releases)
+    const seatsChannel = supabase
+      .channel('table-seats-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'table_seats'
+        },
+        () => {
+          fetchAvailableTables()
+        }
+      )
+      .subscribe()
+
     return () => {
       supabase.removeChannel(tablesChannel)
       supabase.removeChannel(ordersChannel)
+      supabase.removeChannel(seatsChannel)
     }
   }, [restaurantId, fetchAvailableTables])
 

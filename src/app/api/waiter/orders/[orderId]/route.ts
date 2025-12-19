@@ -78,7 +78,6 @@ export async function GET(
       order
     })
   } catch (error) {
-    console.error('Get order details API error:', error)
     return NextResponse.json(
       {
         success: false,

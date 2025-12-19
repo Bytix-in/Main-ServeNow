@@ -23,6 +23,7 @@ interface Order {
   locked_at?: string | null;
   locked_by?: string | null;
   version?: number;
+  seats_reserved?: number | null;
 }
 
 interface UseRealTimeOrdersProps {

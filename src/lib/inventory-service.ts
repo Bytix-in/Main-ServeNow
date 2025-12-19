@@ -133,14 +133,19 @@ export async function listStockLogs(restaurantId: string, itemId?: string) {
   return data as StockLog[]
 }
 
-export async function upsertRecipeItem(recipe: Partial<RecipeItem> & { restaurant_id: string; dish_id: string; ingredient_id: string; quantity_required: number }) {
+export async function upsertRecipeItem(recipe: Partial<RecipeItem> & { restaurant_id: string; dish_id: string; ingredient_id: string; quantity_required: number; base_portion_size?: string }) {
   if ((recipe as any).recipe_id) {
+    const updateData: any = {
+      ingredient_id: recipe.ingredient_id,
+      quantity_required: recipe.quantity_required
+    }
+    // Update base_portion_size if provided
+    if (recipe.base_portion_size) {
+      updateData.base_portion_size = recipe.base_portion_size
+    }
     const { data, error } = await supabaseAdmin
       .from('recipes')
-      .update({
-        ingredient_id: recipe.ingredient_id,
-        quantity_required: recipe.quantity_required
-      })
+      .update(updateData)
       .eq('recipe_id', (recipe as any).recipe_id)
       .select()
       .single()
@@ -151,7 +156,8 @@ export async function upsertRecipeItem(recipe: Partial<RecipeItem> & { restauran
     restaurant_id: recipe.restaurant_id,
     dish_id: recipe.dish_id,
     ingredient_id: recipe.ingredient_id,
-    quantity_required: recipe.quantity_required
+    quantity_required: recipe.quantity_required,
+    base_portion_size: recipe.base_portion_size || 'Medium' // Default to Medium if not specified
   }).select().single()
   if (error) throw new Error(error.message)
   return data as RecipeItem

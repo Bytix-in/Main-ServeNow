@@ -37,7 +37,8 @@ export async function POST(request: NextRequest) {
       dish_id: body.menu_item_id,
       ingredient_id: body.ingredient_item_id,
       quantity_required: Number(body.quantity_required),
-      recipe_id: body.id
+      recipe_id: body.id,
+      base_portion_size: body.base_portion_size || 'Medium' // Add base portion support
     })
     return NextResponse.json({ success: true, recipe_item: rec })
   } catch (e: any) {

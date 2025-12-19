@@ -3,9 +3,10 @@
 import { useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useRestaurantTables } from '@/hooks/useRestaurantTables'
-import { Plus, Edit2, Trash2, Power, Users, CheckCircle, XCircle } from 'lucide-react'
+import { Plus, Edit2, Trash2, Power, Users, CheckCircle, XCircle, Eye } from 'lucide-react'
 import CreateTableModal from '@/components/restaurant/CreateTableModal'
 import EditTableModal from '@/components/restaurant/EditTableModal'
+import SeatSelectionModal from '@/components/waiter/SeatSelectionModal'
 import { RestaurantTable } from '@/types/table.types'
 
 export default function TablesPage() {
@@ -24,6 +25,7 @@ export default function TablesPage() {
 
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [editingTable, setEditingTable] = useState<RestaurantTable | null>(null)
+  const [viewingSeatsTable, setViewingSeatsTable] = useState<RestaurantTable | null>(null)
   const [deletingTableId, setDeletingTableId] = useState<string | null>(null)
 
   const handleDelete = async (tableId: string) => {
@@ -38,7 +40,7 @@ export default function TablesPage() {
   }
 
   const availableTables = tables.filter(t => t.status === 'AVAILABLE' && t.is_active)
-  const reservedTables = tables.filter(t => t.status === 'RESERVED')
+  const reservedTables = tables.filter(t => ['RESERVED', 'PARTIALLY_OCCUPIED', 'FULLY_OCCUPIED'].includes(t.status))
   const inactiveTables = tables.filter(t => !t.is_active)
 
   // Show loading while data is being fetched
@@ -160,6 +162,10 @@ export default function TablesPage() {
               className={`rounded-lg shadow-sm border p-6 transition ${
                 table.status === 'AVAILABLE' && table.is_active
                   ? 'bg-green-100 border-green-300'
+                  : table.status === 'PARTIALLY_OCCUPIED'
+                  ? 'bg-yellow-50 border-yellow-200'
+                  : table.status === 'FULLY_OCCUPIED'
+                  ? 'bg-red-50 border-red-200'
                   : table.status === 'RESERVED'
                   ? 'bg-orange-50 border-orange-200'
                   : 'bg-gray-50 border-gray-200 opacity-60'
@@ -171,12 +177,24 @@ export default function TablesPage() {
                   className={`px-3 py-1 rounded-full text-xs font-medium ${
                     table.status === 'AVAILABLE' && table.is_active
                       ? 'bg-green-100 text-green-700'
+                      : table.status === 'PARTIALLY_OCCUPIED'
+                      ? 'bg-yellow-100 text-yellow-700'
+                      : table.status === 'FULLY_OCCUPIED'
+                      ? 'bg-red-100 text-red-700'
                       : table.status === 'RESERVED'
                       ? 'bg-orange-100 text-orange-700'
                       : 'bg-gray-100 text-gray-700'
                   }`}
                 >
-                  {!table.is_active ? 'Inactive' : table.status === 'AVAILABLE' ? 'Available' : 'Reserved'}
+                  {!table.is_active 
+                    ? 'Inactive' 
+                    : table.status === 'AVAILABLE' 
+                    ? 'Available' 
+                    : table.status === 'PARTIALLY_OCCUPIED'
+                    ? 'Partially Occupied'
+                    : table.status === 'FULLY_OCCUPIED'
+                    ? 'Fully Occupied'
+                    : 'Reserved'}
                 </span>
                 <button
                   onClick={() => toggleTableStatus(table.id)}
@@ -196,8 +214,10 @@ export default function TablesPage() {
                 <h3 className={`text-xl font-bold mb-1 ${
                   table.status === 'AVAILABLE' && table.is_active
                     ? 'text-green-800'
-                    : table.status === 'RESERVED'
+                    : table.status === 'RESERVED' || table.status === 'PARTIALLY_OCCUPIED'
                     ? 'text-orange-900'
+                    : table.status === 'FULLY_OCCUPIED'
+                    ? 'text-red-900'
                     : 'text-gray-900'
                 }`}>
                   Table {table.table_number}
@@ -205,15 +225,29 @@ export default function TablesPage() {
                 <div className={`flex items-center gap-2 text-sm ${
                   table.status === 'AVAILABLE' && table.is_active
                     ? 'text-green-800'
-                    : table.status === 'RESERVED'
+                    : table.status === 'RESERVED' || table.status === 'PARTIALLY_OCCUPIED'
                     ? 'text-orange-700'
+                    : table.status === 'FULLY_OCCUPIED'
+                    ? 'text-red-700'
                     : 'text-gray-600'
                 }`}>
                   <Users className="w-4 h-4" />
                   <span>{table.seating_capacity} seats</span>
                 </div>
+                {/* Show available seats if seat-level data exists */}
+                {(table.available_seats !== undefined || table.reserved_seats !== undefined) && (
+                  <div className="mt-2 flex items-center gap-2 text-xs">
+                    <span className="px-2 py-1 bg-green-100 text-green-700 rounded">
+                      {table.available_seats || 0} available
+                    </span>
+                    {(table.reserved_seats || 0) > 0 && (
+                      <span className="px-2 py-1 bg-orange-100 text-orange-700 rounded">
+                        {table.reserved_seats} reserved
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
-
               {/* Reserved Info */}
               {table.status === 'RESERVED' && table.current_order_id && (
                 <div className="mb-4 p-3 bg-orange-100 rounded-lg border border-orange-200">
@@ -225,31 +259,31 @@ export default function TablesPage() {
               )}
 
               {/* Actions */}
-              <div className="flex items-center gap-2">
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  onClick={() => setViewingSeatsTable(table)}
+                  className="flex items-center justify-center gap-1 px-2 py-2 border border-blue-300 text-blue-700 bg-white hover:bg-blue-50 rounded-lg transition text-sm"
+                  title="View Seat Map"
+                >
+                  <Eye className="w-4 h-4" />
+                  <span className="hidden sm:inline">Seats</span>
+                </button>
                 <button
                   onClick={() => setEditingTable(table)}
-                  className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 border rounded-lg transition ${
-                    table.status === 'AVAILABLE' && table.is_active
-                      ? 'border-green-400 text-green-800 bg-white hover:bg-green-50'
-                      : table.status === 'RESERVED'
-                      ? 'border-orange-300 text-orange-700 bg-white hover:bg-orange-100'
-                      : 'border-gray-300 text-gray-700 bg-white hover:bg-gray-100'
-                  }`}
+                  className="flex items-center justify-center gap-1 px-2 py-2 border border-green-300 text-green-700 bg-white hover:bg-green-50 rounded-lg transition text-sm"
+                  title="Edit Table"
                 >
                   <Edit2 className="w-4 h-4" />
-                  Edit
+                  <span className="hidden sm:inline">Edit</span>
                 </button>
                 <button
                   onClick={() => handleDelete(table.id)}
                   disabled={table.status === 'RESERVED' || deletingTableId === table.id}
-                  className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 border rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed ${
-                    table.status === 'AVAILABLE' && table.is_active
-                      ? 'border-red-300 text-red-600 bg-white hover:bg-red-50'
-                      : 'border-red-300 text-red-600 bg-white hover:bg-red-50'
-                  }`}
+                  className="flex items-center justify-center gap-1 px-2 py-2 border border-red-300 text-red-600 bg-white hover:bg-red-50 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                  title="Delete Table"
                 >
                   <Trash2 className="w-4 h-4" />
-                  {deletingTableId === table.id ? 'Deleting...' : 'Delete'}
+                  <span className="hidden sm:inline">{deletingTableId === table.id ? 'Del...' : 'Delete'}</span>
                 </button>
               </div>
             </div>
@@ -271,6 +305,17 @@ export default function TablesPage() {
           table={editingTable}
           onClose={() => setEditingTable(null)}
           onUpdate={updateTable}
+        />
+      )}
+
+      {viewingSeatsTable && (
+        <SeatSelectionModal
+          tableId={viewingSeatsTable.id}
+          tableNumber={viewingSeatsTable.table_number}
+          restaurantId={restaurantId!}
+          onClose={() => setViewingSeatsTable(null)}
+          onConfirm={() => setViewingSeatsTable(null)}
+          minSeats={0}
         />
       )}
     </div>

@@ -87,10 +87,46 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Fetch portion multipliers for items with quantity options
+    const itemsWithMultipliers = await Promise.all(
+      body.items.map(async (item: any) => {
+        if (item.quantity_option_id) {
+          try {
+            const { data: quantityOption } = await supabaseAdmin
+              .from('quantity_options')
+              .select(`
+                label,
+                portion_size_id,
+                portion_sizes!inner (
+                  multiplier
+                )
+              `)
+              .eq('id', item.quantity_option_id)
+              .single()
+            
+            if (quantityOption) {
+              // portion_sizes is a single object when using !inner
+              const portionSizes = quantityOption.portion_sizes as any
+              const multiplier = portionSizes?.multiplier || 1.0
+              return {
+                ...item,
+                portion_multiplier: multiplier,
+                quantity_option_label: quantityOption.label,
+                portion_size_id: quantityOption.portion_size_id
+              }
+            }
+          } catch (error) {
+            // Error fetching quantity option, continue
+          }
+        }
+        return { ...item, portion_multiplier: 1.0 }
+      })
+    )
+
     // Generate unique order ID
     const uniqueOrderId = generateOrderId()
 
-    // Create order with table_id
+    // Create order with table_id and items with multipliers
     const { data: order, error: orderError } = await supabaseAdmin
       .from('orders')
       .insert({
@@ -101,7 +137,7 @@ export async function POST(request: NextRequest) {
         table_id: body.table_id || null,
         customer_address: body.customer_note || null,
         order_type: 'dine_in',
-        items: body.items,
+        items: itemsWithMultipliers,
         total_amount: body.total_amount,
         subtotal: body.total_amount,
         status: 'pending',
@@ -115,7 +151,6 @@ export async function POST(request: NextRequest) {
       .single()
 
     if (orderError || !order) {
-      console.error('Order creation error:', orderError)
       return NextResponse.json(
         {
           success: false,
@@ -135,12 +170,10 @@ export async function POST(request: NextRequest) {
         })
 
         if (reserveError) {
-          console.error('Table reservation error:', reserveError)
-          // Don't fail the order, but log the error
+          // Table reservation error, continue with order
           // The trigger will still update the table status
         }
       } catch (reserveErr) {
-        console.error('Table reservation exception:', reserveErr)
         // Continue with order creation
       }
     }
@@ -181,7 +214,7 @@ export async function POST(request: NextRequest) {
         }])
 
       if (printLogError) {
-        console.error('Failed to create print log:', printLogError)
+        // Failed to create print log, continue
       }
 
     } catch (kotError) {
@@ -199,7 +232,6 @@ export async function POST(request: NextRequest) {
       }
     })
   } catch (error) {
-    console.error('Create order API error:', error)
     return NextResponse.json(
       {
         success: false,
@@ -280,7 +312,6 @@ export async function GET(request: NextRequest) {
     const { data: orders, error: ordersError, count } = await query
 
     if (ordersError) {
-      console.error('Orders fetch error:', ordersError)
       return NextResponse.json(
         {
           success: false,
@@ -301,7 +332,6 @@ export async function GET(request: NextRequest) {
       }
     })
   } catch (error) {
-    console.error('Get orders API error:', error)
     return NextResponse.json(
       {
         success: false,

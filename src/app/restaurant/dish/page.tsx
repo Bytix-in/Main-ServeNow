@@ -41,6 +41,7 @@ export default function DishManagementPage() {
     name: '',
     image: null as string | null,
     imagePublicId: null as string | null,
+    description: '',
     type: '',
     price: '',
     ingredients: '',
@@ -189,7 +190,7 @@ export default function DishManagementPage() {
       const dishData = {
         name: form.name,
         price: form.hasQuantityOptions ? 0.01 : parseFloat(form.price), // Use minimal price for dishes with quantity options
-        description: form.useInventoryDeduction ? 'Inventory-managed dish' : (form.ingredients || 'No description provided'),
+        description: form.description || null, // Use the dedicated description field
         preparation_time: parseInt(form.prepTime),
         image_url: form.image || undefined,
         cloudinary_public_id: form.imagePublicId || undefined,
@@ -215,6 +216,7 @@ export default function DishManagementPage() {
           name: '',
           image: null,
           imagePublicId: null,
+          description: '',
           type: '',
           price: '',
           ingredients: '',
@@ -438,6 +440,19 @@ export default function DishManagementPage() {
                   showToast(`Upload failed: ${error}`, 'error');
                 }}
               />
+            </div>
+            
+            <div className="mb-4">
+              <label className="block text-sm font-medium mb-1">Description (optional)</label>
+              <textarea
+                name="description"
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black resize-none"
+                placeholder="Enter a brief description of the dish"
+                rows={3}
+              />
+              <p className="text-xs text-gray-500 mt-1">This description will be shown to customers in the menu</p>
             </div>
             
             <div className="mb-4">
