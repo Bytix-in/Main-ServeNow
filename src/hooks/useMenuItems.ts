@@ -120,7 +120,7 @@ export function useMenuItems(restaurantId?: string) {
         restaurant_id: restaurantId,
         name: values.name,
         price: values.price,
-        description: values.description,
+        description: values.description || '', // Default to empty string if null/undefined
         preparation_time: values.preparation_time,
         image_url: values.image_url || null,
         storage_public_id: values.storage_public_id || null,

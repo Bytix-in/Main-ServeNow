@@ -149,11 +149,13 @@ function RestaurantLayoutContent({
         {/* User Profile */}
         <div className={`p-4 border-b flex items-center gap-2 ${collapsed && !mobileMenuOpen ? 'justify-center' : ''}`}>
           <div className="w-8 h-8 rounded-full bg-gray-200 overflow-hidden flex items-center justify-center">
-            <span className="text-xs text-gray-600">RM</span>
+            <span className="text-xs text-gray-600 font-semibold">
+              {user?.restaurantName ? user.restaurantName.substring(0, 2).toUpperCase() : 'RM'}
+            </span>
           </div>
           {(!collapsed || mobileMenuOpen) && (
             <div className="flex-1">
-              <p className="text-sm font-medium">{user?.name || 'Restaurant Owner'}</p>
+              <p className="text-sm font-medium">{user?.restaurantName || 'Restaurant'}</p>
               <p className="text-xs text-gray-500">Restaurant</p>
             </div>
           )}
