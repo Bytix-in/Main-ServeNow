@@ -1,18 +1,21 @@
-// Restaurant Tables API - CRUD operations for table management
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
+// Create Supabase client with service role for admin operations
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
-const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey)
 
-/**
- * GET /api/restaurant/tables
- * Get all tables for a restaurant
- */
+const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
+  auth: {
+    autoRefreshToken: false,
+    persistSession: false
+  }
+})
+
+// GET - Fetch all tables for a restaurant
 export async function GET(request: NextRequest) {
   try {
-    const searchParams = request.nextUrl.searchParams
+    const { searchParams } = new URL(request.url)
     const restaurantId = searchParams.get('restaurant_id')
 
     if (!restaurantId) {
@@ -22,12 +25,10 @@ export async function GET(request: NextRequest) {
       )
     }
 
+    // Fetch tables from database
     const { data: tables, error } = await supabaseAdmin
       .from('restaurant_tables')
-      .select(`
-        *,
-        order:orders!current_order_id(unique_order_id)
-      `)
+      .select('*')
       .eq('restaurant_id', restaurantId)
       .order('table_number', { ascending: true })
 
@@ -44,7 +45,7 @@ export async function GET(request: NextRequest) {
       tables: tables || []
     })
   } catch (error) {
-    console.error('Get tables API error:', error)
+    console.error('Error in GET /api/restaurant/tables:', error)
     return NextResponse.json(
       { success: false, error: 'Internal server error' },
       { status: 500 }
@@ -52,55 +53,46 @@ export async function GET(request: NextRequest) {
   }
 }
 
-/**
- * POST /api/restaurant/tables
- * Create a new table
- */
+// POST - Create a new table
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     const { restaurant_id, table_number, seating_capacity } = body
 
-    // Validation
     if (!restaurant_id || !table_number || !seating_capacity) {
       return NextResponse.json(
-        { success: false, error: 'Restaurant ID, table number, and seating capacity are required' },
+        { success: false, error: 'Missing required fields' },
         { status: 400 }
       )
     }
 
-    if (seating_capacity < 1 || seating_capacity > 50) {
-      return NextResponse.json(
-        { success: false, error: 'Seating capacity must be between 1 and 50' },
-        { status: 400 }
-      )
-    }
-
-    // Check if table number already exists
-    const { data: existing } = await supabaseAdmin
+    // Check if table number already exists for this restaurant
+    const { data: existingTable } = await supabaseAdmin
       .from('restaurant_tables')
       .select('id')
       .eq('restaurant_id', restaurant_id)
       .eq('table_number', table_number)
       .single()
 
-    if (existing) {
+    if (existingTable) {
       return NextResponse.json(
         { success: false, error: 'Table number already exists' },
         { status: 409 }
       )
     }
 
-    // Create table
-    const { data: table, error } = await supabaseAdmin
+    // Create new table
+    const { data: newTable, error } = await supabaseAdmin
       .from('restaurant_tables')
-      .insert({
-        restaurant_id,
-        table_number,
-        seating_capacity,
-        status: 'AVAILABLE',
-        is_active: true
-      })
+      .insert([
+        {
+          restaurant_id,
+          table_number,
+          seating_capacity,
+          status: 'AVAILABLE',
+          is_active: true
+        }
+      ])
       .select()
       .single()
 
@@ -114,10 +106,10 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      table
+      table: newTable
     })
   } catch (error) {
-    console.error('Create table API error:', error)
+    console.error('Error in POST /api/restaurant/tables:', error)
     return NextResponse.json(
       { success: false, error: 'Internal server error' },
       { status: 500 }

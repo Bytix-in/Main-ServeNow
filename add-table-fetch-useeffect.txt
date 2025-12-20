@@ -1,0 +1,30 @@
+// ADD THIS CODE AFTER LINE 790 (after the restaurant data fetch useEffect)
+// Look for: }, [restaurantSlug])
+// Add this code right after it:
+
+  // Fetch available tables when restaurant is loaded
+  useEffect(() => {
+    const fetchAvailableTables = async () => {
+      if (!restaurant?.id) return
+
+      try {
+        setLoadingTables(true)
+        const response = await fetch(`/api/restaurant/tables?restaurant_id=${restaurant.id}`)
+        const data = await response.json()
+
+        if (data.success && data.tables) {
+          // Filter only active and available tables
+          const activeTables = data.tables.filter((table: any) => 
+            table.is_active && table.status === 'AVAILABLE'
+          )
+          setAvailableTables(activeTables)
+        }
+      } catch (error) {
+        console.error('Error fetching tables:', error)
+      } finally {
+        setLoadingTables(false)
+      }
+    }
+
+    fetchAvailableTables()
+  }, [restaurant?.id])

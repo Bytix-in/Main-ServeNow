@@ -92,6 +92,8 @@ type CustomerInfo = {
 
   tableNumber: string
 
+  seatNumber: string
+
   address: string
 
   note: string
@@ -160,6 +162,8 @@ export default function PublicMenuPage() {
 
     tableNumber: '',
 
+    seatNumber: '',
+
     address: '',
 
     note: ''
@@ -167,10 +171,6 @@ export default function PublicMenuPage() {
   })
 
   const [orderLoading, setOrderLoading] = useState(false)
-
-  const [cashPaymentEnabled, setCashPaymentEnabled] = useState(true) // Default to true
-
-  const [paymentMethod, setPaymentMethod] = useState<'online' | 'cash'>('cash') // Default to cash
 
 
 
@@ -234,6 +234,15 @@ export default function PublicMenuPage() {
     "✨ Your next favorite dish awaits!"
   ]
 
+  // Available tables state
+  const [availableTables, setAvailableTables] = useState<Array<{id: string, table_number: string, seating_capacity: number}>>([])
+  const [loadingTables, setLoadingTables] = useState(false)
+  
+  // Seat selection state
+  const [selectedTableId, setSelectedTableId] = useState<string>('')
+  const [availableSeats, setAvailableSeats] = useState<number[]>([])
+  const [loadingSeats, setLoadingSeats] = useState(false)
+
 
 
 
@@ -272,17 +281,7 @@ export default function PublicMenuPage() {
 
     const discount = getDiscountAmount()
 
-    const subtotalAfterDiscount = subtotal - discount
-
-
-
-    if (paymentMethod === 'online') {
-
-      return subtotalAfterDiscount + (subtotalAfterDiscount * 0.02)
-
-    }
-
-    return subtotalAfterDiscount
+    return subtotal - discount
 
   }
 
@@ -796,11 +795,11 @@ export default function PublicMenuPage() {
 
 
 
-  // Fetch cash payment setting
+  // Fetch available tables when restaurant is loaded
 
   useEffect(() => {
 
-    const fetchCashPaymentSetting = async () => {
+    const fetchAvailableTables = async () => {
 
       if (!restaurant?.id) return
 
@@ -808,55 +807,35 @@ export default function PublicMenuPage() {
 
       try {
 
-        const { data: paymentSettings, error } = await supabase
+        setLoadingTables(true)
 
-          .from('payment_settings')
+        const response = await fetch(`/api/restaurant/tables?restaurant_id=${restaurant.id}`)
 
-          .select('cash_payment_enabled')
-
-          .eq('restaurant_id', restaurant.id)
-
-          .maybeSingle() // Use maybeSingle to avoid error when no settings exist
+        const data = await response.json()
 
 
 
-        if (error) {
+        if (data.success && data.tables) {
 
-          console.error('Error fetching payment settings:', error)
+          // Filter active tables that are available or partially occupied
 
-          // Default to enabled if there's an error
+          const activeTables = data.tables.filter((table: any) => 
 
-          setCashPaymentEnabled(true)
+            table.is_active && (table.status === 'AVAILABLE' || table.status === 'PARTIALLY_OCCUPIED')
 
-          return
+          )
+
+          setAvailableTables(activeTables)
 
         }
 
+      } catch (error) {
 
+        console.error('Error fetching tables:', error)
 
-        // Default to true if no payment settings exist or if cash_payment_enabled is null
+      } finally {
 
-        const isCashEnabled = paymentSettings?.cash_payment_enabled ?? true
-
-        setCashPaymentEnabled(isCashEnabled)
-
-        
-
-        // If cash payment is disabled and current payment method is cash, switch to online
-
-        if (!isCashEnabled && paymentMethod === 'cash') {
-
-          setPaymentMethod('online')
-
-        }
-
-      } catch (err) {
-
-        console.error('Error fetching cash payment setting:', err)
-
-        // Default to enabled on error
-
-        setCashPaymentEnabled(true)
+        setLoadingTables(false)
 
       }
 
@@ -864,9 +843,91 @@ export default function PublicMenuPage() {
 
 
 
-    fetchCashPaymentSetting()
+    fetchAvailableTables()
 
-  }, [restaurant?.id, paymentMethod])
+  }, [restaurant?.id])
+
+
+
+  // Handle table selection and fetch available seats
+
+  const handleTableSelection = async (tableNumber: string) => {
+
+    setCustomerInfo(prev => ({ ...prev, tableNumber, seatNumber: '' }))
+
+    
+
+    if (!tableNumber) {
+
+      setAvailableSeats([])
+
+      setSelectedTableId('')
+
+      return
+
+    }
+
+
+
+    // Find the selected table
+
+    const selectedTable = availableTables.find(t => t.table_number === tableNumber)
+
+    if (!selectedTable) return
+
+
+
+    setSelectedTableId(selectedTable.id)
+
+    
+
+    try {
+
+      setLoadingSeats(true)
+
+      
+
+      // Fetch seat availability from API
+
+      const response = await fetch(`/api/restaurant/tables/${selectedTable.id}/seats`)
+
+      const data = await response.json()
+
+      
+
+      if (data.success && data.availableSeats) {
+
+        // Use available seats from API
+
+        setAvailableSeats(data.availableSeats)
+
+      } else {
+
+        // Fallback: Generate all seat numbers if API fails
+
+        const seats = Array.from({ length: selectedTable.seating_capacity }, (_, i) => i + 1)
+
+        setAvailableSeats(seats)
+
+      }
+
+    } catch (error) {
+
+      console.error('Error fetching seat availability:', error)
+
+      // Fallback: Generate all seat numbers
+
+      const seats = Array.from({ length: selectedTable.seating_capacity }, (_, i) => i + 1)
+
+      setAvailableSeats(seats)
+
+    } finally {
+
+      setLoadingSeats(false)
+
+    }
+
+  }
 
 
 
@@ -1215,7 +1276,7 @@ export default function PublicMenuPage() {
 
         dish.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
 
-        dish.description.toLowerCase().includes(searchQuery.toLowerCase())
+        dish.description?.toLowerCase().includes(searchQuery.toLowerCase())
 
       )
 
@@ -1657,7 +1718,23 @@ export default function PublicMenuPage() {
 
       }
 
-      return prevCart.filter(item => item.dish.id !== dishId)
+      const newCart = prevCart.filter(item => item.dish.id !== dishId)
+
+      
+
+      // Close cart modal if it becomes empty
+
+      if (newCart.length === 0) {
+
+        setShowCart(false)
+
+        setShowCheckout(false)
+
+      }
+
+      
+
+      return newCart
 
     })
 
@@ -1846,7 +1923,7 @@ export default function PublicMenuPage() {
 
 
 
-  // Order placement function with payment integration
+  // Order placement function
 
   const placeOrder = async () => {
 
@@ -1860,117 +1937,9 @@ export default function PublicMenuPage() {
 
 
 
-      // For cash payments, place order directly without payment processing
+      // Place order directly (cash payment only)
 
-      if (paymentMethod === 'cash') {
-
-        const response = await fetch('/api/create-cash-order', {
-
-          method: 'POST',
-
-          headers: {
-
-            'Content-Type': 'application/json',
-
-          },
-
-          body: JSON.stringify({
-
-            restaurant_id: restaurant.id,
-
-            customer_name: customerInfo.name,
-
-            customer_phone: customerInfo.phone,
-
-            table_number: orderType === 'dine_in' ? customerInfo.tableNumber : null,
-
-            customer_address: orderType === 'online' ? customerInfo.address : null,
-
-            customer_note: customerInfo.note,
-
-            order_type: orderType,
-
-            payment_method: 'cash',
-
-            items: cart.map(item => ({
-
-              dish_id: item.dish.id,
-
-              menu_item_id: item.dish.id,
-
-              dish_name: item.dish.name,
-
-              quantity: item.quantity,
-
-              price: item.dish.price,
-
-              total: item.dish.price * item.quantity,
-
-              selected_option: item.dish.selectedOption ? {
-
-                label: item.dish.selectedOption.label,
-
-                price: item.dish.selectedOption.price
-
-              } : undefined
-
-            })),
-
-            subtotal: getCartSubtotal(),
-
-            discount_amount: getDiscountAmount(),
-
-            discount_code: appliedCoupon?.code || null,
-
-            offer_id: appliedCoupon?.offer_id || null,
-
-            total_amount: getFinalTotalWithDiscount() // No gateway charges for cash
-
-          })
-
-        })
-
-
-
-        if (!response.ok) {
-
-          const errorData = await response.json()
-
-          throw new Error(errorData.error || 'Failed to place order')
-
-        }
-
-
-
-        const orderData = await response.json()
-
-
-
-        // Clear cart and redirect to success page
-
-        clearCart()
-
-        setCustomerInfo({ name: '', phone: '', tableNumber: '', address: '', note: '' })
-
-        setAppliedCoupon(null)
-
-        setPromoCode('')
-
-
-
-        alert('Order placed successfully! Please have exact change ready.')
-
-        window.location.href = `/payment/success?order_id=${orderData.order_id}&payment_method=cash`
-
-        return
-
-      }
-
-
-
-      // For online payments, create payment order
-
-      const response = await fetch('/api/create-payment', {
+      const response = await fetch('/api/create-cash-order', {
 
         method: 'POST',
 
@@ -1990,17 +1959,21 @@ export default function PublicMenuPage() {
 
           table_number: orderType === 'dine_in' ? customerInfo.tableNumber : null,
 
+          seat_number: orderType === 'dine_in' ? customerInfo.seatNumber : null,
+
           customer_address: orderType === 'online' ? customerInfo.address : null,
 
           customer_note: customerInfo.note,
 
           order_type: orderType,
 
-          payment_method: 'online',
+          payment_method: 'cash',
 
           items: cart.map(item => ({
 
             dish_id: item.dish.id,
+
+            menu_item_id: item.dish.id,
 
             dish_name: item.dish.name,
 
@@ -2008,7 +1981,15 @@ export default function PublicMenuPage() {
 
             price: item.dish.price,
 
-            total: item.dish.price * item.quantity
+            total: item.dish.price * item.quantity,
+
+            selected_option: item.dish.selectedOption ? {
+
+              label: item.dish.selectedOption.label,
+
+              price: item.dish.selectedOption.price
+
+            } : undefined
 
           })),
 
@@ -2032,53 +2013,29 @@ export default function PublicMenuPage() {
 
         const errorData = await response.json()
 
-        console.error('Payment creation failed:', errorData)
-
-
-
-        // Show more specific error messages
-
-        if (errorData.error?.includes('Payment not configured')) {
-
-          throw new Error('Payment system is not set up for this restaurant. Please contact the restaurant.')
-
-        } else if (errorData.error?.includes('credentials')) {
-
-          throw new Error('Payment processing is temporarily unavailable. Please try again later.')
-
-        } else {
-
-          throw new Error(errorData.error || errorData.details || 'Failed to create payment')
-
-        }
+        throw new Error(errorData.error || 'Failed to place order')
 
       }
 
 
 
-      const paymentData = await response.json()
+      const orderData = await response.json()
 
 
 
-      // For online payments, redirect to success page
-      // Payment will be handled via UPI QR code on the invoice
-      if (paymentData.redirect_url) {
-        window.location.href = paymentData.redirect_url
-      } else {
-        window.location.href = `/payment/success?order_id=${paymentData.order_id}`
-      }
-
-
-
-      // Clear cart after initiating payment
+      // Clear cart and redirect to success page
 
       clearCart()
 
-      setCustomerInfo({ name: '', phone: '', tableNumber: '', address: '', note: '' })
+      setCustomerInfo({ name: '', phone: '', tableNumber: '', seatNumber: '', address: '', note: '' })
 
       setAppliedCoupon(null)
 
       setPromoCode('')
+
+
+
+      window.location.href = `/order/success?order_id=${orderData.unique_order_id}&restaurant=${restaurantSlug}`
 
 
 
@@ -2300,13 +2257,11 @@ export default function PublicMenuPage() {
 
           >
 
-            <span className="font-semibold text-sm lg:text-lg">
-
-              <span className="text-black">Serve</span>
-
-              <span className="text-blue-800">Now</span>
-
-            </span>
+            <img 
+              src="/ServeNow Logo-Black-2.png" 
+              alt="ServeNow" 
+              className="h-8 lg:h-10 w-auto"
+            />
 
           </motion.div>
 
@@ -2964,7 +2919,7 @@ export default function PublicMenuPage() {
 
                     }}
 
-                    className={`rounded-2xl p-4 relative overflow-hidden border shadow-md transition-all duration-200 ${(dish.is_available !== false) // Default to available if field doesn't exist
+                    className={`rounded-2xl p-4 relative overflow-hidden border shadow-md transition-all duration-200 flex flex-col ${(dish.is_available !== false) // Default to available if field doesn't exist
 
                       ? 'bg-white border-gray-200 cursor-pointer hover:shadow-lg hover:border-purple-200'
 
@@ -2998,7 +2953,7 @@ export default function PublicMenuPage() {
 
                     {/* Dish Image */}
 
-                    <div className="w-full h-32 mb-3 relative">
+                    <div className="w-full h-32 mb-3 relative flex-shrink-0">
 
                       {dish.image_url ? (
 
@@ -3046,9 +3001,9 @@ export default function PublicMenuPage() {
 
                     {/* Dish Info */}
 
-                    <div className="flex-1">
+                    <div className="flex flex-col flex-1">
 
-                      <h3 className={`font-bold text-lg mb-1 leading-tight ${dish.is_available !== false ? 'text-gray-900' : 'text-gray-500'
+                      <h3 className={`font-bold text-base mb-1 leading-tight ${dish.is_available !== false ? 'text-gray-900' : 'text-gray-500'
 
                         }`}>
 
@@ -3060,7 +3015,7 @@ export default function PublicMenuPage() {
 
                       {dish.description && dish.description !== 'Inventory-managed dish' && (
 
-                        <p className={`text-sm mb-2 line-clamp-2 ${dish.is_available !== false ? 'text-gray-600' : 'text-gray-400'}`}>
+                        <p className={`text-xs mb-2 line-clamp-2 ${dish.is_available !== false ? 'text-gray-600' : 'text-gray-400'}`}>
 
                           {dish.description}
 
@@ -3068,13 +3023,13 @@ export default function PublicMenuPage() {
 
                       )}
 
-                      {/* Price Display */}
+                      {/* Price and Button - Push to bottom */}
 
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-end justify-between mt-auto">
 
-                        <div>
+                        <div className="flex flex-col">
 
-                          <span className={`font-bold text-lg ${dish.is_available !== false ? 'text-green-600' : 'text-gray-400'
+                          <span className={`font-bold text-base ${dish.is_available !== false ? 'text-purple-600' : 'text-gray-400'
 
                             }`}>
 
@@ -3084,9 +3039,9 @@ export default function PublicMenuPage() {
 
                           {dish.has_quantity_options && dish.quantity_options && dish.quantity_options.length > 0 && (
 
-                            <span className="text-xs text-gray-500 ml-1">
+                            <span className="text-xs text-gray-500">
 
-                              (Multiple sizes available)
+                              (Multiple sizes)
 
                             </span>
 
@@ -3112,7 +3067,7 @@ export default function PublicMenuPage() {
 
                               }}
 
-                              className="w-8 h-8 bg-green-600 hover:bg-green-700 rounded-full shadow-md flex items-center justify-center"
+                              className="w-8 h-8 bg-purple-600 hover:bg-purple-700 rounded-full shadow-md flex items-center justify-center"
 
                               whileTap={{ scale: 0.92 }}
 
@@ -3140,7 +3095,7 @@ export default function PublicMenuPage() {
 
                                 }}
 
-                                className="w-6 h-6 bg-green-600 hover:bg-green-700 rounded-full shadow-md flex items-center justify-center"
+                                className="w-6 h-6 bg-purple-600 hover:bg-purple-700 rounded-full shadow-md flex items-center justify-center"
 
                                 whileTap={{ scale: 0.88 }}
 
@@ -3170,7 +3125,7 @@ export default function PublicMenuPage() {
 
                                 }}
 
-                                className="w-6 h-6 bg-green-600 hover:bg-green-700 rounded-full shadow-md flex items-center justify-center"
+                                className="w-6 h-6 bg-purple-600 hover:bg-purple-700 rounded-full shadow-md flex items-center justify-center"
 
                                 whileTap={{ scale: 0.88 }}
 
@@ -3220,271 +3175,167 @@ export default function PublicMenuPage() {
 
 
 
-      {/* Enhanced Floating Go to Cart Button */}
-
-      {getCartItemCount() > 0 && (
-
-        <motion.div
-
-          initial={{ opacity: 0, y: 100, scale: 0.9 }}
-
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-
-          exit={{ opacity: 0, y: 100, scale: 0.9 }}
-
-          className="fixed bottom-20 left-4 right-4 lg:left-1/2 lg:transform lg:-translate-x-1/2 lg:max-w-sm z-40"
-
-        >
-
-          <motion.button
-
-            onClick={() => setShowCart(true)}
-
-            className="w-full bg-purple-600 hover:bg-purple-700 text-white py-4 px-6 rounded-2xl shadow-xl flex items-center justify-between font-semibold border border-purple-500"
-
-            whileTap={{ scale: 0.98 }}
-
-            whileHover={{ scale: 1.02 }}
-
-          >
-
-            <div className="flex items-center gap-3">
-
-              <motion.div
-
-                className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center"
-
-                animate={{ rotate: [0, 10, -10, 0] }}
-
-                transition={{ duration: 2, repeat: Infinity }}
-
-              >
-
-                <ShoppingCart className="w-5 h-5" />
-
-              </motion.div>
-
-              <div className="flex flex-col items-start">
-
-                <span className="text-lg">Go to Cart</span>
-
-                <span className="text-sm text-green-200">{getCartItemCount()} items added</span>
-
-              </div>
-
-            </div>
-
-            <div className="flex items-center bg-white/20 px-3 py-2 rounded-xl">
-
-              <IndianRupee className="w-5 h-5" />
-
-              <span className="text-lg font-bold">{getFinalTotal().toFixed(2)}</span>
-
-            </div>
-
-          </motion.button>
-
-        </motion.div>
-
-      )}
-
-
-
-      {/* Curved Bottom Navigation with Centered Cart */}
+      {/* Bottom Navigation Bar */}
 
       <div className="fixed bottom-0 left-0 right-0 z-50">
 
-        {/* Background with curved top */}
+        <div className="relative bg-white/95 backdrop-blur-md shadow-2xl border-t border-gray-200">
 
-        <div className="relative">
+          <div className="flex items-center justify-around px-6 py-3 max-w-md mx-auto">
 
-          <svg
+            {/* Home */}
 
-            className="absolute bottom-0 w-full h-16 text-white"
+            <motion.button
 
-            viewBox="0 0 375 64"
+              className="flex flex-col items-center p-2"
 
-            fill="currentColor"
+              whileTap={{ scale: 0.9 }}
 
-          >
+              whileHover={{ scale: 1.1 }}
 
-            <path d="M0,64 L0,16 Q0,0 16,0 L130,0 Q140,0 145,8 L155,24 Q187.5,40 220,24 L230,8 Q235,0 245,0 L355,0 Q359,0 359,16 L359,64 Z" />
+            >
 
-          </svg>
+              <Home className="w-6 h-6 text-purple-600" />
 
+              <span className="text-xs text-purple-600 mt-1 font-medium">Home</span>
 
+            </motion.button>
 
-          {/* Navigation content */}
 
-          <div className="relative bg-white/95 backdrop-blur-md rounded-t-3xl shadow-2xl border-t border-green-100">
 
-            <div className="flex items-center justify-around px-6 py-2 max-w-md mx-auto">
+            {/* Offers */}
 
-              {/* Home */}
+            <motion.button
 
-              <motion.button
+              className="flex flex-col items-center p-2"
 
-                className="flex flex-col items-center p-2"
+              whileTap={{ scale: 0.9 }}
 
-                whileTap={{ scale: 0.9 }}
+              whileHover={{ scale: 1.1 }}
 
-                whileHover={{ scale: 1.1 }}
+              onClick={() => setShowOffersModal(true)}
 
-              >
+            >
 
-                <Home className="w-6 h-6 text-purple-600" />
+              <div className="relative">
 
-                <span className="text-xs text-purple-600 mt-1">Home</span>
+                <CreditCard className={`w-6 h-6 ${offers.length > 0 ? 'text-purple-600' : 'text-gray-400'}`} />
 
-              </motion.button>
+                {offers.length > 0 && (
 
+                  <motion.span
 
+                    className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full"
 
-              {/* View Offers */}
+                    initial={{ scale: 0 }}
 
-              <motion.button
+                    animate={{ scale: 1 }}
 
-                className="flex flex-col items-center p-2"
+                    transition={{ type: "spring", stiffness: 500, damping: 15 }}
 
-                whileTap={{ scale: 0.9 }}
+                  />
 
-                whileHover={{ scale: 1.1 }}
+                )}
 
-                onClick={() => setShowOffersModal(true)}
+              </div>
 
-              >
+              <span className={`text-xs mt-1 ${offers.length > 0 ? 'text-purple-600 font-medium' : 'text-gray-400'}`}>Offers</span>
 
-                <div className="relative">
+            </motion.button>
 
-                  <CreditCard className={`w-6 h-6 ${offers.length > 0 ? 'text-purple-600' : 'text-gray-400'}`} />
 
-                  {offers.length > 0 && (
 
-                    <motion.span
+            {/* Cart */}
 
-                      className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full"
+            <motion.button
 
-                      initial={{ scale: 0 }}
+              className="flex flex-col items-center p-2"
 
-                      animate={{ scale: 1 }}
+              onClick={() => setShowCart(true)}
 
-                      transition={{ type: "spring", stiffness: 500, damping: 15 }}
+              whileTap={{ scale: 0.9 }}
 
-                    />
+              whileHover={{ scale: 1.1 }}
 
-                  )}
+            >
 
-                </div>
+              <div className="relative">
 
-                <span className={`text-xs mt-1 ${offers.length > 0 ? 'text-purple-600 font-medium' : 'text-gray-400'}`}>Offers</span>
+                <ShoppingCart className="w-6 h-6 text-purple-600" />
 
-              </motion.button>
+                {getCartItemCount() > 0 && (
 
+                  <motion.span
 
+                    className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-xs rounded-full flex items-center justify-center font-bold"
 
-              {/* Centered Cart Button */}
+                    initial={{ scale: 0 }}
 
-              <motion.button
+                    animate={{ scale: 1 }}
 
-                className="relative -mt-4"
+                    transition={{ type: "spring", stiffness: 500, damping: 15 }}
 
-                onClick={() => setShowCart(true)}
+                  >
 
-                whileTap={{ scale: 0.9 }}
+                    {getCartItemCount()}
 
-                whileHover={{ scale: 1.05 }}
+                  </motion.span>
 
-                animate={cartJiggle ? {
+                )}
 
-                  rotate: [0, -10, 10, -10, 10, 0],
+              </div>
 
-                  scale: [1, 1.1, 1, 1.1, 1]
+              <span className="text-xs text-purple-600 mt-1 font-medium">Cart</span>
 
-                } : {}}
+            </motion.button>
 
-                transition={{ duration: 0.6 }}
 
-              >
 
-                <div className="w-16 h-16 bg-gradient-to-r from-purple-500 to-purple-600 rounded-full shadow-2xl flex items-center justify-center border-4 border-white">
+            {/* Menu */}
 
-                  <ShoppingCart className="w-7 h-7 text-white" />
+            <motion.button
 
-                  {getCartItemCount() > 0 && (
+              className="flex flex-col items-center p-2"
 
-                    <motion.span
+              whileTap={{ scale: 0.9 }}
 
-                      className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white text-xs rounded-full flex items-center justify-center shadow-lg font-bold border-2 border-white"
+              whileHover={{ scale: 1.1 }}
 
-                      initial={{ scale: 0 }}
+              onClick={() => setShowDedicatedMenu(true)}
 
-                      animate={{ scale: 1 }}
+            >
 
-                      transition={{ type: "spring", stiffness: 500, damping: 15 }}
+              <Utensils className="w-6 h-6 text-gray-400" />
 
-                    >
+              <span className="text-xs text-gray-400 mt-1">Menu</span>
 
-                      {getCartItemCount()}
+            </motion.button>
 
-                    </motion.span>
 
-                  )}
 
-                </div>
+            {/* Profile */}
 
-                <span className="text-xs text-purple-600 mt-2 font-medium">Cart</span>
+            <motion.button
 
-              </motion.button>
+              className="flex flex-col items-center p-2"
 
+              whileTap={{ scale: 0.9 }}
 
+              whileHover={{ scale: 1.1 }}
 
-              {/* Menu */}
+              onClick={() => router.push('/auth/user-login')}
 
-              <motion.button
+            >
 
-                className="flex flex-col items-center p-2"
+              <div className="w-6 h-6 bg-purple-100 rounded-full flex items-center justify-center border border-purple-200">
 
-                whileTap={{ scale: 0.9 }}
+                <User className="w-4 h-4 text-purple-600" />
 
-                whileHover={{ scale: 1.1 }}
+              </div>
 
-                onClick={() => setShowDedicatedMenu(true)}
+              <span className="text-xs text-gray-400 mt-1">Profile</span>
 
-              >
-
-                <Utensils className="w-6 h-6 text-gray-400" />
-
-                <span className="text-xs text-gray-400 mt-1">Menu</span>
-
-              </motion.button>
-
-
-
-              {/* Profile */}
-
-              <motion.button
-
-                className="flex flex-col items-center p-2"
-
-                whileTap={{ scale: 0.9 }}
-
-                whileHover={{ scale: 1.1 }}
-
-                onClick={() => router.push('/auth/user-login')}
-
-              >
-
-                <div className="w-6 h-6 bg-purple-100 rounded-full flex items-center justify-center border border-purple-200">
-
-                  <User className="w-4 h-4 text-purple-600" />
-
-                </div>
-
-                <span className="text-xs text-gray-400 mt-1">Profile</span>
-
-              </motion.button>
-
-            </div>
+            </motion.button>
 
           </div>
 
@@ -3550,7 +3401,13 @@ export default function PublicMenuPage() {
 
                       <h3 className="font-medium text-gray-900">{item.dish.name}</h3>
 
-                      <div className="flex items-center text-purple-600 text-sm">
+                      {item.dish.selectedOption && (
+                        <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full inline-block mt-1">
+                          {item.dish.selectedOption.label}
+                        </span>
+                      )}
+
+                      <div className="flex items-center text-purple-600 text-sm mt-1">
 
                         <IndianRupee className="w-4 h-4" />
 
@@ -3629,20 +3486,6 @@ export default function PublicMenuPage() {
                     <IndianRupee className="w-4 h-4" />
 
                     <span>{getCartSubtotal().toFixed(2)}</span>
-
-                  </div>
-
-                </div>
-
-                <div className="flex items-center justify-between">
-
-                  <span className="text-sm text-gray-600">Payment Gateway Charge (2.4%):</span>
-
-                  <div className="flex items-center text-gray-900">
-
-                    <IndianRupee className="w-4 h-4" />
-
-                    <span>{getPaymentGatewayCharge().toFixed(2)}</span>
 
                   </div>
 
@@ -3958,27 +3801,151 @@ export default function PublicMenuPage() {
 
                     </Label>
 
-                    <Input
+                    {loadingTables ? (
 
-                      id="tableNumber"
+                      <div className="mt-2 py-3 px-4 border-2 border-gray-200 rounded-xl bg-gray-50 text-gray-500">
 
-                      type="text"
+                        Loading tables...
 
-                      placeholder="e.g., Table 5, A1, etc."
+                      </div>
 
-                      value={customerInfo.tableNumber}
+                    ) : availableTables.length > 0 ? (
 
-                      onChange={(e) => setCustomerInfo(prev => ({ ...prev, tableNumber: e.target.value }))}
+                      <select
 
-                      className="mt-2 py-3 px-4 border-2 border-gray-200 rounded-xl focus:border-purple-500 focus:ring-0"
+                        id="tableNumber"
 
-                    />
+                        value={customerInfo.tableNumber}
+
+                        onChange={(e) => handleTableSelection(e.target.value)}
+
+                        className="mt-2 w-full py-3 px-4 border-2 border-gray-200 rounded-xl focus:border-purple-500 focus:ring-0 bg-white"
+
+                      >
+
+                        <option value="">Select your table</option>
+
+                        {availableTables.map((table) => (
+
+                          <option key={table.id} value={table.table_number}>
+
+                            Table {table.table_number} ({table.seating_capacity} seats)
+
+                          </option>
+
+                        ))}
+
+                      </select>
+
+                    ) : (
+
+                      <Input
+
+                        id="tableNumber"
+
+                        type="text"
+
+                        placeholder="e.g., Table 5, A1, etc."
+
+                        value={customerInfo.tableNumber}
+
+                        onChange={(e) => setCustomerInfo(prev => ({ ...prev, tableNumber: e.target.value }))}
+
+                        className="mt-2 py-3 px-4 border-2 border-gray-200 rounded-xl focus:border-purple-500 focus:ring-0"
+
+                      />
+
+                    )}
 
                     <p className="text-sm text-gray-500 mt-1">
 
-                      Please enter your table number as shown on your table
+                      {availableTables.length > 0 
+
+                        ? 'Select your table from the available options' 
+
+                        : 'Please enter your table number as shown on your table'}
 
                     </p>
+
+                    
+
+                    {/* Seat Selection - Show only when table is selected */}
+
+                    {customerInfo.tableNumber && (
+
+                      <div className="mt-4">
+
+                        <Label htmlFor="seatNumber" className="text-base font-medium text-gray-900">
+
+                          Select Your Seat <span className="text-red-500">*</span>
+
+                        </Label>
+
+                        {loadingSeats ? (
+
+                          <div className="mt-2 py-3 px-4 border-2 border-gray-200 rounded-xl bg-gray-50 text-gray-500 text-center">
+
+                            Loading available seats...
+
+                          </div>
+
+                        ) : availableSeats.length > 0 ? (
+
+                          <>
+
+                            <div className="mt-2 grid grid-cols-4 gap-2">
+
+                              {availableSeats.map((seatNum) => (
+
+                                <button
+
+                                  key={seatNum}
+
+                                  type="button"
+
+                                  onClick={() => setCustomerInfo(prev => ({ ...prev, seatNumber: seatNum.toString() }))}
+
+                                  className={`py-3 px-4 rounded-xl border-2 font-medium transition-all ${
+
+                                    customerInfo.seatNumber === seatNum.toString()
+
+                                      ? 'border-purple-600 bg-purple-50 text-purple-700'
+
+                                      : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
+
+                                  }`}
+
+                                >
+
+                                  Seat {seatNum}
+
+                                </button>
+
+                              ))}
+
+                            </div>
+
+                            <p className="text-sm text-gray-500 mt-2">
+
+                              Choose your preferred seat at the table
+
+                            </p>
+
+                          </>
+
+                        ) : (
+
+                          <div className="mt-2 py-3 px-4 border-2 border-red-200 rounded-xl bg-red-50 text-red-700 text-center">
+
+                            All seats at this table are currently occupied. Please select another table.
+
+                          </div>
+
+                        )}
+
+                      </div>
+
+                    )}
 
                   </div>
 
@@ -4057,146 +4024,6 @@ export default function PublicMenuPage() {
                 </div>
 
 
-
-                {/* Payment Method Selection */}
-
-                <div>
-
-                  <Label className="text-base font-medium text-gray-900 mb-3 block">
-
-                    Payment Method <span className="text-red-500">*</span>
-
-                  </Label>
-
-                  <div className="grid grid-cols-1 gap-3">
-
-                    {/* Online Payment Option - Always available */}
-
-                    <motion.button
-
-                      onClick={() => setPaymentMethod('online')}
-
-                      className={`py-4 px-4 rounded-xl border-2 transition-all ${paymentMethod === 'online'
-
-                        ? 'border-purple-600 bg-purple-50 text-purple-700 shadow-md'
-
-                        : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
-
-                        }`}
-
-                      whileTap={{ scale: 0.98 }}
-
-                    >
-
-                      <div className="flex items-center gap-3">
-
-                        <div className={`w-10 h-10 rounded-full flex items-center justify-center ${paymentMethod === 'online' ? 'bg-purple-100' : 'bg-gray-100'
-
-                          }`}>
-
-                          <CreditCard className="w-5 h-5" />
-
-                        </div>
-
-                        <div className="text-left">
-
-                          <span className="text-sm font-semibold block">Online Payment</span>
-
-                          <span className="text-xs text-gray-500">Pay securely with UPI, Card, or Net Banking</span>
-
-                        </div>
-
-                      </div>
-
-                    </motion.button>
-
-
-
-                    {/* Cash Payment Option - Only show if enabled */}
-
-                    {cashPaymentEnabled && (
-
-                      <motion.button
-
-                        onClick={() => setPaymentMethod('cash')}
-
-                        className={`py-4 px-4 rounded-xl border-2 transition-all ${paymentMethod === 'cash'
-
-                          ? 'border-purple-600 bg-purple-50 text-purple-700 shadow-md'
-
-                          : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
-
-                          }`}
-
-                        whileTap={{ scale: 0.98 }}
-
-                      >
-
-                        <div className="flex items-center gap-3">
-
-                          <div className={`w-10 h-10 rounded-full flex items-center justify-center ${paymentMethod === 'cash' ? 'bg-purple-100' : 'bg-gray-100'
-
-                            }`}>
-
-                            <span className="text-lg">💵</span>
-
-                          </div>
-
-                          <div className="text-left">
-
-                            <span className="text-sm font-semibold block">Cash Payment</span>
-
-                            <span className="text-xs text-gray-500">Pay with cash when order is delivered/served</span>
-
-                          </div>
-
-                        </div>
-
-                      </motion.button>
-
-                    )}
-
-                  </div>
-
-
-
-                  {/* Payment method info */}
-
-                  {paymentMethod === 'online' && (
-
-                    <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-
-                      <p className="text-sm text-blue-700">
-
-                        <span className="font-medium">Secure Online Payment:</span>
-
-                        You'll be redirected to our secure payment gateway to complete your payment.
-
-                      </p>
-
-                    </div>
-
-                  )}
-
-
-
-                  {paymentMethod === 'cash' && cashPaymentEnabled && (
-
-                    <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
-
-                      <p className="text-sm text-green-700">
-
-                        <span className="font-medium">Cash Payment:</span>
-
-                        Your order will be placed immediately. Please have exact change ready when your order arrives.
-
-                      </p>
-
-                    </div>
-
-                  )}
-
-                </div>
 
 
 
@@ -4520,7 +4347,13 @@ export default function PublicMenuPage() {
 
                     <div key={item.dish.id} className="flex justify-between text-sm mb-1">
 
-                      <span>{item.dish.name} x{item.quantity}</span>
+                      <span>
+                        {item.dish.name}
+                        {item.dish.selectedOption && (
+                          <span className="text-xs text-gray-500"> ({item.dish.selectedOption.label})</span>
+                        )}
+                        {' x'}{item.quantity}
+                      </span>
 
                       <div className="flex items-center">
 
@@ -4608,24 +4441,6 @@ export default function PublicMenuPage() {
 
                     )}
 
-                    {paymentMethod === 'online' && (
-
-                      <div className="flex justify-between text-sm">
-
-                        <span>Payment Gateway Charge (2.4%):</span>
-
-                        <div className="flex items-center">
-
-                          <IndianRupee className="w-3 h-3" />
-
-                          <span>{getPaymentGatewayCharge().toFixed(2)}</span>
-
-                        </div>
-
-                      </div>
-
-                    )}
-
                     <div className="flex justify-between font-bold pt-2 border-t-2 border-purple-200 bg-purple-50 px-2 py-2 rounded">
 
                       <span className="text-gray-900 text-base">Total:</span>
@@ -4698,11 +4513,7 @@ export default function PublicMenuPage() {
 
                 >
 
-                  {orderLoading ? (
-                    paymentMethod === 'online' ? 'Opening Payment...' : 'Placing Order...'
-                  ) : (
-                    paymentMethod === 'online' ? 'Proceed to Payment' : 'Place Order'
-                  )}
+                  {orderLoading ? 'Placing Order...' : 'Place Order'}
 
                 </Button>
 
@@ -6157,33 +5968,7 @@ export default function PublicMenuPage() {
             </div>
           </div>
 
-          {/* Bottom Cart Button (if items in cart) */}
-          {getCartItemCount() > 0 && (
-            <div className="bg-white border-t border-gray-200 p-4 lg:p-6">
-              <div className="max-w-md mx-auto">
-                <motion.button
-                  onClick={() => {
-                    setShowDedicatedMenu(false)
-                    setShowCart(true)
-                  }}
-                  className="w-full bg-purple-600 hover:bg-purple-700 text-white py-3 px-6 rounded-xl shadow-lg flex items-center justify-between font-semibold"
-                  whileTap={{ scale: 0.98 }}
-                  whileHover={{ scale: 1.01 }}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
-                      <ShoppingCart className="w-4 h-4" />
-                    </div>
-                    <span>View Cart ({getCartItemCount()} items)</span>
-                  </div>
-                  <div className="flex items-center bg-white/20 px-3 py-1 rounded-lg">
-                    <IndianRupee className="w-4 h-4" />
-                    <span className="font-bold">{getFinalTotal().toFixed(2)}</span>
-                  </div>
-                </motion.button>
-              </div>
-            </div>
-          )}
+          {/* Bottom Cart Button removed */}
         </div>
       )}
 

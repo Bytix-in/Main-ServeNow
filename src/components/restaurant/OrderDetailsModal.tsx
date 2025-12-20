@@ -340,14 +340,17 @@ export default function OrderDetailsModal({ isOpen, onClose, orderId }: OrderDet
                         // Calculate total if not present
                         const itemTotal = item.total || (item.price * item.quantity) || 0;
                         
+                        // Get portion size from either quantity_option_label or selected_option.label
+                        const portionLabel = item.quantity_option_label || item.selected_option?.label;
+                        
                         return (
                           <div key={index} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
                             <div className="flex-1">
                               <div className="flex items-center gap-2">
                                 <h4 className="font-medium text-gray-900">{item.dish_name || item.name}</h4>
-                                {item.quantity_option_label && (
+                                {portionLabel && (
                                   <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-medium rounded-full border border-blue-200">
-                                    {item.quantity_option_label}
+                                    {portionLabel}
                                   </span>
                                 )}
                               </div>
