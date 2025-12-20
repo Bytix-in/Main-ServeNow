@@ -1967,8 +1967,6 @@ export default function PublicMenuPage() {
 
           order_type: orderType,
 
-          payment_method: 'cash',
-
           items: cart.map(item => ({
 
             dish_id: item.dish.id,

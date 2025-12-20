@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
       customer_address: order_type === 'online' ? customer_address : null,
       customer_note: customer_note || null,
       order_type,
-      payment_method,
+      payment_method: payment_method || null,
       items,
       total_amount, // Use the total from frontend (already includes handling charge)
       subtotal,
@@ -106,7 +106,7 @@ export async function POST(request: NextRequest) {
       discount_code: discount_code || null,
       offer_id: offer_id || null,
       status: 'pending',
-      payment_status: 'completed' // Cash orders are considered paid
+      payment_status: 'pending' // Payment will be collected when order is completed
     })
 
     if (!orderResult.success) {
