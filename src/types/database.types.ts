@@ -608,6 +608,47 @@ export type Database = {
           created_at?: string
         }
       }
+      order_edit_logs: {
+        Row: {
+          id: string
+          order_id: string
+          restaurant_id: string
+          edited_by: string | null
+          editor_name: string
+          edit_type: string
+          description: string
+          old_value: any | null
+          new_value: any | null
+          timestamp: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          order_id: string
+          restaurant_id: string
+          edited_by?: string | null
+          editor_name: string
+          edit_type: string
+          description: string
+          old_value?: any | null
+          new_value?: any | null
+          timestamp?: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          order_id?: string
+          restaurant_id?: string
+          edited_by?: string | null
+          editor_name?: string
+          edit_type?: string
+          description?: string
+          old_value?: any | null
+          new_value?: any | null
+          timestamp?: string
+          created_at?: string
+        }
+      }
 
     }
   }

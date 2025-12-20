@@ -87,10 +87,11 @@ export async function POST(request: NextRequest) {
     const user = {
       id: restaurant.id,
       email: restaurant.email || `${restaurant.restaurant_username}@restaurant.local`,
-      name: restaurant.owner_name || restaurant.name,
+      name: restaurant.name, // Always use restaurant name, not owner_name
       role: 'restaurant' as const,
       restaurantId: restaurant.id,
-      restaurantSlug: restaurant.slug
+      restaurantSlug: restaurant.slug,
+      restaurantName: restaurant.name // Explicitly set restaurant name
     }
 
     return NextResponse.json({
@@ -163,10 +164,11 @@ export async function GET(request: NextRequest) {
     const user = {
       id: restaurant.id,
       email: restaurant.email || `${restaurant.restaurant_username}@restaurant.local`,
-      name: restaurant.owner_name || restaurant.name,
+      name: restaurant.name, // Always use restaurant name, not owner_name
       role: 'restaurant' as const,
       restaurantId: restaurant.id,
-      restaurantSlug: restaurant.slug
+      restaurantSlug: restaurant.slug,
+      restaurantName: restaurant.name // Explicitly set restaurant name
     }
 
     return NextResponse.json({

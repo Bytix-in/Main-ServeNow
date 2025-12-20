@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { supabaseServer } from '@/lib/supabase-server';
 
 export async function GET(
   request: NextRequest,
@@ -15,15 +15,28 @@ export async function GET(
       );
     }
 
-    // Fetch edit history for the order
-    const { data: editHistory, error: historyError } = await supabase
+    // First, check if the order exists
+    const { data: order, error: orderError } = await supabaseServer
+      .from('orders')
+      .select('id, unique_order_id, restaurant_id')
+      .eq('id', orderId)
+      .single();
+
+    if (orderError) {
+      return NextResponse.json(
+        { success: false, error: 'Order not found' },
+        { status: 404 }
+      );
+    }
+
+    // Fetch edit history for the order using server client (bypasses RLS)
+    const { data: editHistory, error: historyError } = await supabaseServer
       .from('order_edit_logs')
       .select('*')
       .eq('order_id', orderId)
-      .order('timestamp', { ascending: false });
+      .order('timestamp', { ascending: true });
 
     if (historyError) {
-      console.error('Error fetching edit history:', historyError);
       return NextResponse.json(
         { success: false, error: 'Failed to fetch edit history' },
         { status: 500 }
@@ -36,7 +49,6 @@ export async function GET(
     });
 
   } catch (error) {
-    console.error('Error in edit history API:', error);
     return NextResponse.json(
       { success: false, error: 'Internal server error' },
       { status: 500 }

@@ -224,7 +224,7 @@ export default function EditOrderModal({ order, onClose, onSuccess }: EditOrderM
             {editedItems.map((item) => (
               <div key={item.dish_id} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
                 <div className="flex-1">
-                  <p className="font-medium text-gray-900">{item.dish_name}</p>
+                  <p className="font-medium text-gray-900">{item.dish_name || 'Unnamed Item'}</p>
                   {item.quantity_option_label && (
                     <p className="text-xs text-gray-500">{item.quantity_option_label}</p>
                   )}

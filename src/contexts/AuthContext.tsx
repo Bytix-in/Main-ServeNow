@@ -54,7 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Verify the session is still valid
         const { data: restaurant, error } = await supabase
           .from('restaurants')
-          .select('id, name, slug, restaurant_username')
+          .select('id, name, slug, restaurant_username, owner_name')
           .eq('id', session.restaurantId)
           .single()
 
@@ -63,11 +63,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!error && restaurant) {
           setUser({
             id: restaurant.id,
-            name: restaurant.name,
+            name: restaurant.name, // This is the restaurant name (e.g., "BPUT Canteen")
             role: 'restaurant',
             restaurantId: restaurant.id,
             restaurantSlug: restaurant.slug,
-            restaurantName: restaurant.name
+            restaurantName: restaurant.name // This should also be restaurant name
           })
           setLoading(false)
           return
@@ -149,14 +149,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (data.success && (data.restaurant || data.user)) {
         const restaurantData = data.restaurant || data.user
+        
         const restaurantUser: User = {
           id: restaurantData.id,
-          name: restaurantData.name,
+          name: restaurantData.restaurantName || restaurantData.name, // Use restaurantName if available
           email: restaurantData.email,
           role: 'restaurant',
           restaurantId: restaurantData.restaurantId || restaurantData.id,
           restaurantSlug: restaurantData.restaurantSlug,
-          restaurantName: restaurantData.name
+          restaurantName: restaurantData.restaurantName || restaurantData.name
         }
 
         // Store session in localStorage

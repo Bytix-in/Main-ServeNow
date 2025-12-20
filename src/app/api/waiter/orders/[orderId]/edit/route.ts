@@ -176,8 +176,6 @@ export async function PUT(
         // Check for added items
         const addedItems = KOTService.identifyAddedItems(oldItems, newItems)
         if (addedItems.length > 0) {
-          console.log('📋 Generating ADDON KOT for', addedItems.length, 'items')
-          
           const kot = await KOTService.generateKOT({
             order_id: orderId,
             kot_type: 'ADDON',
@@ -186,8 +184,6 @@ export async function PUT(
             waiter_name: waiter.waiter_name,
             table_number: order.table_number
           })
-
-          console.log('✅ ADDON KOT generated:', kot.kot_number)
 
           // Create print log
           const { error: printLogError } = await supabaseAdmin
@@ -200,9 +196,7 @@ export async function PUT(
             }])
 
           if (printLogError) {
-            console.error('❌ Failed to create print log for ADDON KOT:', printLogError)
-          } else {
-            console.log('✅ Print log created for ADDON KOT:', kot.kot_number)
+            console.error('Failed to create print log for ADDON KOT:', printLogError)
           }
         }
         
@@ -251,6 +245,7 @@ export async function PUT(
       .from('order_edit_logs')
       .insert({
         order_id: orderId,
+        restaurant_id: order.restaurant_id, // Add restaurant_id
         edited_by: waiter.id,
         editor_name: waiter.waiter_name,
         edit_type: editType,

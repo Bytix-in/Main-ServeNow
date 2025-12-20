@@ -181,6 +181,38 @@ export async function POST(request: NextRequest) {
     // TODO: Trigger inventory deduction
     // This will be integrated with existing inventory service
 
+    // Create edit log for initial order creation
+    try {
+      const { error: logError } = await supabaseAdmin
+        .from('order_edit_logs')
+        .insert({
+          order_id: order.id,
+          restaurant_id: body.restaurant_id,
+          editor_name: waiter.waiter_name,
+          edit_type: 'order_created',
+          description: `Order created with ${itemsWithMultipliers.length} item${itemsWithMultipliers.length !== 1 ? 's' : ''}`,
+          old_value: null,
+          new_value: {
+            items: itemsWithMultipliers.map((item: any) => ({
+              dish_id: item.dish_id,
+              dish_name: item.dish_name,
+              quantity: item.quantity,
+              price: item.price,
+              total: item.total || (item.price * item.quantity)
+            })),
+            customer_name: body.customer_name,
+            total_amount: body.total_amount,
+            order_type: 'dine_in'
+          }
+        })
+      
+      if (logError) {
+        console.error('Failed to create order creation log:', logError)
+      }
+    } catch (logError) {
+      console.error('Exception creating order creation log:', logError)
+    }
+
     // Generate KOT automatically (call service directly instead of HTTP)
     // This is optional - order creation succeeds even if KOT fails
     try {

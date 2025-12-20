@@ -131,9 +131,7 @@ export async function POST(
         if (!deductionResult.success) {
           // Inventory deduction had errors
         }
-        if (deductionResult.warnings.length > 0) {
-          console.warn('⚠️ Inventory deduction warnings:', deductionResult.warnings)
-        }
+        // Inventory deduction completed successfully
       } else {
         console.warn('⚠️ No order items found to deduct inventory')
       }
@@ -149,6 +147,7 @@ export async function POST(
         .from('order_edit_logs')
         .insert({
           order_id: orderId,
+          restaurant_id: order.restaurant_id, // Add restaurant_id
           edited_by: order.waiter_id,
           editor_name: 'Restaurant Owner',
           edit_type: 'status_change',
@@ -270,6 +269,7 @@ export async function DELETE(
         .from('order_edit_logs')
         .insert({
           order_id: orderId,
+          restaurant_id: order.restaurant_id, // Add restaurant_id
           edited_by: order.waiter_id,
           editor_name: 'Restaurant Owner',
           edit_type: 'status_change',
