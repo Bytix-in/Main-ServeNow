@@ -60,6 +60,8 @@ export default function EditOrderModal({ order, onClose, onSuccess }: EditOrderM
   const [showAddMenu, setShowAddMenu] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('all')
+  const [showPortionSelector, setShowPortionSelector] = useState(false)
+  const [selectedMenuItem, setSelectedMenuItem] = useState<MenuItem | null>(null)
   
   // Use the waiter menu hook
   const { menuItems, isLoading: menuLoading } = useWaiterMenu(waiter?.restaurant_id || '')
@@ -71,6 +73,14 @@ export default function EditOrderModal({ order, onClose, onSuccess }: EditOrderM
 
   // Add item
   const addItem = (menuItem: MenuItem) => {
+    // Check if item has quantity options
+    if (menuItem.has_quantity_options && menuItem.quantity_options && menuItem.quantity_options.length > 0) {
+      // Show portion selector
+      setSelectedMenuItem(menuItem)
+      setShowPortionSelector(true)
+      return
+    }
+
     const existingItem = editedItems.find(item => item.dish_id === menuItem.id)
     
     if (existingItem) {
@@ -93,7 +103,40 @@ export default function EditOrderModal({ order, onClose, onSuccess }: EditOrderM
         }
       ])
     }
-    // Don't close menu overlay - let user add multiple items
+  }
+
+  // Add item with specific portion
+  const addItemWithPortion = (menuItem: MenuItem, quantityOption: { id: string; label: string; price: number }) => {
+    const existingItem = editedItems.find(
+      item => item.dish_id === menuItem.id && item.quantity_option_id === quantityOption.id
+    )
+    
+    if (existingItem) {
+      // Increase quantity
+      setEditedItems(editedItems.map(item =>
+        item.dish_id === menuItem.id && item.quantity_option_id === quantityOption.id
+          ? { ...item, quantity: item.quantity + 1, total: (item.quantity + 1) * item.price }
+          : item
+      ))
+    } else {
+      // Add new item with portion
+      setEditedItems([
+        ...editedItems,
+        {
+          dish_id: menuItem.id,
+          dish_name: menuItem.name,
+          quantity: 1,
+          price: quantityOption.price,
+          total: quantityOption.price,
+          quantity_option_id: quantityOption.id,
+          quantity_option_label: quantityOption.label
+        }
+      ])
+    }
+    
+    // Close portion selector
+    setShowPortionSelector(false)
+    setSelectedMenuItem(null)
   }
 
   // Increase quantity
@@ -416,7 +459,17 @@ export default function EditOrderModal({ order, onClose, onSuccess }: EditOrderM
                         )}
                         
                         <div className="flex items-center justify-between mt-3">
-                          <span className="text-lg font-bold text-blue-600">₹{menuItem.price}</span>
+                          {menuItem.has_quantity_options && menuItem.quantity_options && menuItem.quantity_options.length > 0 ? (
+                            <div className="flex flex-col">
+                              <span className="text-xs text-gray-500">Multiple portions</span>
+                              <span className="text-sm font-bold text-blue-600">
+                                ₹{Math.min(...menuItem.quantity_options.map(opt => opt.price))} - 
+                                ₹{Math.max(...menuItem.quantity_options.map(opt => opt.price))}
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-lg font-bold text-blue-600">₹{menuItem.price}</span>
+                          )}
                           <button
                             onClick={(e) => {
                               e.stopPropagation()
@@ -452,6 +505,60 @@ export default function EditOrderModal({ order, onClose, onSuccess }: EditOrderM
                 className="w-full px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition"
               >
                 Done Adding Items
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {/* Portion Selector Modal */}
+      {showPortionSelector && selectedMenuItem && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-[70] flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg max-w-md w-full">
+            {/* Header */}
+            <div className="flex items-center justify-between p-6 border-b">
+              <div>
+                <h3 className="text-lg font-bold text-gray-900">Select Portion Size</h3>
+                <p className="text-sm text-gray-600">{selectedMenuItem.name}</p>
+              </div>
+              <button 
+                onClick={() => {
+                  setShowPortionSelector(false)
+                  setSelectedMenuItem(null)
+                }}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+
+            {/* Portion Options */}
+            <div className="p-6 space-y-3">
+              {selectedMenuItem.quantity_options?.map((option) => (
+                <button
+                  key={option.id}
+                  onClick={() => addItemWithPortion(selectedMenuItem, option)}
+                  className="w-full flex items-center justify-between p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition"
+                >
+                  <div className="text-left">
+                    <p className="font-medium text-gray-900">{option.label}</p>
+                    <p className="text-sm text-gray-500">{selectedMenuItem.name}</p>
+                  </div>
+                  <span className="text-lg font-bold text-blue-600">₹{option.price}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Footer */}
+            <div className="border-t p-4">
+              <button
+                onClick={() => {
+                  setShowPortionSelector(false)
+                  setSelectedMenuItem(null)
+                }}
+                className="w-full px-4 py-2 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition"
+              >
+                Cancel
               </button>
             </div>
           </div>

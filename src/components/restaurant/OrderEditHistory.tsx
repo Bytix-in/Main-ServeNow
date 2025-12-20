@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { History, X, Clock, User } from 'lucide-react'
+import { supabase } from '@/lib/supabase'
 
 interface EditLog {
   id: string
@@ -45,6 +46,38 @@ export default function OrderEditHistory({ orderId, orderNumber }: OrderEditHist
     fetchEditHistory()
   }
 
+  const handleClose = () => {
+    setShowModal(false)
+  }
+
+  // Set up real-time subscription when modal is open
+  useEffect(() => {
+    if (!showModal || !orderId) return
+
+    // Subscribe to changes in order_edit_logs for this order
+    const channel = supabase
+      .channel(`order-edit-logs-${orderId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'order_edit_logs',
+          filter: `order_id=eq.${orderId}`
+        },
+        (payload) => {
+          // Add new edit log to the list
+          const newLog = payload.new as EditLog
+          setEditHistory((prev) => [...prev, newLog])
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [showModal, orderId])
+
   const getEditTypeColor = (type: string) => {
     switch (type) {
       case 'add_item': return 'bg-green-100 text-green-800'
@@ -87,7 +120,7 @@ export default function OrderEditHistory({ orderId, orderNumber }: OrderEditHist
                 <p className="text-sm text-gray-600">#{orderNumber}</p>
               </div>
               <button 
-                onClick={() => setShowModal(false)}
+                onClick={handleClose}
                 className="text-gray-400 hover:text-gray-600"
               >
                 <X className="w-6 h-6" />
@@ -151,9 +184,11 @@ export default function OrderEditHistory({ orderId, orderNumber }: OrderEditHist
                                       
                                       // Find added items (in new but not in old, or with different quantity)
                                       const addedOrChanged = newItems.filter((newItem: any) => {
-                                        const oldItem = oldItems.find((old: any) => 
-                                          (old.name || old.dish_name) === (newItem.name || newItem.dish_name)
-                                        );
+                                        const oldItem = oldItems.find((old: any) => {
+                                          const nameMatch = (old.name || old.dish_name) === (newItem.name || newItem.dish_name);
+                                          const portionMatch = (old.quantity_option_label || '') === (newItem.quantity_option_label || '');
+                                          return nameMatch && portionMatch;
+                                        });
                                         if (!oldItem) return true; // Item was added
                                         // Check if quantity changed
                                         return (oldItem.quantity || oldItem.qty || 0) !== (newItem.quantity || newItem.qty || 0);
@@ -161,9 +196,11 @@ export default function OrderEditHistory({ orderId, orderNumber }: OrderEditHist
                                       
                                       // Find removed items (in old but not in new)
                                       const removed = oldItems.filter((oldItem: any) => {
-                                        return !newItems.find((newItem: any) => 
-                                          (oldItem.name || oldItem.dish_name) === (newItem.name || newItem.dish_name)
-                                        );
+                                        return !newItems.find((newItem: any) => {
+                                          const nameMatch = (oldItem.name || oldItem.dish_name) === (newItem.name || newItem.dish_name);
+                                          const portionMatch = (oldItem.quantity_option_label || '') === (newItem.quantity_option_label || '');
+                                          return nameMatch && portionMatch;
+                                        });
                                       });
                                       
                                       return (
@@ -185,7 +222,12 @@ export default function OrderEditHistory({ orderId, orderNumber }: OrderEditHist
                                                   
                                                   return (
                                                     <div key={idx} className="flex items-center justify-between text-xs bg-green-50 p-2 rounded border border-green-200">
-                                                      <span className="font-medium text-green-900">{item.name || item.dish_name || 'Item'}</span>
+                                                      <div className="flex-1">
+                                                        <span className="font-medium text-green-900">{item.name || item.dish_name || 'Item'}</span>
+                                                        {item.quantity_option_label && (
+                                                          <span className="text-green-600 text-xs ml-2">({item.quantity_option_label})</span>
+                                                        )}
+                                                      </div>
                                                       <div className="flex items-center gap-3">
                                                         {oldQty > 0 && oldQty !== newQty ? (
                                                           <span className="text-gray-500">
@@ -214,7 +256,12 @@ export default function OrderEditHistory({ orderId, orderNumber }: OrderEditHist
                                               <div className="space-y-1">
                                                 {removed.map((item: any, idx: number) => (
                                                   <div key={idx} className="flex items-center justify-between text-xs bg-red-50 p-2 rounded border border-red-200">
-                                                    <span className="font-medium text-red-900 line-through">{item.name || item.dish_name || 'Item'}</span>
+                                                    <div className="flex-1">
+                                                      <span className="font-medium text-red-900 line-through">{item.name || item.dish_name || 'Item'}</span>
+                                                      {item.quantity_option_label && (
+                                                        <span className="text-red-600 text-xs ml-2">({item.quantity_option_label})</span>
+                                                      )}
+                                                    </div>
                                                     <div className="flex items-center gap-3">
                                                       <span className="text-red-700">Qty: {item.quantity || item.qty || 1}</span>
                                                       {item.price && (
@@ -320,7 +367,7 @@ export default function OrderEditHistory({ orderId, orderNumber }: OrderEditHist
             {/* Footer */}
             <div className="border-t p-4">
               <button
-                onClick={() => setShowModal(false)}
+                onClick={handleClose}
                 className="w-full px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white font-medium rounded-lg transition"
               >
                 Close
