@@ -31,6 +31,7 @@ export type MenuItem = MenuItemFormValues & {
   is_available: boolean
   has_quantity_options: boolean
   quantity_options?: QuantityOption[]
+  selectedOption?: QuantityOption
   created_at: string
   updated_at: string
 }

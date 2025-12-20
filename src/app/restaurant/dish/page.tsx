@@ -191,7 +191,7 @@ export default function DishManagementPage() {
       const dishData = {
         name: form.name,
         price: form.hasQuantityOptions ? 0.01 : parseFloat(form.price), // Use minimal price for dishes with quantity options
-        description: form.description || null, // Use the dedicated description field
+        description: form.description || '', // Use empty string instead of null to satisfy NOT NULL constraint
         preparation_time: parseInt(form.prepTime),
         image_url: form.image || undefined,
         cloudinary_public_id: form.imagePublicId || undefined,

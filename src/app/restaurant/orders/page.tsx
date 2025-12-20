@@ -186,26 +186,10 @@ export default function OrdersManagementPage() {
     }
   });
 
-  // Initialize notification permission and preload Razorpay SDK
+  // Initialize notification permission
   useEffect(() => {
     if ('Notification' in window) {
       setNotificationPermission(Notification.permission);
-    }
-
-    // Preload Razorpay SDK
-    if (typeof window !== 'undefined' && !(window as any).Razorpay) {
-      console.log('⏳ Waiting for Razorpay SDK to load...');
-      const checkRazorpay = setInterval(() => {
-        if ((window as any).Razorpay) {
-          console.log('✅ Razorpay SDK loaded and ready');
-          clearInterval(checkRazorpay);
-        }
-      }, 100);
-
-      // Clear interval after 30 seconds
-      setTimeout(() => clearInterval(checkRazorpay), 30000);
-    } else if ((window as any).Razorpay) {
-      console.log('✅ Razorpay SDK already loaded');
     }
   }, []);
 
@@ -498,130 +482,8 @@ export default function OrdersManagementPage() {
               items: []
             });
             setShowAddOrderModal(false);
-            alert('Order created successfully!\n\nNote: Online payment is not configured for your restaurant. The order has been created and customer will need to pay manually.\n\nTo enable online payments, please configure your payment gateway in Settings > Payments.');
+            alert('Order created successfully!');
             refreshOrders();
-          } else {
-            // Initialize Razorpay payment as overlay (not new tab)
-            console.log('💳 Payment result:', result);
-            console.log('💳 Razorpay Order ID:', result.razorpay_order_id);
-            console.log('💳 Razorpay Key ID:', result.razorpay_key_id);
-            console.log('💳 Amount:', result.amount);
-
-            setPaymentOrderId(result.order_id);
-
-            // Open Razorpay immediately without waiting
-            if (typeof window !== 'undefined' && (window as any).Razorpay) {
-              // Razorpay is already loaded, open immediately
-              const options = {
-                key: result.razorpay_key_id,
-                amount: result.amount,
-                currency: result.currency || 'INR',
-                name: 'ServeNow',
-                description: 'Order Payment',
-                order_id: result.razorpay_order_id,
-                handler: async function (response: any) {
-                  console.log('✅ Payment successful:', response);
-
-                  // Show loading state
-                  setWaitingForPayment(true);
-
-                  // Verify payment
-                  try {
-                    const verifyResponse = await fetch('/api/verify-payment', {
-                      method: 'POST',
-                      headers: {
-                        'Content-Type': 'application/json',
-                      },
-                      body: JSON.stringify({
-                        orderId: result.order_id
-                      })
-                    });
-
-                    const verifyResult = await verifyResponse.json();
-
-                    console.log('🔍 Verification result:', verifyResult);
-
-                    if (verifyResult.success && verifyResult.payment_status === 'completed') {
-                      // Payment verified successfully
-                      setWaitingForPayment(false);
-                      setShowAddOrderModal(false);
-                      setManualOrder({
-                        customerName: '',
-                        customerPhone: '',
-                        tableNumber: '',
-                        customerNote: '',
-                        paymentMethod: 'cash',
-                        items: []
-                      });
-                      alert('Payment completed successfully! Order has been confirmed.');
-                      refreshOrders();
-                    } else if (verifyResult.success && verifyResult.payment_status === 'pending') {
-                      // Payment is still pending, wait a bit and check again
-                      console.log('⏳ Payment pending, checking again in 2 seconds...');
-                      await new Promise(resolve => setTimeout(resolve, 2000));
-
-                      // Check again
-                      const recheckResponse = await fetch('/api/verify-payment', {
-                        method: 'POST',
-                        headers: {
-                          'Content-Type': 'application/json',
-                        },
-                        body: JSON.stringify({
-                          orderId: result.order_id
-                        })
-                      });
-
-                      const recheckResult = await recheckResponse.json();
-                      console.log('🔍 Recheck result:', recheckResult);
-
-                      if (recheckResult.success && recheckResult.payment_status === 'completed') {
-                        setWaitingForPayment(false);
-                        setShowAddOrderModal(false);
-                        setManualOrder({
-                          customerName: '',
-                          customerPhone: '',
-                          tableNumber: '',
-                          customerNote: '',
-                          paymentMethod: 'cash',
-                          items: []
-                        });
-                        alert('Payment completed successfully! Order has been confirmed.');
-                        refreshOrders();
-                      } else {
-                        throw new Error('Payment verification still pending');
-                      }
-                    } else {
-                      throw new Error(verifyResult.error || 'Payment verification failed');
-                    }
-                  } catch (error) {
-                    console.error('Payment verification error:', error);
-                    setWaitingForPayment(false);
-                    alert('Payment verification failed. The order has been created but payment status is unclear. Please check the order details.');
-                    setShowAddOrderModal(false);
-                    refreshOrders();
-                  }
-                },
-                modal: {
-                  ondismiss: function () {
-                    console.log('❌ Payment cancelled by user');
-                    setWaitingForPayment(false);
-                    setIsCreatingOrder(false);
-                    // Don't close the modal, let user try again or cancel
-                  }
-                },
-                theme: {
-                  color: '#3B82F6'
-                }
-              };
-
-              const razorpay = new (window as any).Razorpay(options);
-              razorpay.open();
-            } else {
-              // Razorpay not loaded yet, show error
-              throw new Error('Payment system not ready. Please refresh the page and try again.');
-            }
-
-            setPaymentOrderId(null);
           }
         }
       }

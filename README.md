@@ -14,7 +14,7 @@ A modern, full-stack restaurant management platform built with Next.js 14, TypeS
 - 📊 Real-time dashboard with analytics
 - 🍽️ Menu management with quantity options
 - 📦 Inventory tracking with recipe-based deduction
-- 💳 Integrated payment processing (Razorpay)
+- 💳 Cash payment support
 - 📱 Real-time order notifications
 - 🎯 Offers and discount management
 - 📈 Revenue analytics and reporting
@@ -24,7 +24,7 @@ A modern, full-stack restaurant management platform built with Next.js 14, TypeS
 ### For Customers
 - 🔍 Browse restaurant menus
 - 🛒 Place orders (dine-in & online)
-- 💰 Online payment via Razorpay
+- 💰 Cash payment
 - 📄 Digital invoices
 - 📍 Order tracking
 
@@ -41,7 +41,7 @@ A modern, full-stack restaurant management platform built with Next.js 14, TypeS
 - **Backend:** Next.js API Routes
 - **Database:** Supabase (PostgreSQL)
 - **Authentication:** Supabase Auth + Custom Restaurant Auth
-- **Payment:** Razorpay
+- **Payment:** Cash only
 - **Image Storage:** Supabase Storage
 - **Email:** Nodemailer (Gmail)
 - **State Management:** React Query, Context API
@@ -79,7 +79,6 @@ Main-ServeNow/
 
 - Node.js 18+ and npm
 - Supabase account (with Storage bucket configured)
-- Razorpay account (for payments)
 - Gmail account (for emails)
 
 ### Installation
@@ -191,14 +190,9 @@ The app can be deployed to any platform supporting Next.js:
 - Access: `restaurants.servenow.in` or `/auth/restaurant-login`
 - Credentials stored in `restaurants` table
 
-## 💳 Payment Integration
+## 💳 Payment
 
-Razorpay is integrated for online payments:
-
-1. Restaurant configures credentials in settings
-2. Credentials are encrypted and stored
-3. Customers can pay online during checkout
-4. Webhooks handle payment verification
+The system currently supports cash payments only. Orders are created and tracked without online payment processing.
 
 ## 📊 Database Schema
 
@@ -256,11 +250,6 @@ npm start
 - Check DNS propagation
 - Verify Vercel domain settings
 - Clear browser cache
-
-**Payment errors**
-- Verify Razorpay credentials
-- Check encryption key
-- Review API logs
 
 **Database errors**
 - Run migrations
@@ -320,7 +309,6 @@ Built with:
 - Supabase
 - Tailwind CSS
 - Radix UI
-- Razorpay
 - Cloudinary
 
 ---
