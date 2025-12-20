@@ -121,10 +121,22 @@ export default function OrdersManagementPage() {
     customerName: '',
     customerPhone: '',
     tableNumber: '',
+    seatNumber: '',
     customerNote: '',
     paymentMethod: 'cash' as 'cash' | 'online',
     items: [] as { menuItem: MenuItem; quantity: number; selectedOption?: any; price: number }[]
   });
+
+  // Table and seat selection for manual orders
+  const [availableTablesForOrder, setAvailableTablesForOrder] = useState<Array<{id: string, table_number: string, seating_capacity: number, status: string}>>([])
+  const [loadingTablesForOrder, setLoadingTablesForOrder] = useState(false)
+  const [selectedTableForOrder, setSelectedTableForOrder] = useState<string>('')
+  const [availableSeatsForOrder, setAvailableSeatsForOrder] = useState<number[]>([])
+  const [loadingSeatsForOrder, setLoadingSeatsForOrder] = useState(false)
+  
+  // Menu category filter for manual orders
+  const [selectedMenuCategory, setSelectedMenuCategory] = useState<string>('all')
+  const [menuSearchQuery, setMenuSearchQuery] = useState<string>('')
 
   // Payment waiting state
   const [waitingForPayment, setWaitingForPayment] = useState(false);
@@ -260,6 +272,62 @@ export default function OrdersManagementPage() {
     }
   }, [user?.restaurantId]);
 
+  // Fetch available tables when manual order modal opens
+  useEffect(() => {
+    const fetchTablesForOrder = async () => {
+      if (!showAddOrderModal || !user?.restaurantId) return;
+      
+      setLoadingTablesForOrder(true);
+      try {
+        const response = await fetch(`/api/restaurant/tables?restaurant_id=${user.restaurantId}`);
+        if (response.ok) {
+          const data = await response.json();
+          // Show available and partially occupied tables
+          const availableTables = data.tables.filter((t: any) => 
+            t.status === 'AVAILABLE' || t.status === 'PARTIALLY_OCCUPIED'
+          );
+          setAvailableTablesForOrder(availableTables);
+        }
+      } catch (error) {
+        console.error('Error fetching tables:', error);
+      } finally {
+        setLoadingTablesForOrder(false);
+      }
+    };
+
+    fetchTablesForOrder();
+  }, [showAddOrderModal, user?.restaurantId]);
+
+  // Fetch available seats when table is selected
+  const handleTableSelectionForOrder = async (tableId: string, tableNumber: string) => {
+    setSelectedTableForOrder(tableId);
+    setManualOrder(prev => ({ ...prev, tableNumber, seatNumber: '' }));
+    
+    if (!tableId) {
+      setAvailableSeatsForOrder([]);
+      return;
+    }
+
+    setLoadingSeatsForOrder(true);
+    try {
+      const response = await fetch(`/api/restaurant/tables/${tableId}/seats`);
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success && data.availability?.seats) {
+          // Get only available seat numbers
+          const availableSeats = data.availability.seats
+            .filter((seat: any) => seat.status === 'AVAILABLE')
+            .map((seat: any) => seat.seat_number);
+          setAvailableSeatsForOrder(availableSeats);
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching seats:', error);
+    } finally {
+      setLoadingSeatsForOrder(false);
+    }
+  };
+
   // Function to request notification permission (simplified)
   const requestNotificationPermission = async () => {
     try {
@@ -380,7 +448,7 @@ export default function OrdersManagementPage() {
           customer_phone: manualOrder.customerPhone,
           table_number: manualOrder.tableNumber,
           customer_note: manualOrder.customerNote || null,
-          payment_method: 'cash', // Cash payment method
+          payment_method: null, // Payment method will be selected when order is completed
           items: manualOrder.items.map(item => ({
             dish_id: item.menuItem.id,
             dish_name: item.menuItem.name + (item.selectedOption ? ` (${item.selectedOption.label})` : ''),
@@ -391,37 +459,45 @@ export default function OrdersManagementPage() {
             quantity_option_label: item.selectedOption?.label || null
           })),
           total_amount: totalAmount,
+          subtotal: totalAmount,
+          seat_number: manualOrder.seatNumber, // Include for API
           status: 'pending',
-          payment_status: 'completed', // Cash orders are paid immediately
+          payment_status: 'pending', // Payment will be collected when order is completed
           unique_order_id: uniqueOrderId,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
         };
 
-        // Insert cash order into database
-        const { data, error } = await supabase
-          .from('orders')
-          .insert([orderData])
-          .select()
-          .single();
+        // Use the API endpoint instead of direct database insert to handle seat reservation
+        const response = await fetch('/api/create-cash-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...orderData,
+            order_type: 'dine_in'
+          })
+        });
 
-        if (error) {
-          throw new Error(`Failed to create cash order: ${error.message}`);
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || 'Failed to create order');
         }
+
+        const result = await response.json();
 
         // Reset form and close modal
         setManualOrder({
           customerName: '',
           customerPhone: '',
           tableNumber: '',
+          seatNumber: '',
           customerNote: '',
           paymentMethod: 'cash',
           items: []
         });
+        setSelectedTableForOrder('');
+        setAvailableSeatsForOrder([]);
         setShowAddOrderModal(false);
-
-        // Show success message
-        alert('Manual order created successfully! Payment marked as completed (Cash).');
 
         // Refresh orders
         refreshOrders();
@@ -1423,18 +1499,72 @@ export default function OrdersManagementPage() {
                         placeholder="Enter phone number"
                       />
                     </div>
+                  </div>
+
+                  {/* Table and Seat Selection */}
+                  <div className="space-y-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Table Number *
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Select Table *
                       </label>
-                      <input
-                        type="text"
-                        value={manualOrder.tableNumber}
-                        onChange={(e) => setManualOrder(prev => ({ ...prev, tableNumber: e.target.value }))}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Enter table number"
-                      />
+                      {loadingTablesForOrder ? (
+                        <div className="text-sm text-gray-500">Loading tables...</div>
+                      ) : availableTablesForOrder.length === 0 ? (
+                        <div className="text-sm text-gray-500">No tables available. Please configure tables first.</div>
+                      ) : (
+                        <div className="grid grid-cols-3 gap-2">
+                          {availableTablesForOrder.map((table) => (
+                            <button
+                              key={table.id}
+                              type="button"
+                              onClick={() => handleTableSelectionForOrder(table.id, table.table_number)}
+                              className={`p-3 border-2 rounded-lg text-center transition-all ${
+                                selectedTableForOrder === table.id
+                                  ? 'border-purple-500 bg-purple-50'
+                                  : 'border-gray-200 hover:border-gray-300'
+                              }`}
+                            >
+                              <div className="font-medium">Table {table.table_number}</div>
+                              <div className="text-xs text-gray-500">{table.seating_capacity} seats</div>
+                              {table.status === 'PARTIALLY_OCCUPIED' && (
+                                <div className="text-xs text-orange-600 mt-1">Partially occupied</div>
+                              )}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
+
+                    {/* Seat Selection */}
+                    {selectedTableForOrder && (
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Select Seat *
+                        </label>
+                        {loadingSeatsForOrder ? (
+                          <div className="text-sm text-gray-500">Loading seats...</div>
+                        ) : availableSeatsForOrder.length === 0 ? (
+                          <div className="text-sm text-orange-600">No seats available at this table</div>
+                        ) : (
+                          <div className="grid grid-cols-4 gap-2">
+                            {availableSeatsForOrder.map((seatNum) => (
+                              <button
+                                key={seatNum}
+                                type="button"
+                                onClick={() => setManualOrder(prev => ({ ...prev, seatNumber: seatNum.toString() }))}
+                                className={`p-3 border-2 rounded-lg text-center transition-all ${
+                                  manualOrder.seatNumber === seatNum.toString()
+                                    ? 'border-purple-500 bg-purple-50'
+                                    : 'border-gray-200 hover:border-gray-300'
+                                }`}
+                              >
+                                <div className="font-medium">Seat {seatNum}</div>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* Customer Note */}
@@ -1455,182 +1585,168 @@ export default function OrdersManagementPage() {
                     </p>
                   </div>
 
-                  {/* Payment Method Selection - Only for Online Orders */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-3">
-                      Payment Method *
-                    </label>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div
-                        onClick={() => setManualOrder(prev => ({ ...prev, paymentMethod: 'cash' }))}
-                        className={`cursor-pointer border-2 rounded-lg p-4 transition-all ${manualOrder.paymentMethod === 'cash'
-                          ? 'border-purple-500 bg-purple-50'
-                          : 'border-gray-200 hover:border-gray-300'
-                          }`}
-                      >
-                        <div className="flex items-center justify-center mb-2">
-                          <span className="text-3xl">🍽️</span>
-                        </div>
-                        <div className="text-center">
-                          <h3 className="font-medium text-gray-900">Dine-In Order</h3>
-                          <p className="text-sm text-gray-600 mt-1">Pay later at counter</p>
-                          {manualOrder.paymentMethod === 'cash' && (
-                            <div className="mt-2 flex items-center justify-center">
-                              <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                              <span className="text-xs text-purple-600 ml-1 font-medium">Selected</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      <div
-                        onClick={() => setManualOrder(prev => ({ ...prev, paymentMethod: 'online' }))}
-                        className={`cursor-pointer border-2 rounded-lg p-4 transition-all ${manualOrder.paymentMethod === 'online'
-                          ? 'border-purple-500 bg-purple-50'
-                          : 'border-gray-200 hover:border-gray-300'
-                          }`}
-                      >
-                        <div className="flex items-center justify-center mb-2">
-                          <span className="text-3xl">💳</span>
-                        </div>
-                        <div className="text-center">
-                          <h3 className="font-medium text-gray-900">Online Payment</h3>
-                          <p className="text-sm text-gray-600 mt-1">Pay now via gateway</p>
-                          {manualOrder.paymentMethod === 'online' && (
-                            <div className="mt-2 flex items-center justify-center">
-                              <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                              <span className="text-xs text-purple-600 ml-1 font-medium">Selected</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Payment Method Info */}
-                    <div className="mt-3 p-3 bg-gray-50 rounded-lg">
-                      {manualOrder.paymentMethod === 'cash' ? (
-                        <div className="flex items-start gap-2">
-                          <span className="text-green-600 mt-0.5">✅</span>
-                          <div>
-                            <p className="text-sm font-medium text-gray-900">Dine-In Order Selected</p>
-                            <p className="text-xs text-gray-600 mt-1">
-                              Order will be created without payment. Select payment method (Cash/UPI/Card) when completing the order after customer finishes eating.
-                            </p>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="flex items-start gap-2">
-                          <span className="text-blue-600 mt-0.5">ℹ️</span>
-                          <div>
-                            <p className="text-sm font-medium text-gray-900">Online Payment Selected</p>
-                            <p className="text-xs text-gray-600 mt-1">
-                              Customer will complete payment online now. A 2.4% payment gateway charge will be added. Order will be pending until payment is confirmed.
-                            </p>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
                   {/* Menu Items Selection */}
                   <div>
                     <h3 className="text-lg font-medium text-gray-900 mb-4">Select Menu Items</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-60 overflow-y-auto">
-                      {menuItems.map((item) => {
-                        const hasQuantityOptions = item.has_quantity_options && item.quantity_options && item.quantity_options.length > 0;
+                    
+                    {/* Search Bar */}
+                    <div className="mb-4">
+                      <div className="relative">
+                        <input
+                          type="text"
+                          value={menuSearchQuery}
+                          onChange={(e) => setMenuSearchQuery(e.target.value)}
+                          placeholder="Search menu items..."
+                          className="w-full px-4 py-2 pl-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        />
+                        <svg
+                          className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                          />
+                        </svg>
+                      </div>
+                    </div>
 
-                        if (hasQuantityOptions) {
-                          // Render item with quantity options
-                          return (
-                            <div key={item.id} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
-                              <div className="mb-3">
-                                <h4 className="font-medium text-gray-900">{item.name}</h4>
-                                {item.dish_type && (
-                                  <span className="inline-block px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full mt-1">
-                                    {item.dish_type}
-                                  </span>
-                                )}
-                              </div>
-                              {/* Quantity Options */}
-                              <div className="space-y-2">
-                                {item.quantity_options?.sort((a: any, b: any) => a.sort_order - b.sort_order).map((option: any) => {
-                                  const itemKey = `${item.id}-${option.id}`;
-                                  const orderItem = manualOrder.items.find(orderItem => {
-                                    const existingKey = orderItem.selectedOption ? `${orderItem.menuItem.id}-${orderItem.selectedOption.id}` : orderItem.menuItem.id;
-                                    return existingKey === itemKey;
-                                  });
-                                  const quantity = orderItem?.quantity || 0;
+                    {/* Category Filter Tabs */}
+                    <div className="mb-4 flex flex-wrap gap-2">
+                      <button
+                        onClick={() => setSelectedMenuCategory('all')}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                          selectedMenuCategory === 'all'
+                            ? 'bg-purple-600 text-white'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                      >
+                        All Items
+                      </button>
+                      {Array.from(new Set(menuItems.map(item => item.dish_type || 'Other'))).map((category) => (
+                        <button
+                          key={category}
+                          onClick={() => setSelectedMenuCategory(category)}
+                          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                            selectedMenuCategory === category
+                              ? 'bg-purple-600 text-white'
+                              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                          }`}
+                        >
+                          {category}
+                        </button>
+                      ))}
+                    </div>
 
-                                  return (
-                                    <div key={option.id} className="flex items-center justify-between bg-gray-50 rounded-lg p-2">
-                                      <div className="flex-1">
-                                        <span className="text-sm font-medium text-gray-700">{option.label}</span>
-                                        <span className="text-sm text-green-600 ml-2">₹{option.price.toFixed(2)}</span>
-                                      </div>
-                                      <div className="flex items-center gap-2">
-                                        <button
-                                          onClick={() => removeItemFromManualOrder(item.id, option.id)}
-                                          className="w-7 h-7 bg-red-100 text-red-600 rounded-full flex items-center justify-center hover:bg-red-200 transition-colors text-sm"
-                                          disabled={quantity === 0}
-                                        >
-                                          -
-                                        </button>
-                                        <span className="w-6 text-center font-medium text-sm">
-                                          {quantity}
-                                        </span>
-                                        <button
-                                          onClick={() => addItemToManualOrder(item, option)}
-                                          className="w-7 h-7 bg-green-100 text-green-600 rounded-full flex items-center justify-center hover:bg-green-200 transition-colors text-sm"
-                                        >
-                                          +
-                                        </button>
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          );
-                        } else {
-                          // Render regular item without quantity options
-                          const orderItem = manualOrder.items.find(orderItem => orderItem.menuItem.id === item.id);
-                          const quantity = orderItem?.quantity || 0;
+                    {/* Menu Items Grid */}
+                    <div className="max-h-96 overflow-y-auto">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {menuItems
+                          .filter(item => {
+                            // Filter by category
+                            const categoryMatch = selectedMenuCategory === 'all' || (item.dish_type || 'Other') === selectedMenuCategory;
+                            // Filter by search query
+                            const searchMatch = !menuSearchQuery || 
+                              item.name.toLowerCase().includes(menuSearchQuery.toLowerCase()) ||
+                              (item.dish_type || '').toLowerCase().includes(menuSearchQuery.toLowerCase());
+                            return categoryMatch && searchMatch;
+                          })
+                          .map((item) => {
+                            const hasQuantityOptions = item.has_quantity_options && item.quantity_options && item.quantity_options.length > 0;
 
-                          return (
-                            <div key={item.id} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
-                              <div className="flex items-center justify-between">
-                                <div className="flex-1">
-                                  <h4 className="font-medium text-gray-900">{item.name}</h4>
-                                  <p className="text-sm text-gray-600">₹{item.price.toFixed(2)}</p>
-                                  {item.dish_type && (
-                                    <span className="inline-block px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full mt-1">
-                                      {item.dish_type}
+                            if (hasQuantityOptions) {
+                              // Render item with quantity options
+                              return (
+                                <div key={item.id} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow bg-white">
+                                  <div className="mb-3">
+                                    <h4 className="font-medium text-gray-900">{item.name}</h4>
+                                    <span className="inline-block px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded-full mt-1">
+                                      {item.dish_type || 'Other'}
                                     </span>
-                                  )}
+                                  </div>
+                                  {/* Quantity Options */}
+                                  <div className="space-y-2">
+                                    {item.quantity_options?.sort((a: any, b: any) => a.sort_order - b.sort_order).map((option: any) => {
+                                      const itemKey = `${item.id}-${option.id}`;
+                                      const orderItem = manualOrder.items.find(orderItem => {
+                                        const existingKey = orderItem.selectedOption ? `${orderItem.menuItem.id}-${orderItem.selectedOption.id}` : orderItem.menuItem.id;
+                                        return existingKey === itemKey;
+                                      });
+                                      const quantity = orderItem?.quantity || 0;
+
+                                      return (
+                                        <div key={option.id} className="flex items-center justify-between bg-gray-50 rounded-lg p-2">
+                                          <div className="flex-1">
+                                            <span className="text-sm font-medium text-gray-700">{option.label}</span>
+                                            <span className="text-sm text-green-600 ml-2">₹{option.price.toFixed(2)}</span>
+                                          </div>
+                                          <div className="flex items-center gap-2">
+                                            <button
+                                              onClick={() => removeItemFromManualOrder(item.id, option.id)}
+                                              className="w-7 h-7 bg-red-100 text-red-600 rounded-full flex items-center justify-center hover:bg-red-200 transition-colors text-sm"
+                                              disabled={quantity === 0}
+                                            >
+                                              -
+                                            </button>
+                                            <span className="w-6 text-center font-medium text-sm">
+                                              {quantity}
+                                            </span>
+                                            <button
+                                              onClick={() => addItemToManualOrder(item, option)}
+                                              className="w-7 h-7 bg-green-100 text-green-600 rounded-full flex items-center justify-center hover:bg-green-200 transition-colors text-sm"
+                                            >
+                                              +
+                                            </button>
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
                                 </div>
-                                <div className="flex items-center gap-2">
-                                  <button
-                                    onClick={() => removeItemFromManualOrder(item.id)}
-                                    className="w-8 h-8 bg-red-100 text-red-600 rounded-full flex items-center justify-center hover:bg-red-200 transition-colors"
-                                    disabled={quantity === 0}
-                                  >
-                                    -
-                                  </button>
-                                  <span className="w-8 text-center font-medium">
-                                    {quantity}
-                                  </span>
-                                  <button
-                                    onClick={() => addItemToManualOrder(item)}
-                                    className="w-8 h-8 bg-green-100 text-green-600 rounded-full flex items-center justify-center hover:bg-green-200 transition-colors"
-                                  >
-                                    +
-                                  </button>
+                              );
+                            } else {
+                              // Render regular item without quantity options
+                              const orderItem = manualOrder.items.find(orderItem => orderItem.menuItem.id === item.id);
+                              const quantity = orderItem?.quantity || 0;
+
+                              return (
+                                <div key={item.id} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow bg-white">
+                                  <div className="flex items-center justify-between">
+                                    <div className="flex-1">
+                                      <h4 className="font-medium text-gray-900">{item.name}</h4>
+                                      <p className="text-sm text-green-600 font-medium">₹{item.price.toFixed(2)}</p>
+                                      <span className="inline-block px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded-full mt-1">
+                                        {item.dish_type || 'Other'}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      <button
+                                        onClick={() => removeItemFromManualOrder(item.id)}
+                                        className="w-8 h-8 bg-red-100 text-red-600 rounded-full flex items-center justify-center hover:bg-red-200 transition-colors"
+                                        disabled={quantity === 0}
+                                      >
+                                        -
+                                      </button>
+                                      <span className="w-8 text-center font-medium">
+                                        {quantity}
+                                      </span>
+                                      <button
+                                        onClick={() => addItemToManualOrder(item)}
+                                        className="w-8 h-8 bg-green-100 text-green-600 rounded-full flex items-center justify-center hover:bg-green-200 transition-colors"
+                                      >
+                                        +
+                                      </button>
+                                    </div>
+                                  </div>
                                 </div>
-                              </div>
-                            </div>
-                          );
-                        }
-                      })}
+                              );
+                            }
+                          })}
+                      </div>
                     </div>
                   </div>
 
@@ -1663,22 +1779,6 @@ export default function OrdersManagementPage() {
                           <div className="flex justify-between font-semibold pt-1 border-t">
                             <span>Total:</span>
                             <span>₹{getManualOrderTotal().toFixed(2)}</span>
-                          </div>
-                          <div className="flex justify-between text-sm text-gray-600 mt-1">
-                            <span>Payment Method:</span>
-                            <span className="flex items-center gap-1">
-                              {manualOrder.paymentMethod === 'cash' ? (
-                                <>
-                                  <span>💵</span>
-                                  <span>Cash</span>
-                                </>
-                              ) : (
-                                <>
-                                  <span>💳</span>
-                                  <span>Online</span>
-                                </>
-                              )}
-                            </span>
                           </div>
                         </div>
                       </div>
