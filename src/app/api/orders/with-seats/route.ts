@@ -57,17 +57,19 @@ export async function POST(request: NextRequest) {
       }
 
       let itemPrice = menuItem.price
+      let quantityOptionLabel = null
 
       // Check for quantity option
       if (item.quantity_option_id) {
         const { data: quantityOption, error: optionError } = await supabaseServer
           .from('quantity_options')
-          .select('price')
+          .select('price, label')
           .eq('id', item.quantity_option_id)
           .single()
 
         if (!optionError && quantityOption) {
           itemPrice = quantityOption.price
+          quantityOptionLabel = quantityOption.label
         }
       }
 
@@ -75,11 +77,13 @@ export async function POST(request: NextRequest) {
       totalAmount += itemTotal
 
       orderItems.push({
-        menu_item_id: item.menu_item_id,
+        dish_id: item.menu_item_id,
+        dish_name: menuItem.name,
         quantity: item.quantity,
         quantity_option_id: item.quantity_option_id || null,
+        quantity_option_label: quantityOptionLabel,
         price: itemPrice,
-        subtotal: itemTotal
+        total: itemTotal
       })
     }
 
@@ -162,6 +166,32 @@ export async function POST(request: NextRequest) {
         { success: false, error: seatReservation.error || 'Failed to reserve seats' },
         { status: 400 }
       )
+    }
+
+    // Create edit log for initial order creation
+    try {
+      const { error: logError } = await supabaseServer
+        .from('order_edit_logs')
+        .insert({
+          order_id: order.id,
+          restaurant_id: restaurant_id,
+          editor_name: waiterName || customer_name || 'Customer',
+          edit_type: 'order_created',
+          description: `Order created with ${orderItems.length} item${orderItems.length !== 1 ? 's' : ''}`,
+          old_value: null,
+          new_value: {
+            items: orderItems,
+            customer_name: customer_name,
+            total_amount: totalAmount,
+            order_type: 'dine_in'
+          }
+        })
+      
+      if (logError) {
+        console.error('Failed to create order creation log:', logError)
+      }
+    } catch (logError) {
+      console.error('Exception creating order creation log:', logError)
     }
 
     return NextResponse.json({

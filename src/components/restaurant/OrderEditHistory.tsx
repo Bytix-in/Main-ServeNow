@@ -27,7 +27,6 @@ export default function OrderEditHistory({ orderId, orderNumber }: OrderEditHist
     try {
       setIsLoading(true)
       
-      // Note: This endpoint needs to be created for restaurant owners
       const response = await fetch(`/api/restaurant/orders/${orderId}/history`)
       const data = await response.json()
 
@@ -142,24 +141,171 @@ export default function OrderEditHistory({ orderId, orderNumber }: OrderEditHist
                             {/* Show details if available */}
                             {(log.old_value || log.new_value) && (
                               <div className="mt-3 pt-3 border-t border-gray-200">
-                                <div className="grid grid-cols-2 gap-4 text-xs">
-                                  {log.old_value && (
-                                    <div>
-                                      <p className="text-gray-500 font-medium mb-1">Before:</p>
-                                      <pre className="bg-white p-2 rounded border border-gray-200 overflow-x-auto">
-                                        {JSON.stringify(log.old_value, null, 2)}
-                                      </pre>
+                                {/* For item changes, show only what changed */}
+                                {(log.edit_type === 'add_item' || log.edit_type === 'remove_item' || log.edit_type === 'quantity_change') && (
+                                  <div className="space-y-2">
+                                    {/* Calculate the difference between old and new items */}
+                                    {(() => {
+                                      const oldItems = log.old_value?.items || [];
+                                      const newItems = log.new_value?.items || [];
+                                      
+                                      // Find added items (in new but not in old, or with different quantity)
+                                      const addedOrChanged = newItems.filter((newItem: any) => {
+                                        const oldItem = oldItems.find((old: any) => 
+                                          (old.name || old.dish_name) === (newItem.name || newItem.dish_name)
+                                        );
+                                        if (!oldItem) return true; // Item was added
+                                        // Check if quantity changed
+                                        return (oldItem.quantity || oldItem.qty || 0) !== (newItem.quantity || newItem.qty || 0);
+                                      });
+                                      
+                                      // Find removed items (in old but not in new)
+                                      const removed = oldItems.filter((oldItem: any) => {
+                                        return !newItems.find((newItem: any) => 
+                                          (oldItem.name || oldItem.dish_name) === (newItem.name || newItem.dish_name)
+                                        );
+                                      });
+                                      
+                                      return (
+                                        <>
+                                          {/* Show added or changed items */}
+                                          {addedOrChanged.length > 0 && (
+                                            <div>
+                                              <p className="text-xs font-medium text-green-600 mb-2">
+                                                {log.edit_type === 'add_item' ? 'Added:' : 
+                                                 log.edit_type === 'quantity_change' ? 'Changed:' : 'Updated:'}
+                                              </p>
+                                              <div className="space-y-1">
+                                                {addedOrChanged.map((item: any, idx: number) => {
+                                                  const oldItem = oldItems.find((old: any) => 
+                                                    (old.name || old.dish_name) === (item.name || item.dish_name)
+                                                  );
+                                                  const oldQty = oldItem ? (oldItem.quantity || oldItem.qty || 0) : 0;
+                                                  const newQty = item.quantity || item.qty || 1;
+                                                  
+                                                  return (
+                                                    <div key={idx} className="flex items-center justify-between text-xs bg-green-50 p-2 rounded border border-green-200">
+                                                      <span className="font-medium text-green-900">{item.name || item.dish_name || 'Item'}</span>
+                                                      <div className="flex items-center gap-3">
+                                                        {oldQty > 0 && oldQty !== newQty ? (
+                                                          <span className="text-gray-500">
+                                                            Qty: <span className="line-through">{oldQty}</span> → <span className="font-medium text-green-700">{newQty}</span>
+                                                          </span>
+                                                        ) : (
+                                                          <span className="text-green-700">Qty: {newQty}</span>
+                                                        )}
+                                                        {item.price && (
+                                                          <span className="font-medium text-green-600">
+                                                            ₹{typeof item.price === 'number' ? item.price.toFixed(2) : item.price}
+                                                          </span>
+                                                        )}
+                                                      </div>
+                                                    </div>
+                                                  );
+                                                })}
+                                              </div>
+                                            </div>
+                                          )}
+                                          
+                                          {/* Show removed items */}
+                                          {removed.length > 0 && (
+                                            <div>
+                                              <p className="text-xs font-medium text-red-600 mb-2">Removed:</p>
+                                              <div className="space-y-1">
+                                                {removed.map((item: any, idx: number) => (
+                                                  <div key={idx} className="flex items-center justify-between text-xs bg-red-50 p-2 rounded border border-red-200">
+                                                    <span className="font-medium text-red-900 line-through">{item.name || item.dish_name || 'Item'}</span>
+                                                    <div className="flex items-center gap-3">
+                                                      <span className="text-red-700">Qty: {item.quantity || item.qty || 1}</span>
+                                                      {item.price && (
+                                                        <span className="text-red-600">
+                                                          ₹{typeof item.price === 'number' ? item.price.toFixed(2) : item.price}
+                                                        </span>
+                                                      )}
+                                                    </div>
+                                                  </div>
+                                                ))}
+                                              </div>
+                                            </div>
+                                          )}
+                                        </>
+                                      );
+                                    })()}
+                                  </div>
+                                )}
+
+                                {/* For status changes, show status transition */}
+                                {log.edit_type === 'status_change' && (
+                                  <div className="flex items-center gap-3 text-sm">
+                                    <div className="flex-1">
+                                      <p className="text-xs text-gray-500 mb-1">Previous Status:</p>
+                                      <span className="inline-block px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
+                                        {log.old_value?.status || 'Unknown'}
+                                      </span>
                                     </div>
-                                  )}
-                                  {log.new_value && (
-                                    <div>
-                                      <p className="text-gray-500 font-medium mb-1">After:</p>
-                                      <pre className="bg-white p-2 rounded border border-gray-200 overflow-x-auto">
-                                        {JSON.stringify(log.new_value, null, 2)}
-                                      </pre>
+                                    <div className="text-gray-400">→</div>
+                                    <div className="flex-1">
+                                      <p className="text-xs text-gray-500 mb-1">New Status:</p>
+                                      <span className="inline-block px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700">
+                                        {log.new_value?.status || 'Unknown'}
+                                      </span>
                                     </div>
-                                  )}
-                                </div>
+                                  </div>
+                                )}
+
+                                {/* For order creation, show items only */}
+                                {log.edit_type === 'order_created' && log.new_value && (
+                                  <div>
+                                    {/* Show items */}
+                                    {log.new_value.items && log.new_value.items.length > 0 && (
+                                      <div>
+                                        <p className="text-xs font-medium text-gray-600 mb-2">Items:</p>
+                                        <div className="space-y-1">
+                                          {log.new_value.items.map((item: any, idx: number) => (
+                                            <div key={idx} className="flex items-center justify-between text-xs bg-blue-50 p-2 rounded border border-blue-200">
+                                              <div className="flex-1">
+                                                <span className="font-medium text-blue-900">{item.dish_name || item.name || 'Item'}</span>
+                                                {item.quantity_option_label && (
+                                                  <span className="text-blue-600 text-xs ml-2">({item.quantity_option_label})</span>
+                                                )}
+                                              </div>
+                                              <div className="flex items-center gap-3">
+                                                <span className="text-blue-700">Qty: {item.quantity || 1}</span>
+                                                {item.price && (
+                                                  <span className="font-medium text-blue-600">
+                                                    ₹{typeof item.price === 'number' ? item.price.toFixed(2) : item.price}
+                                                  </span>
+                                                )}
+                                              </div>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+
+                                {/* Fallback: show raw JSON only if no specific handler above */}
+                                {!['add_item', 'remove_item', 'quantity_change', 'status_change', 'order_created'].includes(log.edit_type) && (
+                                  <div className="grid grid-cols-2 gap-4 text-xs">
+                                    {log.old_value && (
+                                      <div>
+                                        <p className="text-gray-500 font-medium mb-1">Before:</p>
+                                        <pre className="bg-white p-2 rounded border border-gray-200 overflow-x-auto">
+                                          {JSON.stringify(log.old_value, null, 2)}
+                                        </pre>
+                                      </div>
+                                    )}
+                                    {log.new_value && (
+                                      <div>
+                                        <p className="text-gray-500 font-medium mb-1">After:</p>
+                                        <pre className="bg-white p-2 rounded border border-gray-200 overflow-x-auto">
+                                          {JSON.stringify(log.new_value, null, 2)}
+                                        </pre>
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
                               </div>
                             )}
                           </div>
