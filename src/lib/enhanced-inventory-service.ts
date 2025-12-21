@@ -611,6 +611,13 @@ export class EnhancedInventoryService {
 
     for (const item of orderItems) {
       try {
+        // Validate item has menu_item_id
+        if (!item.menu_item_id) {
+          result.errors.push(`Item missing menu_item_id: ${JSON.stringify(item)}`)
+          result.success = false
+          continue
+        }
+
         // Determine multiplier and portion label with multiple fallback strategies
         let multiplier = 1.0
         let portion: any = null

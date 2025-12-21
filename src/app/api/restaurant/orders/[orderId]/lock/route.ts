@@ -104,40 +104,82 @@ export async function POST(
     }
 
     // Step 6: Deduct inventory for completed order using enhanced service
+    // Only deduct if this is a dine-in order and inventory hasn't been deducted yet
     try {
-      const { EnhancedInventoryService } = await import('@/lib/enhanced-inventory-service')
-      const inventoryService = new EnhancedInventoryService()
-      
-      // Parse order items
-      let orderItems = []
-      if (typeof order.items === 'string') {
-        try {
-          orderItems = JSON.parse(order.items)
-        } catch (parseError) {
-          console.error('❌ Failed to parse order items:', parseError)
-          orderItems = []
-        }
-      } else if (Array.isArray(order.items)) {
-        orderItems = order.items
+      // Check if inventory has already been deducted for this order
+      const { data: existingDeductions, error: checkError } = await supabaseAdmin
+        .from('inventory_deduction_log')
+        .select('id')
+        .eq('order_id', orderId)
+        .limit(1)
+
+      if (checkError) {
+        console.error('Error checking existing deductions:', checkError)
       }
 
-      if (orderItems.length > 0) {
-        const deductionResult = await inventoryService.deductInventoryForOrder(
-          orderId,
-          restaurant_id,
-          orderItems
-        )
-        
-        if (!deductionResult.success) {
-          // Inventory deduction had errors
-        }
-        // Inventory deduction completed successfully
+      const alreadyDeducted = existingDeductions && existingDeductions.length > 0
+
+      if (alreadyDeducted) {
+        console.log('Inventory already deducted for order:', orderId)
       } else {
-        console.warn('⚠️ No order items found to deduct inventory')
+        // Inventory not yet deducted, proceed with deduction
+        const { EnhancedInventoryService } = await import('@/lib/enhanced-inventory-service')
+        const inventoryService = new EnhancedInventoryService()
+        
+        // Parse order items
+        let orderItems = []
+        if (typeof order.items === 'string') {
+          try {
+            orderItems = JSON.parse(order.items)
+          } catch (parseError) {
+            console.error('Failed to parse order items:', parseError)
+            orderItems = []
+          }
+        } else if (Array.isArray(order.items)) {
+          orderItems = order.items
+        }
+
+        if (orderItems.length > 0) {
+          // Map order items to the format expected by inventory service
+          const mappedItems = orderItems.map((item: any) => {
+            // Extract menu_item_id with all possible field names
+            const menuItemId = item.menu_item_id || 
+                              item.menuItemId || 
+                              item.id || 
+                              item.dish_id || 
+                              item.dishId ||
+                              item.item_id ||
+                              item.itemId
+            
+            if (!menuItemId) {
+              console.error('Item has no menu_item_id:', Object.keys(item))
+            }
+            
+            return {
+              menu_item_id: menuItemId,
+              quantity: item.quantity || 1,
+              selected_option: item.selected_option || item.selectedOption || null,
+              quantity_option_id: item.quantity_option_id || item.quantityOptionId || null,
+              quantity_option_label: item.quantity_option_label || item.quantityOptionLabel || null,
+              portion_multiplier: item.portion_multiplier || item.portionMultiplier || null
+            }
+          })
+
+          const deductionResult = await inventoryService.deductInventoryForOrder(
+            orderId,
+            restaurant_id,
+            mappedItems
+          )
+          
+          if (!deductionResult.success) {
+            console.warn('Inventory deduction had errors:', deductionResult.errors)
+          }
+        } else {
+          console.warn('No order items found to deduct inventory')
+        }
       }
     } catch (inventoryError: any) {
-      console.error('❌ Inventory deduction error:', inventoryError)
-      console.error('❌ Error stack:', inventoryError?.stack)
+      console.error('Inventory deduction error:', inventoryError)
       // Don't fail the order lock if inventory deduction fails
     }
 
