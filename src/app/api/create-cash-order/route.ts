@@ -118,21 +118,9 @@ export async function POST(request: NextRequest) {
 
     const order = orderResult.order
 
-    // Deduct inventory (best-effort)
-    try {
-      const mappedItems = (items || []).map((i: any) => ({
-        menu_item_id: i.menu_item_id || i.menuItemId || i.id || i.dish_id, 
-        quantity: i.quantity || 1,
-        selected_option: i.selected_option || i.selectedOption
-      }))
-      
-      // Use enhanced inventory service with portion support
-      const { enhancedInventoryService } = await import('@/lib/enhanced-inventory-service')
-      await enhancedInventoryService.deductInventoryForOrder(order.id, restaurant_id, mappedItems)
-    } catch (e) {
-      console.error('[INVENTORY] Deduction exception:', e)
-      // Inventory deduction failed but order was created successfully
-    }
+    // Skip inventory deduction for ALL orders at creation time
+    // Inventory will be deducted when order is accepted/locked/completed by restaurant
+    console.log('[INVENTORY] Skipping deduction for order:', order.id, `(${order_type}) - will deduct when accepted/locked/completed`)
 
     // Reserve seat if seat_number is provided (for dine-in orders)
     if (order_type === 'dine_in' && table_number && seat_number) {

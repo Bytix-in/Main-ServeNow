@@ -123,7 +123,6 @@ export default function OrdersManagementPage() {
     tableNumber: '',
     seatNumber: '',
     customerNote: '',
-    paymentMethod: 'cash' as 'cash' | 'online',
     items: [] as { menuItem: MenuItem; quantity: number; selectedOption?: any; price: number }[]
   });
 
@@ -423,146 +422,81 @@ export default function OrdersManagementPage() {
         total + (item.price * item.quantity), 0
       );
 
-      // Calculate total amount (gateway charge removed)
-      const gatewayCharge = 0;
+      // Calculate total amount
       const totalAmount = subtotal;
 
-      if (manualOrder.paymentMethod === 'cash') {
-        // Handle cash payment - create order directly in database
-        // Generate a 6-character unique order ID (matching database constraint)
-        const generateUniqueOrderId = () => {
-          const chars = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-          let result = '';
-          for (let i = 0; i < 6; i++) {
-            result += chars.charAt(Math.floor(Math.random() * chars.length));
-          }
-          return result;
-        };
-
-        const uniqueOrderId = generateUniqueOrderId();
-
-        // Prepare order data for cash payment
-        const orderData = {
-          restaurant_id: user.restaurantId,
-          customer_name: manualOrder.customerName,
-          customer_phone: manualOrder.customerPhone,
-          table_number: manualOrder.tableNumber,
-          customer_note: manualOrder.customerNote || null,
-          payment_method: null, // Payment method will be selected when order is completed
-          items: manualOrder.items.map(item => ({
-            dish_id: item.menuItem.id,
-            dish_name: item.menuItem.name + (item.selectedOption ? ` (${item.selectedOption.label})` : ''),
-            quantity: item.quantity,
-            price: item.price,
-            total: item.price * item.quantity,
-            quantity_option_id: item.selectedOption?.id || null,
-            quantity_option_label: item.selectedOption?.label || null
-          })),
-          total_amount: totalAmount,
-          subtotal: totalAmount,
-          seat_number: manualOrder.seatNumber, // Include for API
-          status: 'pending',
-          payment_status: 'pending', // Payment will be collected when order is completed
-          unique_order_id: uniqueOrderId,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        };
-
-        // Use the API endpoint instead of direct database insert to handle seat reservation
-        const response = await fetch('/api/create-cash-order', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            ...orderData,
-            order_type: 'dine_in'
-          })
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || 'Failed to create order');
+      // Handle order creation - create order directly in database
+      // Generate a 6-character unique order ID (matching database constraint)
+      const generateUniqueOrderId = () => {
+        const chars = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+        let result = '';
+        for (let i = 0; i < 6; i++) {
+          result += chars.charAt(Math.floor(Math.random() * chars.length));
         }
+        return result;
+      };
 
-        const result = await response.json();
+      const uniqueOrderId = generateUniqueOrderId();
 
-        // Reset form and close modal
-        setManualOrder({
-          customerName: '',
-          customerPhone: '',
-          tableNumber: '',
-          seatNumber: '',
-          customerNote: '',
-          paymentMethod: 'cash',
-          items: []
-        });
-        setSelectedTableForOrder('');
-        setAvailableSeatsForOrder([]);
-        setShowAddOrderModal(false);
+      // Prepare order data
+      const orderData = {
+        restaurant_id: user.restaurantId,
+        customer_name: manualOrder.customerName,
+        customer_phone: manualOrder.customerPhone,
+        table_number: manualOrder.tableNumber,
+        customer_note: manualOrder.customerNote || null,
+        payment_method: null, // Payment method will be selected when order is completed
+        items: manualOrder.items.map(item => ({
+          dish_id: item.menuItem.id,
+          dish_name: item.menuItem.name + (item.selectedOption ? ` (${item.selectedOption.label})` : ''),
+          quantity: item.quantity,
+          price: item.price,
+          total: item.price * item.quantity,
+          quantity_option_id: item.selectedOption?.id || null,
+          quantity_option_label: item.selectedOption?.label || null
+        })),
+        total_amount: totalAmount,
+        subtotal: totalAmount,
+        seat_number: manualOrder.seatNumber, // Include for API
+        status: 'pending',
+        payment_status: 'pending', // Payment will be collected when order is completed
+        unique_order_id: uniqueOrderId,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
 
-        // Refresh orders
-        refreshOrders();
+      // Use the API endpoint to handle seat reservation
+      const response = await fetch('/api/create-cash-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...orderData,
+          order_type: 'dine_in'
+        })
+      });
 
-      } else {
-        // Handle online payment - open payment gateway in new tab
-        const paymentData = {
-          restaurant_id: user.restaurantId,
-          customer_name: manualOrder.customerName,
-          customer_phone: manualOrder.customerPhone,
-          table_number: manualOrder.tableNumber,
-          customer_note: manualOrder.customerNote,
-          payment_method: 'online', // Online payment method
-          items: manualOrder.items.map(item => ({
-            dish_id: item.menuItem.id,
-            dish_name: item.menuItem.name + (item.selectedOption ? ` (${item.selectedOption.label})` : ''),
-            quantity: item.quantity,
-            price: item.price,
-            total: item.price * item.quantity,
-            quantity_option_id: item.selectedOption?.id || null,
-            quantity_option_label: item.selectedOption?.label || null
-          })),
-          subtotal: subtotal,
-          total_amount: totalAmount
-        };
-
-        // Create payment through API
-        const response = await fetch('/api/create-payment', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(paymentData)
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          let errorMessage = result.error || 'Failed to create payment';
-
-          // Provide more specific error messages
-          if (result.error?.includes('credentials')) {
-            errorMessage = 'Payment system not configured. Please contact administrator.';
-          }
-
-          throw new Error(errorMessage);
-        }
-
-        if (result.success) {
-          if (result.payment_configured === false) {
-            // Payment not configured, order created without payment
-            setManualOrder({
-              customerName: '',
-              customerPhone: '',
-              tableNumber: '',
-              customerNote: '',
-              paymentMethod: 'cash',
-              items: []
-            });
-            setShowAddOrderModal(false);
-            alert('Order created successfully!');
-            refreshOrders();
-          }
-        }
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to create order');
       }
+
+      const result = await response.json();
+
+      // Reset form and close modal
+      setManualOrder({
+        customerName: '',
+        customerPhone: '',
+        tableNumber: '',
+        seatNumber: '',
+        customerNote: '',
+        items: []
+      });
+      setSelectedTableForOrder('');
+      setAvailableSeatsForOrder([]);
+      setShowAddOrderModal(false);
+
+      // Refresh orders
+      refreshOrders();
 
     } catch (error) {
       let userMessage = 'Unknown error';
@@ -1770,12 +1704,6 @@ export default function OrdersManagementPage() {
                             <span>Subtotal:</span>
                             <span>₹{getManualOrderSubtotal().toFixed(2)}</span>
                           </div>
-                          {manualOrder.paymentMethod === 'online' && getManualOrderGatewayCharge() > 0 && (
-                            <div className="flex justify-between text-sm text-gray-600">
-                              <span>Payment Gateway Charge (2.4%):</span>
-                              <span>₹{getManualOrderGatewayCharge().toFixed(2)}</span>
-                            </div>
-                          )}
                           <div className="flex justify-between font-semibold pt-1 border-t">
                             <span>Total:</span>
                             <span>₹{getManualOrderTotal().toFixed(2)}</span>
@@ -1812,16 +1740,9 @@ export default function OrdersManagementPage() {
                   <button
                     onClick={createManualOrder}
                     disabled={isCreatingOrder || !manualOrder.customerName || !manualOrder.customerPhone || !manualOrder.tableNumber || manualOrder.items.length === 0}
-                    className={`px-6 py-2 text-white rounded-md transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed ${manualOrder.paymentMethod === 'cash'
-                      ? 'bg-green-600 hover:bg-green-700'
-                      : 'bg-blue-600 hover:bg-blue-700'
-                      }`}
+                    className="px-6 py-2 text-white bg-purple-600 hover:bg-purple-700 rounded-md transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
                   >
-                    {isCreatingOrder ? (
-                      manualOrder.paymentMethod === 'cash' ? 'Creating Order...' : waitingForPayment ? 'Verifying Payment...' : 'Opening Payment Gateway...'
-                    ) : (
-                      manualOrder.paymentMethod === 'cash' ? 'Create Order (Cash)' : 'Create Order & Pay Online'
-                    )}
+                    {isCreatingOrder ? 'Creating Order...' : 'Create Order'}
                   </button>
                 </>
               )}
