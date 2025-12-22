@@ -119,28 +119,38 @@ export default function EnhancedRevenueDashboard() {
     }
   };
 
-  // Process revenue data by day
+  // Process revenue data by day (using IST timezone)
   const processRevenueData = (orders: any[], days: number): RevenueData[] => {
     const data: RevenueData[] = [];
     
+    // IST offset: UTC+5:30
+    const istOffset = 5.5 * 60 * 60 * 1000;
+    
     for (let i = days - 1; i >= 0; i--) {
-      const date = new Date();
-      date.setDate(date.getDate() - i);
-      date.setHours(0, 0, 0, 0);
+      const now = new Date();
+      const istNow = new Date(now.getTime() + istOffset);
       
-      const nextDate = new Date(date);
-      nextDate.setDate(nextDate.getDate() + 1);
+      // Get date in IST
+      const dateIST = new Date(istNow);
+      dateIST.setDate(dateIST.getDate() - i);
+      
+      // Get start and end of day in IST, then convert to UTC for comparison
+      const startOfDayIST = new Date(dateIST.toISOString().split('T')[0] + 'T00:00:00.000Z');
+      startOfDayIST.setTime(startOfDayIST.getTime() - istOffset);
+      
+      const endOfDayIST = new Date(dateIST.toISOString().split('T')[0] + 'T23:59:59.999Z');
+      endOfDayIST.setTime(endOfDayIST.getTime() - istOffset);
       
       const dayOrders = orders.filter(order => {
         const orderDate = new Date(order.created_at);
-        return orderDate >= date && orderDate < nextDate && order.payment_status === 'completed';
+        return orderDate >= startOfDayIST && orderDate <= endOfDayIST && order.payment_status === 'completed';
       });
       
       const revenue = dayOrders.reduce((sum, order) => sum + order.total_amount, 0);
       const avgOrderValue = dayOrders.length > 0 ? revenue / dayOrders.length : 0;
       
       data.push({
-        date: date.toLocaleDateString('en-IN', { month: 'short', day: '2-digit' }),
+        date: dateIST.toLocaleDateString('en-IN', { month: 'short', day: '2-digit' }),
         revenue,
         orders: dayOrders.length,
         avgOrderValue

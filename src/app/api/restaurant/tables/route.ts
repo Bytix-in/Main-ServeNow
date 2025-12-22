@@ -40,9 +40,16 @@ export async function GET(request: NextRequest) {
       )
     }
 
+    // Sort tables numerically by table_number (handles both numeric and text table numbers)
+    const sortedTables = (tables || []).sort((a, b) => {
+      const numA = parseInt(a.table_number) || 0
+      const numB = parseInt(b.table_number) || 0
+      return numA - numB
+    })
+
     return NextResponse.json({
       success: true,
-      tables: tables || []
+      tables: sortedTables
     })
   } catch (error) {
     console.error('Error in GET /api/restaurant/tables:', error)
