@@ -288,36 +288,17 @@ export function useMenuItems(restaurantId?: string) {
 
   const deleteMenuItem = async (id: string) => {
     try {
-      // First, delete related inventory deduction logs
-      const { error: deductionLogError } = await supabase
-        .from('inventory_deduction_log')
-        .delete()
-        .eq('menu_item_id', id)
-      
-      if (deductionLogError) {
-        console.error('Error deleting inventory deduction logs:', deductionLogError)
-        // Continue anyway - the table might not exist or be empty
+      // Use API endpoint to handle cascading deletes properly
+      const response = await fetch(`/api/menu?id=${id}`, {
+        method: 'DELETE'
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || data.details || 'Failed to delete menu item')
       }
 
-      // Then delete related quantity options
-      const { error: optionsError } = await supabase
-        .from('quantity_options')
-        .delete()
-        .eq('menu_item_id', id)
-      
-      if (optionsError) {
-        console.error('Error deleting quantity options:', optionsError)
-        // Continue anyway
-      }
-
-      // Finally, delete the menu item itself
-      const { error: deleteError } = await supabase
-        .from('menu_items')
-        .delete()
-        .eq('id', id)
-      
-      if (deleteError) throw new Error(deleteError.message)
-      
       // Update the local state by removing the deleted item
       setMenuItems(prev => prev.filter(item => item.id !== id))
       return true
