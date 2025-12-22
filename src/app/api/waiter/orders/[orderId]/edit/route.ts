@@ -203,8 +203,6 @@ export async function PUT(
         // Check for removed items
         const removedItems = KOTService.identifyRemovedItems(oldItems, newItems)
         if (removedItems.length > 0) {
-          console.log('📋 Generating CANCEL KOT for', removedItems.length, 'items')
-          
           const kot = await KOTService.generateKOT({
             order_id: orderId,
             kot_type: 'CANCEL',
@@ -213,8 +211,6 @@ export async function PUT(
             waiter_name: waiter.waiter_name,
             table_number: order.table_number
           })
-
-          console.log('✅ CANCEL KOT generated:', kot.kot_number)
 
           // Create print log
           const { error: printLogError } = await supabaseAdmin
@@ -228,8 +224,6 @@ export async function PUT(
 
           if (printLogError) {
             console.error('❌ Failed to create print log for CANCEL KOT:', printLogError)
-          } else {
-            console.log('✅ Print log created for CANCEL KOT:', kot.kot_number)
           }
         }
       } catch (kotError) {

@@ -3,10 +3,6 @@ import { supabase } from '@/lib/supabase'
 
 export async function GET() {
   try {
-    // Log environment check
-    console.log('Supabase URL configured:', !!process.env.NEXT_PUBLIC_SUPABASE_URL)
-    console.log('Supabase Anon Key configured:', !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
-
     const { data: restaurants, error } = await supabase
       .from('restaurants')
       .select('id, name, slug, address, cuisine_tags, seating_capacity, restaurant_is_active, online_ordering_enabled')
@@ -30,7 +26,6 @@ export async function GET() {
       )
     }
 
-    console.log('Successfully fetched restaurants:', restaurants?.length || 0)
     return NextResponse.json({ restaurants: restaurants || [] })
   } catch (error) {
     console.error('Unexpected error in restaurants API:', error)

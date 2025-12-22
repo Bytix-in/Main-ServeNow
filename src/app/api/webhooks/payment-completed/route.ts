@@ -26,8 +26,6 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    console.log(`Payment completed webhook received for order: ${orderId} from ${webhookSource || 'unknown'}`)
-
     // Update the order payment status
     const { data: updatedOrder, error: updateError } = await supabase
       .from('orders')

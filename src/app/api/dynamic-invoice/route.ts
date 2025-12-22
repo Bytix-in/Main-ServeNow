@@ -129,15 +129,11 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    console.log(`🧾 Generating dynamic invoice for order: ${orderId}`)
-
     // Generate invoice data and HTML with UPI QR code
     const [invoiceData, htmlContent] = await Promise.all([
       fetchInvoiceData(orderId),
       generateDynamicInvoice(orderId, true)
     ])
-
-    console.log(`✅ Dynamic invoice generated successfully for order: ${orderId}`)
 
     return NextResponse.json({
       success: true,

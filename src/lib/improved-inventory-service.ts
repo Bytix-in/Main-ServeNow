@@ -329,7 +329,6 @@ export class ImprovedInventoryService {
       }
     } catch (error) {
       // If we can't get the unique ID, use the regular order ID
-      console.log('Could not fetch unique order ID, using regular ID')
     }
 
     // Process each order item
@@ -469,7 +468,6 @@ export class ImprovedInventoryService {
     }
     
     // Default to regular portion if no match found
-    console.log(`⚠️ No portion multiplier found for label: "${selectedOption.label}", using REGULAR (1.0)`)
     return INVENTORY_CONFIG.PORTION_MULTIPLIERS.REGULAR
   }
 
