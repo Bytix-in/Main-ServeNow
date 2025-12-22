@@ -49,7 +49,6 @@ export async function checkAndNotifyLowStock(restaurantId: string, context: stri
     const emailResult = await sendLowStockNotification(restaurant.email, restaurant.name, lowStockItems)
     
     if (emailResult.success) {
-      console.log(`📧 Low stock notification sent successfully (${context})`)
       return { 
         success: true, 
         lowStockCount: lowStockItems.length,

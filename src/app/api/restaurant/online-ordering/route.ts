@@ -15,8 +15,6 @@ const supabaseAdmin = createClient(
 
 export async function POST(request: NextRequest) {
   try {
-    console.log('POST /api/restaurant/online-ordering called')
-    
     // Check environment variables
     if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
       console.error('Missing environment variables:', {
@@ -31,8 +29,6 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json()
     const { restaurant_id, enabled } = body
-
-    console.log('Request body:', { restaurant_id, enabled })
 
     if (!restaurant_id) {
       return NextResponse.json(
@@ -49,15 +45,11 @@ export async function POST(request: NextRequest) {
     }
 
     // Update the restaurant's online ordering status
-    console.log('Updating restaurant:', restaurant_id, 'to enabled:', enabled)
-    
     const { data, error } = await supabaseAdmin
       .from('restaurants')
       .update({ online_ordering_enabled: enabled })
       .eq('id', restaurant_id)
       .select()
-
-    console.log('Database update result:', { data, error })
 
     if (error) {
       console.error('Database error:', error)

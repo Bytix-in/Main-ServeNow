@@ -4029,8 +4029,8 @@ export default function PublicMenuPage() {
 
 
 
-                {/* Offers & Coupons Section */}
-
+                {/* Offers & Coupons Section - Only for Online Orders */}
+                {orderType === 'online' && (
                 <div className="bg-white border border-gray-200 rounded-lg shadow-sm">
 
                   <div
@@ -4336,6 +4336,7 @@ export default function PublicMenuPage() {
                   )}
 
                 </div>
+                )}
 
 
 

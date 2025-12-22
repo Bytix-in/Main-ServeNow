@@ -65,7 +65,6 @@ export async function POST(
     const alreadyDeducted = existingDeductions && existingDeductions.length > 0
 
     if (alreadyDeducted) {
-      console.log('Inventory already deducted for order:', orderId)
       return NextResponse.json({
         success: true,
         message: 'Order already completed, inventory already deducted'
@@ -138,8 +137,6 @@ export async function POST(
             details: deductionResult.errors
           }, { status: 500 })
         }
-
-        console.log('✅ Inventory deducted for online order:', orderId)
         
         return NextResponse.json({
           success: true,

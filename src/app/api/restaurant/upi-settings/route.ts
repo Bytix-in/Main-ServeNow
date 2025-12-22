@@ -50,8 +50,6 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { restaurant_id, upi_id, upi_payee_name, upi_enabled } = body
 
-    console.log('[API] Received POST request:', { restaurant_id, upi_id, upi_payee_name, upi_enabled })
-
     // Validate required fields
     if (!restaurant_id) {
       return NextResponse.json(
@@ -80,12 +78,8 @@ export async function POST(request: NextRequest) {
       upi_enabled: upi_enabled || false
     }
 
-    console.log('[API] Calling updateRestaurantUPISettings with:', settingsToUpdate)
-
     // Update settings
     await updateRestaurantUPISettings(restaurant_id, settingsToUpdate)
-
-    console.log('[API] Update successful')
 
     return NextResponse.json({
       success: true,

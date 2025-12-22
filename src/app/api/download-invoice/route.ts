@@ -40,13 +40,9 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    console.log(`🧾 Generating fresh invoice for order: ${orderId}`)
-
     // Generate fresh invoice from immutable order data (NO STORAGE)
     // includeUPIQR = true to generate QR code for online payments
     const htmlContent = await generateDynamicInvoice(orderId, true)
-
-    console.log(`✅ Fresh invoice generated for order: ${orderId}`)
 
     // Return HTML content optimized for printing/viewing
     return new NextResponse(htmlContent, {

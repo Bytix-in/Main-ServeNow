@@ -120,7 +120,7 @@ export async function POST(
       const alreadyDeducted = existingDeductions && existingDeductions.length > 0
 
       if (alreadyDeducted) {
-        console.log('Inventory already deducted for order:', orderId)
+        // Inventory already deducted
       } else {
         // Inventory not yet deducted, proceed with deduction
         const { EnhancedInventoryService } = await import('@/lib/enhanced-inventory-service')
@@ -161,21 +161,8 @@ export async function POST(
               if (parts.length === 2) {
                 menuItemId = parts[0] // Actual dish ID
                 quantityOptionId = parts[1] // Quantity option ID
-                console.log('🔍 Extracted from composite ID:', { menuItemId, quantityOptionId })
               }
             }
-            
-            if (!menuItemId) {
-              console.error('Item has no menu_item_id:', Object.keys(item))
-            }
-
-            console.log('🔍 Mapping order item:', {
-              original_dish_id: item.dish_id,
-              extracted_menu_item_id: menuItemId,
-              quantity_option_id: quantityOptionId,
-              quantity_option_label: quantityOptionLabel,
-              portion_multiplier: item.portion_multiplier
-            })
             
             return {
               menu_item_id: menuItemId,
@@ -194,14 +181,14 @@ export async function POST(
           )
           
           if (!deductionResult.success) {
-            console.warn('Inventory deduction had errors:', deductionResult.errors)
+            // Inventory deduction had errors
           }
         } else {
-          console.warn('No order items found to deduct inventory')
+          // No order items found
         }
       }
     } catch (inventoryError: any) {
-      console.error('Inventory deduction error:', inventoryError)
+      // Inventory deduction error - don't fail the order lock
       // Don't fail the order lock if inventory deduction fails
     }
 

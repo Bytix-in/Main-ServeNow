@@ -628,18 +628,10 @@ export class EnhancedInventoryService {
         let portion: any = null
         let portionLabel = 'Medium' // default
 
-        console.log('🔍 Detecting portion for item:', {
-          menu_item_id: item.menu_item_id,
-          quantity_option_id: item.quantity_option_id,
-          quantity_option_label: item.quantity_option_label,
-          portion_multiplier: item.portion_multiplier
-        })
-
         // Strategy 1: Use portion_multiplier and quantity_option_label from order item (preferred - set during order creation)
         if (item.portion_multiplier !== undefined && item.portion_multiplier !== null) {
           multiplier = item.portion_multiplier
           portionLabel = item.quantity_option_label || portionLabel
-          console.log('✅ Strategy 1: Using portion_multiplier from order item:', { multiplier, portionLabel })
         }
         // Strategy 2: Fetch from quantity_options table using quantity_option_id
         else if (item.quantity_option_id) {
@@ -651,13 +643,10 @@ export class EnhancedInventoryService {
             .eq('id', item.quantity_option_id)
             .single()
 
-          console.log('🔍 Strategy 2: Fetched quantity_option:', { qoData, error: qoError?.message })
-
           if (qoError || !qoData) {
             // Quantity option not found, will use fallback
           } else {
             portionLabel = qoData.label
-            console.log('✅ Strategy 2: Set portionLabel from quantity_option:', portionLabel)
 
             // If it has a portion_size_id, fetch the portion details
             if (qoData.portion_size_id) {
@@ -755,8 +744,6 @@ export class EnhancedInventoryService {
             result.warnings.push(`Portion "${portionLabel}" detected from label, using ${multiplier}x multiplier`)
           }
         }
-
-        console.log('🎯 Final portion detection result:', { portionLabel, multiplier, portion_id: portion?.id })
 
         // Extract dish ID from menu_item_id
         // Format: dish_id OR dish_id_variant_id - use first part (actual menu_items.id)

@@ -120,7 +120,6 @@ export async function POST(request: NextRequest) {
 
     // Skip inventory deduction for ALL orders at creation time
     // Inventory will be deducted when order is accepted/locked/completed by restaurant
-    console.log('[INVENTORY] Skipping deduction for order:', order.id, `(${order_type}) - will deduct when accepted/locked/completed`)
 
     // Reserve seat if seat_number is provided (for dine-in orders)
     if (order_type === 'dine_in' && table_number && seat_number) {
@@ -134,7 +133,7 @@ export async function POST(request: NextRequest) {
           .single()
 
         if (tableError || !tableData) {
-          console.error('[SEAT] Table not found:', tableError)
+          // Table not found, skip seat reservation
         } else {
           const tableId = tableData.id
 
@@ -147,7 +146,7 @@ export async function POST(request: NextRequest) {
             .maybeSingle()
 
           if (seatCheckError) {
-            console.error('[SEAT] Error checking seat:', seatCheckError)
+            // Error checking seat
           } else if (existingSeat) {
             // Update existing seat
             const { error: updateError } = await supabaseAdmin
@@ -161,9 +160,9 @@ export async function POST(request: NextRequest) {
               .eq('id', existingSeat.id)
 
             if (updateError) {
-              console.error('[SEAT] Error updating seat:', updateError)
+              // Error updating seat
             } else {
-              console.log(`[SEAT] Reserved seat ${seat_number} for order ${order.id}`)
+              // Seat reserved successfully
             }
           } else {
             // Create new seat reservation
@@ -178,9 +177,9 @@ export async function POST(request: NextRequest) {
               })
 
             if (insertError) {
-              console.error('[SEAT] Error creating seat reservation:', insertError)
+              // Error creating seat reservation
             } else {
-              console.log(`[SEAT] Created seat reservation ${seat_number} for order ${order.id}`)
+              // Seat reservation created successfully
             }
           }
 
@@ -205,11 +204,11 @@ export async function POST(request: NextRequest) {
               .update({ status: newStatus })
               .eq('id', tableId)
 
-            console.log(`[TABLE] Updated table status to ${newStatus}`)
+            // Table status updated
           }
         }
       } catch (e) {
-        console.error('[SEAT] Seat reservation exception:', e)
+        // Seat reservation exception - order was created successfully
         // Seat reservation failed but order was created successfully
       }
     }
