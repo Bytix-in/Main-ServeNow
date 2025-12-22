@@ -260,6 +260,43 @@ export async function DELETE(request: NextRequest) {
       )
     }
 
+    // Delete related records first to avoid foreign key constraint violations
+
+    // 1. Delete inventory deduction logs
+    const { error: deductionLogError } = await supabaseAdmin
+      .from('inventory_deduction_log')
+      .delete()
+      .eq('menu_item_id', id)
+
+    if (deductionLogError) {
+      console.error('Error deleting inventory deduction logs:', deductionLogError)
+      return NextResponse.json(
+        {
+          error: 'Failed to delete related inventory records',
+          details: deductionLogError.message
+        },
+        { status: 500 }
+      )
+    }
+
+    // 2. Delete quantity options
+    const { error: quantityOptionsError } = await supabaseAdmin
+      .from('quantity_options')
+      .delete()
+      .eq('menu_item_id', id)
+
+    if (quantityOptionsError) {
+      console.error('Error deleting quantity options:', quantityOptionsError)
+      return NextResponse.json(
+        {
+          error: 'Failed to delete quantity options',
+          details: quantityOptionsError.message
+        },
+        { status: 500 }
+      )
+    }
+
+    // 3. Finally delete the menu item
     const { error } = await supabaseAdmin
       .from('menu_items')
       .delete()
@@ -268,14 +305,17 @@ export async function DELETE(request: NextRequest) {
     if (error) {
       console.error('Error deleting menu item:', error)
       return NextResponse.json(
-        { error: 'Failed to delete menu item' },
+        {
+          error: 'Failed to delete menu item',
+          details: error.message
+        },
         { status: 500 }
       )
     }
 
-    return NextResponse.json({ 
+    return NextResponse.json({
       success: true,
-      message: 'Menu item deleted successfully' 
+      message: 'Menu item deleted successfully'
     })
   } catch (error) {
     console.error('Error in DELETE /api/menu:', error)

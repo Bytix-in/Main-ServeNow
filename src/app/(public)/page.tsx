@@ -1,50 +1,24 @@
-'use client'
-
-import { motion } from 'framer-motion'
 import { Rocket, ArrowRight, Zap, Globe, BarChart3, Mail } from 'lucide-react'
-
 import Link from 'next/link'
-import HyperspeedEffect from '@/components/HyperspeedEffect'
-import { hyperspeedPresets } from '@/components/hyperspeedPresets'
-
-// Using system fonts to avoid Google Fonts timeout issues
 
 export default function HomePage() {
-
   return (
     <div className="min-h-screen bg-black" style={{ fontFamily: 'Comfortaa, system-ui, -apple-system, sans-serif' }}>
-      {/* Fixed Hyperspeed Background - Throughout entire homepage */}
-      <div className="fixed inset-0 -top-20 z-0 h-screen w-screen">
-        <HyperspeedEffect
-          effectOptions={hyperspeedPresets.one}
-          className="opacity-90"
-        />
-      </div>
 
       {/* Hero Section */}
       <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-20">
         <div className="container mx-auto px-4 py-20 relative z-20">
           
           {/* Badge */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="relative text-center mb-12 z-20"
-          >
+          <div className="relative text-center mb-12 z-20">
             <div className="inline-flex items-center px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm text-white text-sm font-medium mb-8 border border-white/20">
               <Rocket className="w-4 h-4 mr-2" />
               Universal Business Management
             </div>
-          </motion.div>
+          </div>
 
           {/* Main Heading */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="relative text-center max-w-4xl mx-auto z-20"
-          >
+          <div className="relative text-center max-w-4xl mx-auto z-20">
             <h1 className="text-6xl font-bold text-white mb-8 leading-tight drop-shadow-lg" style={{ fontSize: '3.75rem' }}>
               The type of Serve You deserve
             </h1>
@@ -75,7 +49,7 @@ export default function HomePage() {
                 </div>
               </Link>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -83,27 +57,17 @@ export default function HomePage() {
       <section className="bg-black/20 backdrop-blur-md py-20 relative z-10">
         <div className="container mx-auto px-4">
           {/* Section Title */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="text-center mb-16"
-          >
+          <div className="text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold text-white mb-6">
               Why Choose Our Platform?
             </h2>
             <p className="text-xl text-gray-300 max-w-3xl mx-auto leading-relaxed">
               Built for modern businesses with cutting-edge technology and user-friendly design.
             </p>
-          </motion.div>
+          </div>
 
           {/* Feature Cards */}
-          <motion.div
-            initial={{ opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-            className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto"
-          >
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
             {/* Lightning Fast */}
             <div className="bg-white/10 backdrop-blur-lg p-8 rounded-2xl shadow-2xl border border-white/20 text-center hover:bg-white/15 transition-all duration-300">
               <div className="w-16 h-16 bg-yellow-500/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mx-auto mb-6 border border-yellow-500/30">
@@ -139,7 +103,7 @@ export default function HomePage() {
                 real-time analytics.
               </p>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -147,24 +111,14 @@ export default function HomePage() {
       <section className="bg-black/20 backdrop-blur-md py-20 relative z-10">
         <div className="container mx-auto px-4">
           {/* Section Title */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="text-center mb-16"
-          >
+          <div className="text-center mb-16">
             <h2 className="text-2xl md:text-3xl font-medium text-white max-w-4xl mx-auto leading-relaxed">
               Join growing businesses already experiencing these incredible benefits
             </h2>
-          </motion.div>
+          </div>
 
           {/* Benefits Grid */}
-          <motion.div
-            initial={{ opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto"
-          >
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
             {/* Benefit 1 */}
             <div className="bg-white/10 backdrop-blur-lg border border-white/20 rounded-2xl p-8 shadow-2xl">
               <div className="flex items-start space-x-4">
@@ -260,7 +214,7 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -268,27 +222,17 @@ export default function HomePage() {
       <section className="bg-black/20 backdrop-blur-md py-20 relative z-10">
         <div className="container mx-auto px-4">
           {/* Section Header */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="text-center mb-16"
-          >
+          <div className="text-center mb-16">
             <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">
               How It Works
             </h2>
             <p className="text-xl text-gray-300 max-w-2xl mx-auto">
               Experience seamless setup and operations in just a few simple steps.
             </p>
-          </motion.div>
+          </div>
 
           {/* Steps Grid */}
-          <motion.div
-            initial={{ opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-6xl mx-auto"
-          >
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-6xl mx-auto">
             {/* Step 1 - Create Account */}
             <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 text-center shadow-2xl border border-white/20 hover:bg-white/15 transition-all duration-300">
               <div className="w-16 h-16 mx-auto mb-6 flex items-center justify-center">
@@ -348,7 +292,7 @@ export default function HomePage() {
                 Accept payments online or offline and turn insights into growth—hassle free!
               </p>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -356,12 +300,7 @@ export default function HomePage() {
       <section className="bg-black/20 backdrop-blur-md py-20 relative z-10">
         <div className="container mx-auto px-4">
           {/* Section Header */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="text-center mb-12"
-          >
+          <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-white mb-6">
               Ready to Transform Your Restaurant?
             </h2>
@@ -370,15 +309,10 @@ export default function HomePage() {
               <br />
               Our expert team will guide you through easy onboarding and setup.
             </p>
-          </motion.div>
+          </div>
 
           {/* Feature Cards */}
-          <motion.div
-            initial={{ opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-            className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto mb-12"
-          >
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto mb-12">
             {/* Quick Setup */}
             <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 text-center border border-white/20 shadow-2xl">
               <div className="w-12 h-12 mx-auto mb-4 flex items-center justify-center">
@@ -423,15 +357,10 @@ export default function HomePage() {
                 Bank-level data security
               </p>
             </div>
-          </motion.div>
+          </div>
 
           {/* CTA Button */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-            className="text-center"
-          >
+          <div className="text-center">
             <Link
               href="/contact"
               className="inline-flex items-center bg-yellow-400 text-black px-8 py-4 rounded-lg font-semibold text-lg hover:bg-yellow-300 transition-colors"
@@ -440,7 +369,7 @@ export default function HomePage() {
               Contact Us Now for Easy Onboarding
               <ArrowRight className="ml-3 h-5 w-5" />
             </Link>
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -448,27 +377,17 @@ export default function HomePage() {
       <section className="bg-black/20 backdrop-blur-md py-20 relative z-10">
         <div className="container mx-auto px-4">
           {/* Section Header */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="text-center mb-16"
-          >
+          <div className="text-center mb-16">
             <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">
               Why Choose ServeNow?
             </h2>
             <p className="text-xl text-gray-300 max-w-3xl mx-auto leading-relaxed">
               We're not just another software company. We're restaurant technology specialists.
             </p>
-          </motion.div>
+          </div>
 
           {/* Features Grid */}
-          <motion.div
-            initial={{ opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-            className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto"
-          >
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
             {/* Easy Management */}
             <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 text-center shadow-2xl border border-white/20">
               <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mx-auto mb-6 border border-white/30">
@@ -513,7 +432,7 @@ export default function HomePage() {
                 Built by restaurant industry experts who understand your unique challenges and requirements.
               </p>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
     </div>
