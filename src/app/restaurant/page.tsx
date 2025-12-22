@@ -198,28 +198,6 @@ export default function RestaurantDashboard() {
 
       if (error) throw error
 
-      // Check if there are any orders at all in the database
-
-      if (!orders || orders.length === 0) {
-        console.log('No orders found for restaurant:', user.restaurantId)
-
-        // Check if there are any orders in the database at all
-        const { data: allOrders } = await supabase
-          .from('orders')
-          .select('id, restaurant_id, unique_order_id, customer_name, total_amount, created_at')
-          .limit(5)
-
-        console.log('Sample orders in database:', allOrders)
-
-        // Check if there are any restaurants in the database
-        const { data: restaurants } = await supabase
-          .from('restaurants')
-          .select('id, name, slug')
-          .limit(3)
-
-        console.log('Sample restaurants in database:', restaurants)
-      }
-
       const today = new Date()
       today.setHours(0, 0, 0, 0)
 
@@ -466,12 +444,6 @@ export default function RestaurantDashboard() {
       setUpdatingOnlineOrdering(true)
       const newStatus = !onlineOrderingEnabled
 
-      console.log('Toggling online ordering:', {
-        restaurantId: user.restaurantId,
-        currentStatus: onlineOrderingEnabled,
-        newStatus
-      })
-
       const response = await fetch('/api/restaurant/online-ordering', {
         method: 'POST',
         headers: {
@@ -484,7 +456,6 @@ export default function RestaurantDashboard() {
       })
 
       const data = await response.json()
-      console.log('API response:', { status: response.status, data })
 
       if (!response.ok) {
         throw new Error(data.error || 'Failed to update online ordering status')
@@ -512,12 +483,6 @@ export default function RestaurantDashboard() {
       setUpdatingRestaurantStatus(true)
       const newStatus = !restaurantActive
 
-      console.log('Toggling restaurant status:', {
-        restaurantId: user.restaurantId,
-        currentStatus: restaurantActive,
-        newStatus
-      })
-
       const response = await fetch('/api/restaurant/status', {
         method: 'POST',
         headers: {
@@ -530,7 +495,6 @@ export default function RestaurantDashboard() {
       })
 
       const data = await response.json()
-      console.log('API response:', { status: response.status, data })
 
       if (!response.ok) {
         // Check if it's a database migration issue

@@ -194,13 +194,13 @@ export default function PeakHoursAnalysis() {
   const generateInsights = (hourlyData: HourlyData[], weeklyData: DayOfWeekData[]): PeakInsights => {
     // Find peak and quiet hours
     const sortedHours = [...hourlyData].sort((a, b) => b.orders - a.orders);
-    const peakHour = sortedHours[0];
-    const quietHour = sortedHours[sortedHours.length - 1];
+    const peakHour = sortedHours[0] || { displayHour: 'N/A', orders: 0, revenue: 0 };
+    const quietHour = sortedHours[sortedHours.length - 1] || { displayHour: 'N/A', orders: 0, revenue: 0 };
 
     // Find peak and quiet days
     const sortedDays = [...weeklyData].sort((a, b) => b.orders - a.orders);
-    const peakDay = sortedDays[0];
-    const quietDay = sortedDays[sortedDays.length - 1];
+    const peakDay = sortedDays[0] || { day: 'N/A', orders: 0, revenue: 0 };
+    const quietDay = sortedDays[sortedDays.length - 1] || { day: 'N/A', orders: 0, revenue: 0 };
 
     // Identify rush periods
     const rushPeriods = Object.entries(HOUR_PERIODS).map(([period, config]) => {

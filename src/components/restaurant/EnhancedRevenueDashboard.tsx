@@ -191,23 +191,57 @@ export default function EnhancedRevenueDashboard() {
     };
   };
 
-  // Process payment methods data
+  // Process payment methods data - REAL DATA from orders
   const processPaymentMethods = (orders: any[]): PaymentMethodData[] => {
     const completedOrders = orders.filter(order => order.payment_status === 'completed');
     const totalRevenue = completedOrders.reduce((sum, order) => sum + order.total_amount, 0);
     
-    // For now, we'll simulate payment methods since we don't have this data
-    // In a real implementation, you'd track this in your orders table
-    const methods = [
-      { method: 'Online Payment', amount: totalRevenue * 0.7, color: '#3b82f6' },
-      { method: 'Cash', amount: totalRevenue * 0.25, color: '#10b981' },
-      { method: 'Card', amount: totalRevenue * 0.05, color: '#f59e0b' }
-    ];
+    // Group by actual payment method from orders
+    const methodMap = new Map<string, { amount: number; count: number }>();
 
-    return methods.map(method => ({
-      ...method,
-      percentage: totalRevenue > 0 ? (method.amount / totalRevenue) * 100 : 0
-    }));
+    completedOrders.forEach(order => {
+      const method = normalizePaymentMethod(order.payment_method);
+      const existing = methodMap.get(method) || { amount: 0, count: 0 };
+      existing.amount += order.total_amount;
+      existing.count += 1;
+      methodMap.set(method, existing);
+    });
+
+    // Convert to array with colors
+    const colorMap: Record<string, string> = {
+      'Cash': '#10b981',
+      'Online Payment': '#3b82f6',
+      'UPI': '#8b5cf6',
+      'Card': '#f59e0b',
+      'Other': '#6b7280'
+    };
+
+    const methods: PaymentMethodData[] = [];
+    methodMap.forEach((data, method) => {
+      methods.push({
+        method,
+        amount: data.amount,
+        percentage: totalRevenue > 0 ? (data.amount / totalRevenue) * 100 : 0,
+        color: colorMap[method] || '#6b7280'
+      });
+    });
+
+    // Sort by amount descending
+    return methods.sort((a, b) => b.amount - a.amount);
+  };
+
+  // Normalize payment method names for consistency
+  const normalizePaymentMethod = (method: string | null): string => {
+    if (!method) return 'Cash';
+    
+    const normalized = method.toLowerCase().trim();
+    
+    if (normalized === 'cash') return 'Cash';
+    if (normalized === 'upi') return 'UPI';
+    if (normalized === 'card' || normalized === 'credit_card' || normalized === 'debit_card') return 'Card';
+    if (normalized === 'online' || normalized === 'online_payment') return 'Online Payment';
+    
+    return 'Other';
   };
 
   // Process hourly revenue data

@@ -119,13 +119,13 @@ export default function MenuPerformanceRanking() {
 
       if (menuError) throw menuError;
 
-      // Get orders data - only count locked or completed orders for revenue
+      // Get orders data - get ALL orders for menu analysis
+      // We'll filter by status when calculating revenue, but we want to see all order patterns
       const { data: orders, error: ordersError } = await supabase
         .from('orders')
         .select('*')
         .eq('restaurant_id', user.restaurantId)
-        .gte('created_at', startDate.toISOString())
-        .in('status', ['locked', 'completed']);
+        .gte('created_at', startDate.toISOString());
 
       if (ordersError) throw ordersError;
 
@@ -168,7 +168,11 @@ export default function MenuPerformanceRanking() {
           };
 
           existing.orders += item.quantity || 1;
-          existing.revenue += item.total || (item.price * (item.quantity || 1));
+          
+          // Only count revenue for locked or completed orders
+          if (order.status === 'locked' || order.status === 'completed') {
+            existing.revenue += item.total || (item.price * (item.quantity || 1));
+          }
           
           // Update last order date if more recent
           if (new Date(order.created_at) > new Date(existing.lastOrderDate)) {
