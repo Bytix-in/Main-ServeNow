@@ -147,22 +147,32 @@ export default function RestaurantDashboard() {
   const [restaurantActive, setRestaurantActive] = useState<boolean>(true)
   const [updatingRestaurantStatus, setUpdatingRestaurantStatus] = useState(false)
 
-  // Generate chart data from orders
+  // Generate chart data from orders (using IST timezone)
   const generateChartData = (orders: RecentOrder[], period: '7days' | '30days' | '90days') => {
     const days = period === '7days' ? 7 : period === '30days' ? 30 : 90
     const chartData: ChartDataPoint[] = []
+    
+    // IST offset: UTC+5:30
+    const istOffset = 5.5 * 60 * 60 * 1000
 
     for (let i = days - 1; i >= 0; i--) {
-      const date = new Date()
-      date.setDate(date.getDate() - i)
-      date.setHours(0, 0, 0, 0)
-
-      const nextDate = new Date(date)
-      nextDate.setDate(nextDate.getDate() + 1)
+      const now = new Date()
+      const istNow = new Date(now.getTime() + istOffset)
+      
+      // Get date in IST
+      const dateIST = new Date(istNow)
+      dateIST.setDate(dateIST.getDate() - i)
+      
+      // Get start and end of day in IST, then convert to UTC for comparison
+      const startOfDayIST = new Date(dateIST.toISOString().split('T')[0] + 'T00:00:00.000Z')
+      startOfDayIST.setTime(startOfDayIST.getTime() - istOffset)
+      
+      const endOfDayIST = new Date(dateIST.toISOString().split('T')[0] + 'T23:59:59.999Z')
+      endOfDayIST.setTime(endOfDayIST.getTime() - istOffset)
 
       const dayOrders = orders.filter(order => {
         const orderDate = new Date(order.created_at)
-        return orderDate >= date && orderDate < nextDate
+        return orderDate >= startOfDayIST && orderDate <= endOfDayIST
       })
 
       const completedDayOrders = dayOrders.filter(order =>
@@ -170,8 +180,8 @@ export default function RestaurantDashboard() {
       )
 
       chartData.push({
-        day: date.getDate().toString().padStart(2, '0'),
-        date: date.toLocaleDateString('en-IN', {
+        day: dateIST.getDate().toString().padStart(2, '0'),
+        date: dateIST.toLocaleDateString('en-IN', {
           month: 'short',
           day: '2-digit'
         }),
@@ -198,12 +208,39 @@ export default function RestaurantDashboard() {
 
       if (error) throw error
 
-      const today = new Date()
-      today.setHours(0, 0, 0, 0)
-
-      const todayOrders = orders?.filter(order =>
-        new Date(order.created_at) >= today
-      ) || []
+      // SIMPLE IST APPROACH: Get start of today in IST
+      // Method: Use Intl.DateTimeFormat to get current date/time in IST
+      const formatter = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      })
+      
+      const parts = formatter.formatToParts(new Date())
+      const istYear = parts.find(p => p.type === 'year')?.value
+      const istMonth = parts.find(p => p.type === 'month')?.value
+      const istDay = parts.find(p => p.type === 'day')?.value
+      
+      // Create today's date string in IST (YYYY-MM-DD)
+      const todayISTString = `${istYear}-${istMonth}-${istDay}`
+      
+      const todayOrders = orders?.filter(order => {
+        const orderDate = new Date(order.created_at)
+        
+        // Convert order date to IST date string
+        const orderParts = formatter.formatToParts(orderDate)
+        const orderYear = orderParts.find(p => p.type === 'year')?.value
+        const orderMonth = orderParts.find(p => p.type === 'month')?.value
+        const orderDay = orderParts.find(p => p.type === 'day')?.value
+        const orderISTString = `${orderYear}-${orderMonth}-${orderDay}`
+        
+        return orderISTString === todayISTString
+      }) || []
 
       const completedOrders = orders?.filter(order =>
         order.payment_status === 'completed'
@@ -213,13 +250,13 @@ export default function RestaurantDashboard() {
         order.payment_status === 'completed'
       )
 
-      // Revenue should only count locked or completed orders
+      // Revenue should count all orders with completed payment status
       const revenueOrders = orders?.filter(order =>
-        order.status === 'locked' || order.status === 'completed'
+        order.payment_status === 'completed'
       ) || []
 
       const todayRevenueOrders = todayOrders.filter(order =>
-        order.status === 'locked' || order.status === 'completed'
+        order.payment_status === 'completed'
       )
 
       // Calculate unique customers (by phone number)
