@@ -10,6 +10,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 
 import WelcomeScreen from '@/components/customer/WelcomeScreen'
 
+import UserDashboardModal from '@/components/user/UserDashboardModal'
+
 import {
 
   Clock,
@@ -143,6 +145,8 @@ export default function PublicMenuPage() {
   const [dishForQuantitySelection, setDishForQuantitySelection] = useState<MenuItem | null>(null)
 
   const [selectedQuantityOption, setSelectedQuantityOption] = useState<any>(null)
+
+  const [showDashboardModal, setShowDashboardModal] = useState(false)
 
 
 
@@ -3321,7 +3325,7 @@ export default function PublicMenuPage() {
 
               whileHover={{ scale: 1.1 }}
 
-              onClick={() => router.push('/auth/user-login')}
+              onClick={() => setShowDashboardModal(true)}
 
             >
 
@@ -5969,6 +5973,12 @@ export default function PublicMenuPage() {
           {/* Bottom Cart Button removed */}
         </div>
       )}
+
+      {/* User Dashboard Modal */}
+      <UserDashboardModal 
+        isOpen={showDashboardModal}
+        onClose={() => setShowDashboardModal(false)}
+      />
 
     </div>
 

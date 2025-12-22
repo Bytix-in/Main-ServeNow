@@ -424,22 +424,22 @@ export default function UserDashboard() {
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
       <div className="bg-white shadow-sm border-b border-gray-200">
-        <div className="max-w-5xl mx-auto px-6 py-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 sm:py-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto">
               <motion.div
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ type: "spring", stiffness: 200 }}
-                className="w-16 h-16 bg-purple-600 rounded-full flex items-center justify-center shadow-lg"
+                className="w-12 h-12 sm:w-16 sm:h-16 bg-purple-600 rounded-full flex items-center justify-center shadow-lg flex-shrink-0"
               >
-                <User className="w-8 h-8 text-white" />
+                <User className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
               </motion.div>
-              <div>
-                <h1 className="text-xl font-bold text-gray-900">{userName}</h1>
+              <div className="flex-1 min-w-0">
+                <h1 className="text-lg sm:text-xl font-bold text-gray-900 truncate">{userName}</h1>
                 <div className="flex items-center gap-1 text-gray-600">
-                  <Phone className="w-4 h-4" />
-                  <span className="text-sm">+91 {userPhone}</span>
+                  <Phone className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                  <span className="text-xs sm:text-sm truncate">+91 {userPhone}</span>
                 </div>
                 <div className="flex items-center gap-2 mt-1">
                   <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
@@ -447,23 +447,25 @@ export default function UserDashboard() {
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
               <Button
                 onClick={handleRefresh}
                 disabled={loading}
                 variant="outline"
                 size="sm"
-                className="text-purple-600 border-purple-200 hover:bg-purple-50"
+                className="text-purple-600 border-purple-200 hover:bg-purple-50 flex-1 sm:flex-none"
               >
                 <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                <span className="sm:hidden ml-2">Refresh</span>
               </Button>
               <Button
                 onClick={handleLogout}
                 variant="outline"
                 size="sm"
-                className="text-red-600 border-red-200 hover:bg-red-50"
+                className="text-red-600 border-red-200 hover:bg-red-50 flex-1 sm:flex-none"
               >
                 <LogOut className="w-4 h-4" />
+                <span className="sm:hidden ml-2">Logout</span>
               </Button>
             </div>
           </div>
@@ -474,40 +476,40 @@ export default function UserDashboard() {
       </div>
 
       {/* Content */}
-      <div className="max-w-5xl mx-auto px-6 py-6 space-y-6">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-6">
         {/* Quick Stats */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="grid grid-cols-3 gap-4"
+          className="grid grid-cols-3 gap-3 sm:gap-4"
         >
-          <div className="bg-white rounded-2xl p-4 text-center shadow-sm border border-gray-100">
-            <div className="flex items-center justify-center mb-2">
-              <ShoppingBag className="w-5 h-5 text-purple-600" />
+          <div className="bg-white rounded-xl sm:rounded-2xl p-3 sm:p-4 text-center shadow-sm border border-gray-100">
+            <div className="flex items-center justify-center mb-1 sm:mb-2">
+              <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600" />
             </div>
-            <div className="text-2xl font-bold text-purple-600">
+            <div className="text-xl sm:text-2xl font-bold text-purple-600">
               {loading ? '...' : userStats.totalOrders}
             </div>
-            <div className="text-xs text-gray-600">Total Orders</div>
+            <div className="text-[10px] sm:text-xs text-gray-600">Total Orders</div>
           </div>
-          <div className="bg-white rounded-2xl p-4 text-center shadow-sm border border-gray-100">
-            <div className="flex items-center justify-center mb-2">
-              <TrendingUp className="w-5 h-5 text-green-600" />
+          <div className="bg-white rounded-xl sm:rounded-2xl p-3 sm:p-4 text-center shadow-sm border border-gray-100">
+            <div className="flex items-center justify-center mb-1 sm:mb-2">
+              <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-green-600" />
             </div>
-            <div className="text-2xl font-bold text-green-600">
-              {loading ? '...' : formatCurrency(userStats.totalSpent).replace('₹', '₹')}
+            <div className="text-xl sm:text-2xl font-bold text-green-600">
+              {loading ? '...' : `₹${(userStats.totalSpent / 1000).toFixed(1)}k`}
             </div>
-            <div className="text-xs text-gray-600">Total Spent</div>
+            <div className="text-[10px] sm:text-xs text-gray-600">Total Spent</div>
           </div>
-          <div className="bg-white rounded-2xl p-4 text-center shadow-sm border border-gray-100">
-            <div className="flex items-center justify-center mb-2">
-              <Heart className="w-5 h-5 text-orange-600" />
+          <div className="bg-white rounded-xl sm:rounded-2xl p-3 sm:p-4 text-center shadow-sm border border-gray-100">
+            <div className="flex items-center justify-center mb-1 sm:mb-2">
+              <Heart className="w-4 h-4 sm:w-5 sm:h-5 text-orange-600" />
             </div>
-            <div className="text-2xl font-bold text-orange-600">
+            <div className="text-xl sm:text-2xl font-bold text-orange-600">
               {loading ? '...' : userStats.favoriteRestaurants}
             </div>
-            <div className="text-xs text-gray-600">Restaurants</div>
+            <div className="text-[10px] sm:text-xs text-gray-600">Restaurants</div>
           </div>
         </motion.div>
 
@@ -569,47 +571,58 @@ export default function UserDashboard() {
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.3 + index * 0.1 }}
-                  className={`p-6 flex items-center justify-between hover:bg-gray-50 transition-colors ${
+                  className={`p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-gray-50 transition-colors ${
                     index !== recentOrders.length - 1 ? 'border-b border-gray-100' : ''
                   }`}
                 >
                   {/* Left side - Restaurant info and date */}
-                  <div className="flex-1">
-                    <h3 className="font-semibold text-gray-900 text-lg mb-1">
-                      {order.restaurant_name}
-                    </h3>
-                    <div className="flex items-center text-sm text-gray-600 mb-3">
-                      <Clock className="h-4 w-4 mr-1" />
-                      <span>{formatDateTime(order.created_at)}</span>
+                  <div className="flex-1 w-full sm:w-auto">
+                    <div className="flex items-start justify-between sm:block">
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-gray-900 text-base sm:text-lg mb-1">
+                          {order.restaurant_name}
+                        </h3>
+                        <div className="flex items-center text-xs sm:text-sm text-gray-600 mb-2 sm:mb-3">
+                          <Clock className="h-3 w-3 sm:h-4 sm:w-4 mr-1 flex-shrink-0" />
+                          <span>{formatDateTime(order.created_at)}</span>
+                        </div>
+                      </div>
+                      {/* Order ID on mobile - top right */}
+                      {order.unique_order_id && (
+                        <div className="text-xs sm:hidden font-mono text-blue-600 ml-2">
+                          {order.unique_order_id}
+                        </div>
+                      )}
                     </div>
                     
                     {/* Status badges and table */}
-                    <div className="flex items-center gap-3">
-                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(order.status)}`}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={`px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-medium ${getStatusColor(order.status)}`}>
                         {getStatusLabel(order.status)}
                       </span>
-                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${getPaymentStatusColor(order.payment_status)}`}>
+                      <span className={`px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-medium ${getPaymentStatusColor(order.payment_status)}`}>
                         {order.payment_status}
                       </span>
-                      <span className="text-sm text-gray-600">
+                      <span className="text-xs sm:text-sm text-gray-600">
                         Table {order.table_number}
                       </span>
                     </div>
                   </div>
 
                   {/* Right side - Order ID, Amount and Actions */}
-                  <div className="text-right">
+                  <div className="w-full sm:w-auto sm:text-right flex sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-3">
+                    {/* Order ID - hidden on mobile, shown on desktop */}
                     {order.unique_order_id && (
-                      <div className="text-sm font-mono text-blue-600 mb-1">
+                      <div className="hidden sm:block text-sm font-mono text-blue-600 mb-1">
                         {order.unique_order_id}
                       </div>
                     )}
-                    <div className="text-xl font-bold text-green-600 mb-3">
+                    <div className="text-lg sm:text-xl font-bold text-green-600 sm:mb-3">
                       {formatCurrency(order.total_amount)}
                     </div>
                     
                     {/* Action buttons */}
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
                       {order.payment_status === 'completed' && (
                         <Button
                           onClick={(e) => {
@@ -618,21 +631,23 @@ export default function UserDashboard() {
                           }}
                           variant="outline"
                           size="sm"
-                          className="text-green-600 hover:text-green-700 hover:bg-green-50 flex items-center gap-1"
+                          className="text-green-600 hover:text-green-700 hover:bg-green-50 flex items-center justify-center gap-1 text-xs whitespace-nowrap"
                           disabled={downloadingPDF}
                         >
-                          <Download className="h-4 w-4" />
-                          Print Invoice
+                          <Download className="h-3 w-3 sm:h-4 sm:w-4" />
+                          <span className="hidden sm:inline">Print Invoice</span>
+                          <span className="sm:hidden">Invoice</span>
                         </Button>
                       )}
                       <Button
                         onClick={() => setSelectedOrder(order)}
                         variant="outline"
                         size="sm"
-                        className="flex items-center gap-1"
+                        className="flex items-center justify-center gap-1 text-xs whitespace-nowrap"
                       >
-                        <Receipt className="h-4 w-4" />
-                        View Details
+                        <Receipt className="h-3 w-3 sm:h-4 sm:w-4" />
+                        <span className="hidden sm:inline">View Details</span>
+                        <span className="sm:hidden">Details</span>
                       </Button>
                     </div>
                   </div>
@@ -650,27 +665,27 @@ export default function UserDashboard() {
 
       {/* Order Details Modal */}
       {selectedOrder && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 overflow-y-auto">
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="bg-white rounded-2xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto"
+            className="bg-white rounded-xl sm:rounded-2xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto my-4"
           >
             {/* Modal Header */}
-            <div className="sticky top-0 bg-white border-b border-gray-200 p-4 rounded-t-2xl">
+            <div className="sticky top-0 bg-white border-b border-gray-200 p-3 sm:p-4 rounded-t-xl sm:rounded-t-2xl z-10">
               <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-lg font-semibold text-gray-900">Order Details</h2>
+                <div className="flex-1 min-w-0 mr-2">
+                  <h2 className="text-base sm:text-lg font-semibold text-gray-900 truncate">Order Details</h2>
                   {selectedOrder.unique_order_id && (
-                    <p className="text-sm font-mono text-blue-600">#{selectedOrder.unique_order_id}</p>
+                    <p className="text-xs sm:text-sm font-mono text-blue-600 truncate">#{selectedOrder.unique_order_id}</p>
                   )}
                 </div>
                 <Button
                   onClick={() => setSelectedOrder(null)}
                   variant="outline"
                   size="sm"
-                  className="text-gray-500 hover:text-gray-700"
+                  className="text-gray-500 hover:text-gray-700 flex-shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </Button>
@@ -678,19 +693,19 @@ export default function UserDashboard() {
             </div>
 
             {/* Modal Content */}
-            <div className="p-4 space-y-6">
+            <div className="p-3 sm:p-4 space-y-4 sm:space-y-6">
               {/* Restaurant Info */}
-              <div className="bg-gray-50 rounded-xl p-4">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center">
-                    <ShoppingBag className="w-5 h-5 text-purple-600" />
+              <div className="bg-gray-50 rounded-lg sm:rounded-xl p-3 sm:p-4">
+                <div className="flex items-start gap-3 mb-2">
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-purple-100 rounded-full flex items-center justify-center flex-shrink-0">
+                    <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600" />
                   </div>
-                  <div>
-                    <h3 className="font-semibold text-gray-900">{selectedOrder.restaurant_name}</h3>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-semibold text-gray-900 text-sm sm:text-base truncate">{selectedOrder.restaurant_name}</h3>
                     {selectedOrder.restaurant_address && (
-                      <div className="flex items-center text-sm text-gray-600 mt-1">
-                        <MapPin className="w-3 h-3 mr-1" />
-                        <span>{selectedOrder.restaurant_address}</span>
+                      <div className="flex items-start text-xs sm:text-sm text-gray-600 mt-1">
+                        <MapPin className="w-3 h-3 mr-1 flex-shrink-0 mt-0.5" />
+                        <span className="line-clamp-2">{selectedOrder.restaurant_address}</span>
                       </div>
                     )}
                   </div>
@@ -698,63 +713,63 @@ export default function UserDashboard() {
               </div>
 
               {/* Order Status */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="bg-gray-50 rounded-xl p-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                <div className="bg-gray-50 rounded-lg sm:rounded-xl p-3 sm:p-4">
                   <div className="flex items-center gap-2 mb-2">
-                    <Receipt className="w-4 h-4 text-gray-600" />
-                    <span className="text-sm font-medium text-gray-700">Order Status</span>
+                    <Receipt className="w-3 h-3 sm:w-4 sm:h-4 text-gray-600" />
+                    <span className="text-xs sm:text-sm font-medium text-gray-700">Order Status</span>
                   </div>
-                  <span className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(selectedOrder.status)}`}>
+                  <span className={`inline-block px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium ${getStatusColor(selectedOrder.status)}`}>
                     {getStatusLabel(selectedOrder.status)}
                   </span>
                 </div>
-                <div className="bg-gray-50 rounded-xl p-4">
+                <div className="bg-gray-50 rounded-lg sm:rounded-xl p-3 sm:p-4">
                   <div className="flex items-center gap-2 mb-2">
-                    <CheckCircle className="w-4 h-4 text-gray-600" />
-                    <span className="text-sm font-medium text-gray-700">Payment</span>
+                    <CheckCircle className="w-3 h-3 sm:w-4 sm:h-4 text-gray-600" />
+                    <span className="text-xs sm:text-sm font-medium text-gray-700">Payment</span>
                   </div>
-                  <span className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${getPaymentStatusColor(selectedOrder.payment_status)}`}>
+                  <span className={`inline-block px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium ${getPaymentStatusColor(selectedOrder.payment_status)}`}>
                     {selectedOrder.payment_status}
                   </span>
                 </div>
               </div>
 
               {/* Order Info */}
-              <div className="bg-gray-50 rounded-xl p-4">
-                <div className="grid grid-cols-2 gap-4 text-sm">
+              <div className="bg-gray-50 rounded-lg sm:rounded-xl p-3 sm:p-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 text-xs sm:text-sm">
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                      <Clock className="w-3 h-3 text-gray-600" />
+                      <Clock className="w-3 h-3 text-gray-600 flex-shrink-0" />
                       <span className="font-medium text-gray-700">Order Time</span>
                     </div>
-                    <p className="text-gray-600">{formatFullDateTime(selectedOrder.created_at)}</p>
+                    <p className="text-gray-600 text-xs sm:text-sm">{formatFullDateTime(selectedOrder.created_at)}</p>
                   </div>
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                      <MapPin className="w-3 h-3 text-gray-600" />
+                      <MapPin className="w-3 h-3 text-gray-600 flex-shrink-0" />
                       <span className="font-medium text-gray-700">Table Number</span>
                     </div>
-                    <p className="text-gray-600">Table {selectedOrder.table_number}</p>
+                    <p className="text-gray-600 text-xs sm:text-sm">Table {selectedOrder.table_number}</p>
                   </div>
                 </div>
               </div>
 
               {/* Order Items */}
               <div>
-                <h3 className="font-semibold text-gray-900 mb-3">Order Items</h3>
-                <div className="space-y-3">
+                <h3 className="font-semibold text-gray-900 mb-2 sm:mb-3 text-sm sm:text-base">Order Items</h3>
+                <div className="space-y-2 sm:space-y-3">
                   {selectedOrder.items.length > 0 ? (
                     selectedOrder.items.map((item: any, index: number) => (
-                      <div key={index} className="flex justify-between items-center p-3 bg-gray-50 rounded-xl">
-                        <div className="flex-1">
-                          <h4 className="font-medium text-gray-900">{item.dish_name}</h4>
-                          <p className="text-sm text-gray-600">Quantity: {item.quantity}</p>
+                      <div key={index} className="flex justify-between items-start gap-3 p-2 sm:p-3 bg-gray-50 rounded-lg sm:rounded-xl">
+                        <div className="flex-1 min-w-0">
+                          <h4 className="font-medium text-gray-900 text-xs sm:text-sm truncate">{item.dish_name}</h4>
+                          <p className="text-[10px] sm:text-xs text-gray-600">Quantity: {item.quantity}</p>
                           {item.price && (
-                            <p className="text-sm text-gray-600">Price: {formatCurrency(item.price)} each</p>
+                            <p className="text-[10px] sm:text-xs text-gray-600">Price: {formatCurrency(item.price)} each</p>
                           )}
                         </div>
-                        <div className="text-right">
-                          <p className="font-semibold text-green-600">
+                        <div className="text-right flex-shrink-0">
+                          <p className="font-semibold text-green-600 text-xs sm:text-sm">
                             {formatCurrency(item.total || (item.price * item.quantity))}
                           </p>
                         </div>
@@ -762,18 +777,18 @@ export default function UserDashboard() {
                     ))
                   ) : (
                     <div className="text-center py-4 text-gray-500">
-                      <Receipt className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-                      <p>No item details available</p>
+                      <Receipt className="w-6 h-6 sm:w-8 sm:h-8 mx-auto mb-2 text-gray-300" />
+                      <p className="text-xs sm:text-sm">No item details available</p>
                     </div>
                   )}
                 </div>
               </div>
 
               {/* Order Total */}
-              <div className="bg-gradient-to-r from-green-50 to-green-100 rounded-xl p-4 border border-green-200">
+              <div className="bg-gradient-to-r from-green-50 to-green-100 rounded-lg sm:rounded-xl p-3 sm:p-4 border border-green-200">
                 <div className="flex justify-between items-center">
-                  <span className="text-lg font-semibold text-green-800">Total Amount</span>
-                  <span className="text-2xl font-bold text-green-600">
+                  <span className="text-base sm:text-lg font-semibold text-green-800">Total Amount</span>
+                  <span className="text-xl sm:text-2xl font-bold text-green-600">
                     {formatCurrency(selectedOrder.total_amount)}
                   </span>
                 </div>
@@ -782,11 +797,11 @@ export default function UserDashboard() {
               {/* Action Buttons */}
               <div className="space-y-3 pt-2">
                 {/* Action Buttons */}
-                <div className="flex gap-3">
+                <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                   <Button
                     onClick={() => setSelectedOrder(null)}
                     variant="outline"
-                    className="flex-1"
+                    className="flex-1 text-sm"
                   >
                     Close
                   </Button>
@@ -794,17 +809,19 @@ export default function UserDashboard() {
                     <Button
                       onClick={() => downloadInvoice(selectedOrder)}
                       disabled={downloadingPDF}
-                      className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+                      className="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm"
                     >
                       {downloadingPDF ? (
                         <>
                           <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                          {selectedOrder.invoice_generated ? 'Downloading...' : 'Generating...'}
+                          <span className="hidden sm:inline">{selectedOrder.invoice_generated ? 'Downloading...' : 'Generating...'}</span>
+                          <span className="sm:hidden">Loading...</span>
                         </>
                       ) : (
                         <>
                           <Download className="w-4 h-4 mr-2" />
-                          Download Invoice
+                          <span className="hidden sm:inline">Download Invoice</span>
+                          <span className="sm:hidden">Invoice</span>
                         </>
                       )}
                     </Button>

@@ -545,18 +545,23 @@ export class EnhancedInventoryService {
         continue
       }
 
-      // Log to stock_logs
-      await supabaseAdmin
+      // Log to stock_logs (backup/legacy compatibility)
+      // Note: The primary tracking is in inventory_deduction_log/details
+      const { error: stockLogError } = await supabaseAdmin
         .from('stock_logs')
         .insert({
           item_id: inventoryItem.item_id,
           restaurant_id: restaurantId,
           change_type: 'used',
           quantity_changed: requiredQty,
-          reason: `Order deduction - ${portionLabel} portion (legacy)`,
-          order_id: orderId,
+          reason: `[AUTO] Order ${orderId.substring(0, 8)} - ${portionLabel}`,
           timestamp: getISTTimestamp()
         })
+
+      if (stockLogError) {
+        console.error('Failed to insert stock log (legacy):', stockLogError)
+        result.warnings.push(`Stock log failed for ${inventoryItem.item_name}: ${stockLogError.message}`)
+      }
 
       // Log details if enhanced table exists
       if (deductionLog) {
@@ -623,10 +628,18 @@ export class EnhancedInventoryService {
         let portion: any = null
         let portionLabel = 'Medium' // default
 
+        console.log('🔍 Detecting portion for item:', {
+          menu_item_id: item.menu_item_id,
+          quantity_option_id: item.quantity_option_id,
+          quantity_option_label: item.quantity_option_label,
+          portion_multiplier: item.portion_multiplier
+        })
+
         // Strategy 1: Use portion_multiplier and quantity_option_label from order item (preferred - set during order creation)
         if (item.portion_multiplier !== undefined && item.portion_multiplier !== null) {
           multiplier = item.portion_multiplier
           portionLabel = item.quantity_option_label || portionLabel
+          console.log('✅ Strategy 1: Using portion_multiplier from order item:', { multiplier, portionLabel })
         }
         // Strategy 2: Fetch from quantity_options table using quantity_option_id
         else if (item.quantity_option_id) {
@@ -638,10 +651,13 @@ export class EnhancedInventoryService {
             .eq('id', item.quantity_option_id)
             .single()
 
+          console.log('🔍 Strategy 2: Fetched quantity_option:', { qoData, error: qoError?.message })
+
           if (qoError || !qoData) {
             // Quantity option not found, will use fallback
           } else {
             portionLabel = qoData.label
+            console.log('✅ Strategy 2: Set portionLabel from quantity_option:', portionLabel)
 
             // If it has a portion_size_id, fetch the portion details
             if (qoData.portion_size_id) {
@@ -739,6 +755,8 @@ export class EnhancedInventoryService {
             result.warnings.push(`Portion "${portionLabel}" detected from label, using ${multiplier}x multiplier`)
           }
         }
+
+        console.log('🎯 Final portion detection result:', { portionLabel, multiplier, portion_id: portion?.id })
 
         // Extract dish ID from menu_item_id
         // Format: dish_id OR dish_id_variant_id - use first part (actual menu_items.id)
@@ -882,18 +900,23 @@ export class EnhancedInventoryService {
             continue
           }
 
-          // Log to stock_logs
-          await supabaseAdmin
+          // Log to stock_logs (backup/legacy compatibility)
+          // Note: The primary tracking is in inventory_deduction_log/details
+          const { error: stockLogError } = await supabaseAdmin
             .from('stock_logs')
             .insert({
               item_id: inventoryItem.item_id,
               restaurant_id: restaurantId,
               change_type: 'used',
               quantity_changed: requiredQty,
-              reason: `Order deduction - ${portionLabel} portion`,
-              order_id: orderId,
+              reason: `[AUTO] Order ${orderId.substring(0, 8)} - ${portionLabel}`,
               timestamp: getISTTimestamp()
             })
+
+          if (stockLogError) {
+            console.error('Failed to insert stock log:', stockLogError)
+            result.warnings.push(`Stock log failed for ${inventoryItem.item_name}: ${stockLogError.message}`)
+          }
 
           // Log details if enhanced table exists
           if (deductionLog) {

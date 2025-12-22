@@ -26,7 +26,7 @@ interface Order {
   payment_method?: string;
   items: any[];
   total_amount: number;
-  status: 'pending' | 'in_progress' | 'completed' | 'cancelled' | 'served';
+  status: 'pending' | 'accepted' | 'completed' | 'cancelled';
   payment_status: 'pending' | 'verifying' | 'completed' | 'failed' | 'not_configured';
   unique_order_id: string;
   created_at: string;
@@ -70,6 +70,11 @@ export default function OrdersManagementPage() {
   const [showOrderDetails, setShowOrderDetails] = useState(false);
   const [updatingOrders, setUpdatingOrders] = useState<Set<string>>(new Set());
   const { user } = useAuth();
+
+  // Payment method selection for online orders
+  const [showPaymentMethodModal, setShowPaymentMethodModal] = useState(false);
+  const [selectedOrderForPayment, setSelectedOrderForPayment] = useState<Order | null>(null);
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'cash' | 'upi'>('cash');
 
   // Paid order notifications disabled - now handled by GlobalOrderNotifications component
   // usePaidOrderNotifications({
@@ -658,7 +663,7 @@ export default function OrdersManagementPage() {
   };
 
   // Update order status with optimistic updates and state tracking
-  const updateOrderStatus = async (orderId: string, newStatus: Order['status']) => {
+  const updateOrderStatus = async (orderId: string, newStatus: Order['status'], paymentMethod?: 'cash' | 'upi') => {
     // Prevent multiple simultaneous updates for the same order
     if (updatingOrders.has(orderId)) return;
 
@@ -671,27 +676,60 @@ export default function OrdersManagementPage() {
 
     // Optimistic update - immediately update the UI
     updateOrderOptimistically(orderId, {
-      status: newStatus,
+      status: newStatus as any,
       updated_at: new Date().toISOString()
     });
 
     try {
+      // Prepare update data
+      const updateData: any = {
+        status: newStatus,
+        updated_at: new Date().toISOString()
+      };
+
+      // If payment method is provided, update it
+      if (paymentMethod) {
+        updateData.payment_method = paymentMethod;
+        updateData.payment_status = 'completed'; // Mark payment as completed when order is completed
+      }
+
       // Make the database update
       const { error } = await supabase
         .from('orders')
-        .update({
-          status: newStatus,
-          updated_at: new Date().toISOString()
-        })
+        .update(updateData)
         .eq('id', orderId);
 
       if (error) throw error;
+
+      // Deduct inventory when online order is completed
+      if (newStatus === 'completed' && order.order_type === 'online' && user) {
+        try {
+          const response = await fetch(`/api/restaurant/orders/${orderId}/complete`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              restaurant_id: user.restaurantId
+            })
+          });
+
+          if (!response.ok) {
+            const errorData = await response.json();
+            console.error('Inventory deduction failed:', errorData);
+            // Don't fail the status update if inventory deduction fails
+          } else {
+            console.log('✅ Inventory deducted for completed online order:', orderId);
+          }
+        } catch (invError) {
+          console.error('Inventory deduction error:', invError);
+          // Don't fail the status update if inventory deduction fails
+        }
+      }
 
       // Add to activity feed
       if ((window as any).addOrderActivity) {
         (window as any).addOrderActivity({
           type: 'status_change',
-          message: `Order status updated to ${newStatus}`,
+          message: `Order status updated to ${newStatus}${paymentMethod ? ` (${paymentMethod.toUpperCase()})` : ''}`,
           orderId: order.unique_order_id,
           customerName: order.customer_name,
           status: newStatus
@@ -705,7 +743,9 @@ export default function OrdersManagementPage() {
         updated_at: order.updated_at
       });
 
-      alert('Failed to update order status. Please try again.');
+      console.error('Failed to update order status:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      alert(`Failed to update order status: ${errorMessage}\n\nPlease check the console for details.`);
     } finally {
       // Remove from updating set after a short delay to show success state
       setTimeout(() => {
@@ -746,9 +786,8 @@ export default function OrdersManagementPage() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'pending': return 'bg-orange-100 text-orange-800';
-      case 'in_progress': return 'bg-blue-100 text-blue-800';
+      case 'accepted': return 'bg-blue-100 text-blue-800';
       case 'completed': return 'bg-green-100 text-green-800';
-      case 'served': return 'bg-gray-100 text-gray-800';
       case 'cancelled': return 'bg-red-100 text-red-800';
       default: return 'bg-gray-100 text-gray-800';
     }
@@ -757,9 +796,8 @@ export default function OrdersManagementPage() {
   const getStatusLabel = (status: string) => {
     switch (status) {
       case 'pending': return 'NEW ORDER';
-      case 'in_progress': return 'PREPARING';
-      case 'completed': return 'READY';
-      case 'served': return 'SERVED';
+      case 'accepted': return 'ACCEPTED';
+      case 'completed': return 'COMPLETED';
       case 'cancelled': return 'CANCELLED';
       default: return status.toUpperCase();
     }
@@ -1127,11 +1165,12 @@ export default function OrdersManagementPage() {
                               Online
                             </span>
                           )}
-                          <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide border ${order.status === 'pending' ? 'bg-orange-50 text-orange-600 border-orange-100' :
-                            order.status === 'in_progress' ? 'bg-blue-50 text-blue-600 border-blue-100' :
-                              order.status === 'completed' ? 'bg-green-50 text-green-600 border-green-100' :
-                                'bg-gray-50 text-gray-600 border-gray-100'
-                            }`}>
+                          <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide border ${
+                            order.status === 'pending' ? 'bg-orange-50 text-orange-600 border-orange-100' :
+                            (order.status as any) === 'accepted' ? 'bg-blue-50 text-blue-600 border-blue-100' :
+                            order.status === 'completed' ? 'bg-green-50 text-green-600 border-green-100' :
+                            'bg-gray-50 text-gray-600 border-gray-100'
+                          }`}>
                             {getStatusLabel(order.status)}
                           </span>
                         </div>
@@ -1154,45 +1193,40 @@ export default function OrdersManagementPage() {
 
                       <div className="flex items-center justify-between pt-2 border-t border-gray-50 mt-2">
                         <div className="flex gap-1">
-                          {order.payment_status === 'completed' ? (
-                            <span className="text-[10px] text-green-600 font-medium bg-green-50 px-1.5 py-0.5 rounded border border-green-100">
-                              PAID
-                            </span>
-                          ) : (
-                            <span className="text-[10px] text-red-500 font-medium bg-red-50 px-1.5 py-0.5 rounded border border-red-100">
-                              {order.payment_status.toUpperCase()}
-                            </span>
-                          )}
+                          {/* Empty space for alignment */}
                         </div>
 
                         <div className="flex items-center gap-1.5">
-                          {order.payment_status === 'completed' && (
-                            <>
-                              {order.status === 'pending' && (
-                                <button
-                                  onClick={() => updateOrderStatus(order.id, 'in_progress')}
-                                  className="text-[10px] bg-purple-600 text-white px-2 py-1 rounded hover:bg-purple-700 transition"
-                                >
-                                  Accept & Prep
-                                </button>
-                              )}
-                              {order.status === 'in_progress' && (
-                                <button
-                                  onClick={() => updateOrderStatus(order.id, 'completed')}
-                                  className="text-[10px] bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700 transition"
-                                >
-                                  Ready
-                                </button>
-                              )}
-                              {order.status === 'completed' && (
-                                <button
-                                  onClick={() => updateOrderStatus(order.id, 'served')}
-                                  className="text-[10px] bg-orange-600 text-white px-2 py-1 rounded hover:bg-orange-700 transition"
-                                >
-                                  All Delivered
-                                </button>
-                              )}
-                            </>
+                          {/* Show Accept button for pending orders */}
+                          {order.status === 'pending' && (
+                            <button
+                              onClick={() => updateOrderStatus(order.id, 'accepted')}
+                              className="text-[10px] bg-purple-600 text-white px-2 py-1 rounded hover:bg-purple-700 transition font-medium"
+                            >
+                              Accept
+                            </button>
+                          )}
+                          {/* Show Complete button for accepted orders */}
+                          {(order.status as any) === 'accepted' && (
+                            <button
+                              onClick={() => {
+                                setSelectedOrderForPayment(order as Order);
+                                setShowPaymentMethodModal(true);
+                              }}
+                              className="text-[10px] bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700 transition font-medium"
+                            >
+                              Complete
+                            </button>
+                          )}
+                          {/* Show Print Invoice button for completed orders */}
+                          {order.status === 'completed' && (
+                            <button
+                              onClick={() => openInvoicePreview(order.id, order.unique_order_id)}
+                              className="text-[10px] bg-white border border-gray-200 text-gray-600 px-2 py-1 rounded hover:bg-gray-50 transition"
+                              title="Print Invoice"
+                            >
+                              🖨️
+                            </button>
                           )}
 
                           <button
@@ -1746,6 +1780,116 @@ export default function OrdersManagementPage() {
                   </button>
                 </>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Payment Method Selection Modal for Online Orders */}
+      {showPaymentMethodModal && selectedOrderForPayment && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-xl max-w-md w-full">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-6 border-b">
+              <h2 className="text-xl font-semibold text-gray-900">Select Payment Method</h2>
+              <button
+                onClick={() => {
+                  setShowPaymentMethodModal(false);
+                  setSelectedOrderForPayment(null);
+                }}
+                className="text-gray-400 hover:text-gray-600 transition-colors"
+              >
+                <span className="text-2xl">×</span>
+              </button>
+            </div>
+
+            {/* Modal Content */}
+            <div className="p-6 space-y-4">
+              <p className="text-sm text-gray-600 mb-4">
+                Order #{selectedOrderForPayment.unique_order_id} - {selectedOrderForPayment.customer_name}
+              </p>
+
+              {/* Payment Method Options */}
+              <div className="space-y-3">
+                <button
+                  onClick={() => setSelectedPaymentMethod('cash')}
+                  className={`w-full p-4 border-2 rounded-lg transition-all ${
+                    selectedPaymentMethod === 'cash'
+                      ? 'border-green-500 bg-green-50'
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                      selectedPaymentMethod === 'cash'
+                        ? 'border-green-500 bg-green-500'
+                        : 'border-gray-300'
+                    }`}>
+                      {selectedPaymentMethod === 'cash' && (
+                        <div className="w-2 h-2 bg-white rounded-full"></div>
+                      )}
+                    </div>
+                    <div className="flex-1 text-left">
+                      <div className="font-semibold text-gray-900">💵 Cash Payment</div>
+                      <div className="text-sm text-gray-600">Customer paid with cash</div>
+                    </div>
+                  </div>
+                </button>
+
+                <button
+                  onClick={() => setSelectedPaymentMethod('upi')}
+                  className={`w-full p-4 border-2 rounded-lg transition-all ${
+                    selectedPaymentMethod === 'upi'
+                      ? 'border-purple-500 bg-purple-50'
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                      selectedPaymentMethod === 'upi'
+                        ? 'border-purple-500 bg-purple-500'
+                        : 'border-gray-300'
+                    }`}>
+                      {selectedPaymentMethod === 'upi' && (
+                        <div className="w-2 h-2 bg-white rounded-full"></div>
+                      )}
+                    </div>
+                    <div className="flex-1 text-left">
+                      <div className="font-semibold text-gray-900">📱 UPI Payment</div>
+                      <div className="text-sm text-gray-600">Customer paid via UPI/Online</div>
+                    </div>
+                  </div>
+                </button>
+              </div>
+
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mt-4">
+                <p className="text-sm text-blue-800">
+                  <strong>Total Amount:</strong> {formatCurrency(selectedOrderForPayment.total_amount)}
+                </p>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="flex items-center justify-end gap-3 p-6 border-t bg-gray-50">
+              <button
+                onClick={() => {
+                  setShowPaymentMethodModal(false);
+                  setSelectedOrderForPayment(null);
+                }}
+                className="px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  updateOrderStatus(selectedOrderForPayment.id, 'completed', selectedPaymentMethod);
+                  setShowPaymentMethodModal(false);
+                  setSelectedOrderForPayment(null);
+                }}
+                className="px-6 py-2 text-white bg-green-600 hover:bg-green-700 rounded-md transition-colors"
+              >
+                Complete Order
+              </button>
             </div>
           </div>
         </div>

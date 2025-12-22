@@ -623,7 +623,7 @@ export async function validateOrderForInvoice(orderId: string): Promise<{
   try {
     const { data: order, error } = await supabase
       .from('orders')
-      .select('id, payment_status, status')
+      .select('id, payment_status, status, order_type')
       .eq('id', orderId)
       .single()
 
@@ -634,7 +634,9 @@ export async function validateOrderForInvoice(orderId: string): Promise<{
       }
     }
 
-    if (order.payment_status !== 'completed') {
+    // For online orders, allow invoice generation even with pending payment (COD)
+    // For dine-in orders, require completed payment
+    if (order.order_type !== 'online' && order.payment_status !== 'completed') {
       return {
         isValid: false,
         error: 'Payment not completed'
