@@ -143,7 +143,7 @@ export async function POST(
           // Map order items to the format expected by inventory service
           const mappedItems = orderItems.map((item: any) => {
             // Extract menu_item_id with all possible field names
-            const menuItemId = item.menu_item_id || 
+            let menuItemId = item.menu_item_id || 
                               item.menuItemId || 
                               item.id || 
                               item.dish_id || 
@@ -151,16 +151,38 @@ export async function POST(
                               item.item_id ||
                               item.itemId
             
+            // Extract quantity_option_id from composite dish_id if present
+            // Format: dish_id_quantity_option_id
+            let quantityOptionId = item.quantity_option_id || item.quantityOptionId || null
+            let quantityOptionLabel = item.quantity_option_label || item.quantityOptionLabel || null
+            
+            if (menuItemId && menuItemId.includes('_') && !quantityOptionId) {
+              const parts = menuItemId.split('_')
+              if (parts.length === 2) {
+                menuItemId = parts[0] // Actual dish ID
+                quantityOptionId = parts[1] // Quantity option ID
+                console.log('🔍 Extracted from composite ID:', { menuItemId, quantityOptionId })
+              }
+            }
+            
             if (!menuItemId) {
               console.error('Item has no menu_item_id:', Object.keys(item))
             }
+
+            console.log('🔍 Mapping order item:', {
+              original_dish_id: item.dish_id,
+              extracted_menu_item_id: menuItemId,
+              quantity_option_id: quantityOptionId,
+              quantity_option_label: quantityOptionLabel,
+              portion_multiplier: item.portion_multiplier
+            })
             
             return {
               menu_item_id: menuItemId,
               quantity: item.quantity || 1,
               selected_option: item.selected_option || item.selectedOption || null,
-              quantity_option_id: item.quantity_option_id || item.quantityOptionId || null,
-              quantity_option_label: item.quantity_option_label || item.quantityOptionLabel || null,
+              quantity_option_id: quantityOptionId,
+              quantity_option_label: quantityOptionLabel,
               portion_multiplier: item.portion_multiplier || item.portionMultiplier || null
             }
           })
