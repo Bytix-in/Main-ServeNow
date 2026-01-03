@@ -24,6 +24,9 @@ const config: Config = {
       '2xl': '1536px',
     },
     extend: {
+      fontFamily: {
+        sans: ['var(--font-space-grotesk)', 'sans-serif'],
+      },
       colors: {
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
@@ -57,6 +60,15 @@ const config: Config = {
         card: {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
+        },
+        notion: {
+          cream: '#FAF8F5',
+          beige: '#FBF3DB',
+          red: '#FBE4E4',
+          blue: '#E6F5F9',
+          green: '#EDF3EC',
+          gray: '#37352F',
+          dark: '#2F2F2F',
         },
       },
       borderRadius: {

@@ -2,9 +2,19 @@ import type { Metadata } from 'next'
 import './globals.css'
 import { ReactQueryProvider } from '@/lib/react-query'
 import { Providers } from '@/components/providers/Providers'
+import { Space_Grotesk, Inter } from 'next/font/google'
 
-// Using system fonts to avoid Google Fonts timeout issues
-// You can add Google Fonts via CDN in the head section if needed
+const spaceGrotesk = Space_Grotesk({
+  subsets: ['latin'],
+  variable: '--font-space-grotesk',
+  display: 'swap',
+})
+
+const inter = Inter({
+  subsets: ['latin'],
+  variable: '--font-inter',
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
   title: 'ServeNow - Restaurant Management SaaS',
@@ -26,24 +36,8 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${spaceGrotesk.variable} ${inter.variable}`}>
       <head>
-        {/* Google Fonts via CDN - loads asynchronously without blocking */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link 
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Comfortaa:wght@400;500;600;700&display=swap" 
-          rel="stylesheet"
-          media="print"
-          onLoad="this.media='all'"
-        />
-        <noscript>
-          <link 
-            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Comfortaa:wght@400;500;600;700&display=swap" 
-            rel="stylesheet"
-          />
-        </noscript>
-        
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -63,7 +57,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body style={{ fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }}>
+      <body className="font-sans antialiased text-slate-900 bg-white">
         <Providers>
           <ReactQueryProvider>
             {children}

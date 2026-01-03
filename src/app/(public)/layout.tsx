@@ -1,12 +1,12 @@
 'use client'
 
 import { ReactNode, useState, useEffect } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import Footer from '@/components/Footer'
 import WhatsAppPopup from '@/components/WhatsAppPopup'
-
-// Using system fonts to avoid Google Fonts timeout issues
+import { Menu, X } from 'lucide-react'
 
 export default function PublicLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname()
@@ -20,7 +20,6 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let ticking = false
-
     const handleScroll = () => {
       if (!ticking) {
         requestAnimationFrame(() => {
@@ -30,12 +29,10 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
         ticking = true
       }
     }
-
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  // Close mobile menu when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Element
@@ -43,231 +40,121 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
         setMobileMenuOpen(false)
       }
     }
-
     if (mobileMenuOpen) {
       document.addEventListener('click', handleClickOutside)
       return () => document.removeEventListener('click', handleClickOutside)
     }
   }, [mobileMenuOpen])
 
-  // Helper function to check if path is active (only after mounting)
   const isActivePath = (path: string) => {
     return mounted && pathname === path
   }
 
   return (
-    <div className="min-h-screen bg-gray-50" style={{ fontFamily: 'Comfortaa, system-ui, -apple-system, sans-serif' }}>
-      <header className="fixed top-0 left-0 right-0 z-50">
+    <div className="min-h-screen bg-white font-sans text-slate-900 selection:bg-blue-100 selection:text-blue-900">
+      <header className="fixed top-0 left-0 right-0 z-50 transition-all duration-300 pointer-events-none">
         <div
-          className={`mx-auto transition-all duration-300 ease-out ${scrolled
-              ? 'mt-4 max-w-5xl bg-black/90 backdrop-blur-xl rounded-full shadow-2xl border border-white/20'
-              : 'max-w-full bg-black/85 backdrop-blur-md border-b border-white/10'
+          className={`mx-auto transition-all duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] pointer-events-auto ${scrolled
+            ? 'mt-4 max-w-6xl bg-white/80 backdrop-blur-xl rounded-full shadow-lg border border-white/40 ring-1 ring-black/5'
+            : 'max-w-full bg-white/0 border-b border-transparent py-2'
             }`}
         >
-          <div className={`px-4 sm:px-6 transition-all duration-300 ease-out ${scrolled ? 'py-2' : 'py-3'}`}>
+          <div className={`px-4 sm:px-8 transition-all duration-300 ${scrolled ? 'py-2' : 'py-4'}`}>
             <nav className="flex items-center justify-between">
               {/* Logo */}
               <div className="flex items-center">
-                <Link href="/" className="cursor-pointer">
-                  <img
-                    src="/logo-black.png"
-                    alt="ServeNow Logo"
-                    className={`transition-all duration-300 ease-out hover:opacity-80 ${scrolled ? 'w-12 h-12' : 'w-16 h-16'
-                      }`}
-                  />
+                <Link href="/" className="cursor-pointer flex items-center gap-2 group">
+                  <div className="w-10 h-10 relative group-hover:rotate-12 transition-transform duration-300">
+                    <Image
+                      src="/Logo-White2.png"
+                      alt="ServeNow Logo"
+                      fill
+                      className="object-contain"
+                    />
+                  </div>
+                  <span className={`text-xl font-bold tracking-tight transition-colors duration-300 ${scrolled ? 'text-slate-900' : 'text-slate-900'}`}>ServeNow</span>
                 </Link>
               </div>
 
-              {/* Navigation Links */}
-              <div className="hidden md:flex items-center">
-                <div className={`flex transition-all duration-300 ease-out ${scrolled ? 'space-x-6' : 'space-x-8'
-                  }`}>
-                  <Link
-                    href="/"
-                    className={`font-semibold transition-all duration-200 ease-out tracking-tight ${scrolled ? 'text-sm' : 'text-base'
-                      } ${isActivePath('/')
-                        ? 'text-white font-bold border-b-2 border-white pb-1'
-                        : 'text-gray-300 hover:text-white'
-                      }`}
-                  >
-                    Home
-                  </Link>
-                  <Link
-                    href="/features"
-                    className={`font-semibold transition-all duration-200 ease-out tracking-tight ${scrolled ? 'text-sm' : 'text-base'
-                      } ${isActivePath('/features')
-                        ? 'text-white font-bold border-b-2 border-white pb-1'
-                        : 'text-gray-300 hover:text-white'
-                      }`}
-                  >
-                    Features
-                  </Link>
-                  <Link
-                    href="/pricing"
-                    className={`font-semibold transition-all duration-200 ease-out tracking-tight ${scrolled ? 'text-sm' : 'text-base'
-                      } ${isActivePath('/pricing')
-                        ? 'text-white font-bold border-b-2 border-white pb-1'
-                        : 'text-gray-300 hover:text-white'
-                      }`}
-                  >
-                    Pricing
-                  </Link>
-                  <Link
-                    href="/restaurants"
-                    className={`font-semibold transition-all duration-200 ease-out tracking-tight ${scrolled ? 'text-sm' : 'text-base'
-                      } ${isActivePath('/restaurants')
-                        ? 'text-white font-bold border-b-2 border-white pb-1'
-                        : 'text-gray-300 hover:text-white'
-                      }`}
-                  >
-                    Restaurants
-                  </Link>
-                  <Link
-                    href="/blogs"
-                    className={`font-semibold transition-all duration-200 ease-out tracking-tight ${scrolled ? 'text-sm' : 'text-base'
-                      } ${isActivePath('/blogs')
-                        ? 'text-white font-bold border-b-2 border-white pb-1'
-                        : 'text-gray-300 hover:text-white'
-                      }`}
-                  >
-                    Blogs
-                  </Link>
-                  <Link
-                    href="/contact"
-                    className={`font-semibold transition-all duration-200 ease-out tracking-tight ${scrolled ? 'text-sm' : 'text-base'
-                      } ${isActivePath('/contact')
-                        ? 'text-white font-bold border-b-2 border-white pb-1'
-                        : 'text-gray-300 hover:text-white'
-                      }`}
-                  >
-                    Contact
-                  </Link>
-                </div>
+              {/* Desktop Nav */}
+              <div className="hidden md:flex items-center bg-slate-100/50 rounded-full px-2 py-1 border border-slate-200/50 backdrop-blur-sm">
+                {['Home', 'Features', 'Pricing', 'Blogs', 'Contact'].map((item) => {
+                  const path = item === 'Home' ? '/' : `/${item.toLowerCase()}`
+                  const active = isActivePath(path)
+
+                  return (
+                    <Link
+                      key={item}
+                      href={path}
+                      className={`px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 ${active
+                        ? 'bg-white text-slate-900 shadow-sm ring-1 ring-black/5'
+                        : 'text-slate-500 hover:text-slate-900 hover:bg-white/50'
+                        }`}
+                    >
+                      {item}
+                    </Link>
+                  )
+                })}
               </div>
 
-              {/* Mobile Menu Button */}
+              {/* CTA Button */}
+              <div className="hidden md:flex items-center gap-4">
+
+                <Link
+                  href="/access"
+                  className="bg-slate-900 text-white px-5 py-2.5 rounded-full text-sm font-bold shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 ring-4 ring-slate-100 ring-offset-2 ring-offset-white"
+                >
+                  Get Started
+                </Link>
+              </div>
+
+              {/* Mobile Menu Toggle */}
               <div className="md:hidden">
                 <button
                   onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                  className="text-white hover:text-gray-300 transition-colors duration-200 p-2"
-                  aria-label="Toggle mobile menu"
+                  className="p-2 text-slate-900 hover:bg-slate-100 rounded-full transition-colors"
                 >
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    {mobileMenuOpen ? (
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    ) : (
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                    )}
-                  </svg>
+                  {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
                 </button>
-              </div>
-
-              {/* Access Portal Button */}
-              <div className="hidden md:block">
-                <Link
-                  href="/access"
-                  className={`bg-white text-black font-medium hover:bg-gray-100 transition-all duration-200 ease-out whitespace-nowrap ${scrolled ? 'px-3 py-1.5 rounded-full text-xs sm:px-4 sm:py-2 sm:text-sm' : 'px-4 py-2 rounded-lg text-xs sm:px-5 sm:py-2.5 sm:text-sm'
-                    }`}
-                >
-                  Access Portal
-                </Link>
               </div>
             </nav>
           </div>
         </div>
 
-        {/* Mobile Menu Dropdown */}
-        <div className={`md:hidden fixed top-0 left-0 right-0 bg-black/95 backdrop-blur-xl border-b border-white/10 z-50 transition-all duration-300 ease-out ${mobileMenuOpen ? 'opacity-100 visible' : 'opacity-0 invisible'
-          }`}>
-          <div className="pt-16 pb-6 px-6">
-            {/* Close button in dropdown */}
-            <div className="flex justify-end mb-4">
-              <button
-                onClick={() => setMobileMenuOpen(false)}
-                className="text-white hover:text-gray-300 transition-colors duration-200 p-2"
-                aria-label="Close mobile menu"
-              >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-            <div className="flex flex-col space-y-4">
-              <Link
-                href="/"
-                onClick={() => setMobileMenuOpen(false)}
-                className={`font-semibold text-base transition-colors duration-200 py-2 ${isActivePath('/')
-                    ? 'text-white font-bold border-l-4 border-white pl-4'
-                    : 'text-gray-300 hover:text-white pl-4'
-                  }`}
-              >
-                Home
-              </Link>
-              <Link
-                href="/features"
-                onClick={() => setMobileMenuOpen(false)}
-                className={`font-semibold text-base transition-colors duration-200 py-2 ${isActivePath('/features')
-                    ? 'text-white font-bold border-l-4 border-white pl-4'
-                    : 'text-gray-300 hover:text-white pl-4'
-                  }`}
-              >
-                Features
-              </Link>
-              <Link
-                href="/pricing"
-                onClick={() => setMobileMenuOpen(false)}
-                className={`font-semibold text-base transition-colors duration-200 py-2 ${isActivePath('/pricing')
-                    ? 'text-white font-bold border-l-4 border-white pl-4'
-                    : 'text-gray-300 hover:text-white pl-4'
-                  }`}
-              >
-                Pricing
-              </Link>
-              <Link
-                href="/restaurants"
-                onClick={() => setMobileMenuOpen(false)}
-                className={`font-semibold text-base transition-colors duration-200 py-2 ${isActivePath('/restaurants')
-                    ? 'text-white font-bold border-l-4 border-white pl-4'
-                    : 'text-gray-300 hover:text-white pl-4'
-                  }`}
-              >
-                Restaurants
-              </Link>
-              <Link
-                href="/blogs"
-                onClick={() => setMobileMenuOpen(false)}
-                className={`font-semibold text-base transition-colors duration-200 py-2 ${isActivePath('/blogs')
-                    ? 'text-white font-bold border-l-4 border-white pl-4'
-                    : 'text-gray-300 hover:text-white pl-4'
-                  }`}
-              >
-                Blogs
-              </Link>
-              <Link
-                href="/contact"
-                onClick={() => setMobileMenuOpen(false)}
-                className={`font-semibold text-base transition-colors duration-200 py-2 ${isActivePath('/contact')
-                    ? 'text-white font-bold border-l-4 border-white pl-4'
-                    : 'text-gray-300 hover:text-white pl-4'
-                  }`}
-              >
-                Contact
-              </Link>
-              <div className="pt-4 border-t border-white/20">
+        {/* Mobile Menu Overlay */}
+        <div
+          className={`md:hidden fixed inset-0 z-40 bg-white/95 backdrop-blur-2xl transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${mobileMenuOpen ? 'clip-path-full opacity-100' : 'clip-path-none opacity-0 pointer-events-none'
+            }`}
+          style={{ clipPath: mobileMenuOpen ? 'circle(150% at 100% 0)' : 'circle(0% at 100% 0)' }}
+        >
+          <div className="flex flex-col items-center justify-center h-full space-y-8 p-6">
+            {['Home', 'Features', 'Pricing', 'Blogs', 'Contact'].map((item, i) => {
+              const path = item === 'Home' ? '/' : `/${item.toLowerCase()}`
+              return (
                 <Link
-                  href="/access"
+                  key={item}
+                  href={path}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="bg-white text-black font-medium hover:bg-gray-100 transition-all duration-200 px-6 py-3 rounded-lg text-sm inline-block"
+                  className="text-3xl font-bold text-slate-900 hover:text-blue-600 transition-colors"
                 >
-                  Access Portal
+                  {item}
                 </Link>
-              </div>
+              )
+            })}
+            <div className="w-full max-w-xs pt-8 border-t border-slate-100">
+              <Link
+                href="/access"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-center w-full bg-blue-600 text-white py-4 rounded-xl text-lg font-bold shadow-xl shadow-blue-500/30"
+              >
+                Get Started Now
+              </Link>
             </div>
           </div>
         </div>
       </header>
 
-      <main>{children}</main>
+      <main className="pt-0">{children}</main>
 
       <Footer />
       <WhatsAppPopup />
