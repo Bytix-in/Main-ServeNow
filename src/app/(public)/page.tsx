@@ -1,440 +1,609 @@
-import { Rocket, ArrowRight, Zap, Globe, BarChart3, Mail } from 'lucide-react'
+'use client'
+
+import { motion, useScroll, useTransform } from 'framer-motion'
 import Link from 'next/link'
+import Image from 'next/image'
+import { useRef } from 'react'
+import {
+    ArrowRight, Check, Menu, QrCode, Sparkles, Zap, Shield,
+    Smartphone, Globe, Layout, PenTool, MessageSquare, Heart,
+    MoreHorizontal, Plus, GripVertical, Calendar, User, DollarSign,
+    TrendingUp, CreditCard, Layers, Clock, MousePointer, Tablet
+} from 'lucide-react'
 
-export default function HomePage() {
-  return (
-    <div className="min-h-screen bg-black" style={{ fontFamily: 'Comfortaa, system-ui, -apple-system, sans-serif' }}>
+import { Marquee } from '@/components/Marquee'
+import KineticProcess from '@/components/KineticProcess'
 
-      {/* Hero Section */}
-      <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-20">
-        <div className="container mx-auto px-4 py-20 relative z-20">
-          
-          {/* Badge */}
-          <div className="relative text-center mb-12 z-20">
-            <div className="inline-flex items-center px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm text-white text-sm font-medium mb-8 border border-white/20">
-              <Rocket className="w-4 h-4 mr-2" />
-              Universal Business Management
-            </div>
-          </div>
+export default function LandingPage() {
+    const containerRef = useRef(null)
+    const laptopSectionRef = useRef(null)
 
-          {/* Main Heading */}
-          <div className="relative text-center max-w-4xl mx-auto z-20">
-            <h1 className="text-6xl font-bold text-white mb-8 leading-tight drop-shadow-lg" style={{ fontSize: '3.75rem' }}>
-              The type of Serve You deserve
-            </h1>
+    const { scrollYProgress } = useScroll({
+        target: laptopSectionRef,
+        offset: ["start end", "end start"]
+    })
 
-            <p className="text-xl md:text-2xl text-gray-200 mb-12 leading-relaxed max-w-3xl mx-auto drop-shadow-md">
-              Streamline operations, boost efficiency, and delight customers with one modern platform
-              for any business—restaurants, retail, grocery, pharmacy, hardware and more. From catalog
-              and inventory to orders, billing, and analytics, we've got you covered.
-            </p>
+    // "Sleep -> Stand -> Sleep" Animation
+    const laptopRotateX = useTransform(scrollYProgress, [0, 0.5, 1], [-70, 0, 70])
+    const laptopScale = useTransform(scrollYProgress, [0, 0.5, 1], [0.8, 1, 0.8])
+    const laptopOpacity = useTransform(scrollYProgress, [0, 0.3, 0.7, 1], [0, 1, 1, 0])
+    const laptopY = useTransform(scrollYProgress, [0, 0.5, 1], [100, 0, -100])
 
-            {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row gap-6 justify-center mb-16">
-              <Link href="/access" className="group">
-                <div className="bg-black dark:bg-black text-white px-8 py-4 rounded-2xl flex items-center justify-center transition-all hover:shadow-lg border border-transparent">
-                  <span className="text-xl font-bold">Get Started Today</span>
-                  <svg className="w-5 h-5 ml-3 group-hover:translate-x-1 transition-transform" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
+    return (
+        <div ref={containerRef} className="min-h-screen bg-white text-slate-900 font-sans selection:bg-blue-100 selection:text-blue-900 pb-20 overflow-x-hidden">
+
+            {/* ---------------- HERO SECTION ---------------- */}
+            {/* ---------------- HERO SECTION ---------------- */}
+            <section className="relative container mx-auto px-6 pt-32 pb-32 z-10"> {/* Increased pb-32 for more space */}
+                {/* Background Gradients (Subtle) */}
+                <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-blue-100/50 rounded-full blur-3xl -z-10 opacity-60" />
+                <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-slate-100/50 rounded-full blur-3xl -z-10 opacity-60" />
+
+                <div className="flex flex-col lg:flex-row items-end gap-16 relative">
+
+                    <motion.div
+                        initial={{ opacity: 0, y: 30 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.8, ease: "easeOut" }}
+                        className="flex-1 text-left relative pb-8 z-20"
+                    >
+
+                        <div className="inline-flex items-center space-x-2 bg-blue-50 px-4 py-2 rounded-full border border-blue-100 mb-8 shadow-sm">
+                            <Sparkles className="w-4 h-4 text-blue-600 fill-blue-600" />
+                            <span className="text-sm font-semibold text-blue-900 tracking-wide uppercase text-[11px]">The New Standard for Restaurants</span>
+                        </div>
+
+                        <h1 className="text-6xl lg:text-8xl font-bold text-slate-900 mb-8 leading-[1.1] tracking-tight">
+                            One platform.<br />
+                            <span className="text-blue-600 relative">
+                                Zero chaos.
+                            </span>
+                        </h1>
+
+                        <p className="text-xl lg:text-2xl text-slate-600 mb-10 leading-relaxed max-w-xl font-medium">
+                            ServeNow isn't just another tool. It's the complete operating system that brings your menu, orders, and team into perfect sync. Stop juggling apps and start running your restaurant.
+                        </p>
+
+                        <div className="flex flex-col sm:flex-row gap-4 relative z-10">
+                            <Link href="/contact" className="inline-flex justify-center items-center bg-blue-600 text-white px-8 py-5 rounded-xl font-bold text-lg hover:bg-blue-700 transition-all duration-300 shadow-lg hover:shadow-blue-500/25 hover:-translate-y-1 ring-offset-2 focus:ring-2 ring-blue-600">
+                                Get Started Free
+                                <ArrowRight className="ml-2 h-5 w-5" />
+                            </Link>
+                            <Link href="/contact" className="inline-flex justify-center items-center bg-white text-slate-900 px-8 py-5 rounded-xl font-bold text-lg border border-slate-200 hover:bg-slate-50 transition-all duration-300 shadow-sm hover:shadow-md hover:-translate-y-1">
+                                View Live Demo
+                            </Link>
+                        </div>
+
+                        <div className="mt-10 flex items-center gap-4 text-sm text-slate-500 font-medium">
+                            <div className="flex -space-x-3">
+                                {[1, 2, 3, 4].map(i => (
+                                    <div key={i} className="w-10 h-10 rounded-full border-2 border-white bg-slate-200" />
+                                ))}
+                            </div>
+                            <p>Trusted by <span className="text-slate-900 font-bold">500+</span> modern restaurants</p>
+                        </div>
+                    </motion.div>
+
+                    <motion.div
+                        initial={{ opacity: 0, x: 20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 1, delay: 0.2 }}
+                        className="flex-1 w-full relative z-0"
+                    >
+                        <Image
+                            src="/owner-waiter-chef.png"
+                            alt="Restaurant team"
+                            width={1000}
+                            height={1000}
+                            className="w-full h-auto object-contain scale-[2.5] -translate-x-4 -translate-y-36 relative -z-10"
+                            priority
+                        />
+                    </motion.div>
                 </div>
-              </Link>
-              <Link href="/contact" className="group">
-                <div className="bg-gray-900 text-white px-8 py-4 rounded-2xl flex items-center justify-center transition-all hover:shadow-lg border-2 border-gray-700">
-                  <svg className="w-6 h-6 mr-3" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <rect x="2" y="4" width="20" height="16" rx="3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                    <path d="M2 8L9.50122 13.001C10.9621 14.001 13.0379 14.001 14.4988 13.001L22 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <span className="text-xl font-bold">Schedule Demo</span>
-                </div>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
+            </section>
 
-      {/* Features Section */}
-      <section className="bg-black/20 backdrop-blur-md py-20 relative z-10">
-        <div className="container mx-auto px-4">
-          {/* Section Title */}
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-white mb-6">
-              Why Choose Our Platform?
-            </h2>
-            <p className="text-xl text-gray-300 max-w-3xl mx-auto leading-relaxed">
-              Built for modern businesses with cutting-edge technology and user-friendly design.
-            </p>
-          </div>
 
-          {/* Feature Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-            {/* Lightning Fast */}
-            <div className="bg-white/10 backdrop-blur-lg p-8 rounded-2xl shadow-2xl border border-white/20 text-center hover:bg-white/15 transition-all duration-300">
-              <div className="w-16 h-16 bg-yellow-500/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mx-auto mb-6 border border-yellow-500/30">
-                <Zap className="w-8 h-8 text-yellow-400" />
-              </div>
-              <h3 className="text-2xl font-bold text-white mb-4">Lightning Fast</h3>
-              <p className="text-gray-300 leading-relaxed">
-                Deploy in minutes, not months. Get your business online instantly with
-                our streamlined setup process.
-              </p>
-            </div>
-
-            {/* Cloud-Based */}
-            <div className="bg-white/10 backdrop-blur-lg p-8 rounded-2xl shadow-2xl border border-white/20 text-center hover:bg-white/15 transition-all duration-300">
-              <div className="w-16 h-16 bg-blue-500/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mx-auto mb-6 border border-blue-500/30">
-                <Globe className="w-8 h-8 text-blue-400" />
-              </div>
-              <h3 className="text-2xl font-bold text-white mb-4">Cloud-Based</h3>
-              <p className="text-gray-300 leading-relaxed">
-                Access from anywhere, anytime. Your data is secure and always available
-                across all devices.
-              </p>
-            </div>
-
-            {/* Analytics Driven */}
-            <div className="bg-white/10 backdrop-blur-lg p-8 rounded-2xl shadow-2xl border border-white/20 text-center hover:bg-white/15 transition-all duration-300">
-              <div className="w-16 h-16 bg-green-500/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mx-auto mb-6 border border-green-500/30">
-                <BarChart3 className="w-8 h-8 text-green-400" />
-              </div>
-              <h3 className="text-2xl font-bold text-white mb-4">Analytics Driven</h3>
-              <p className="text-gray-300 leading-relaxed">
-                Make data-driven decisions with comprehensive insights, reports, and
-                real-time analytics.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Benefits Section */}
-      <section className="bg-black/20 backdrop-blur-md py-20 relative z-10">
-        <div className="container mx-auto px-4">
-          {/* Section Title */}
-          <div className="text-center mb-16">
-            <h2 className="text-2xl md:text-3xl font-medium text-white max-w-4xl mx-auto leading-relaxed">
-              Join growing businesses already experiencing these incredible benefits
-            </h2>
-          </div>
-
-          {/* Benefits Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
-            {/* Benefit 1 */}
-            <div className="bg-white/10 backdrop-blur-lg border border-white/20 rounded-2xl p-8 shadow-2xl">
-              <div className="flex items-start space-x-4">
-                <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center flex-shrink-0 mt-1">
-                  <svg className="w-5 h-5 text-black" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 className="text-white font-semibold text-lg mb-2">
-                    Reduce processing time by 60%
-                  </h3>
-                </div>
-              </div>
-            </div>
-
-            {/* Benefit 2 */}
-            <div className="bg-white/10 backdrop-blur-lg border border-white/20 rounded-2xl p-8 shadow-2xl">
-              <div className="flex items-start space-x-4">
-                <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center flex-shrink-0 mt-1">
-                  <svg className="w-5 h-5 text-black" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 className="text-white font-semibold text-lg mb-2">
-                    Increase customer satisfaction scores
-                  </h3>
-                </div>
-              </div>
-            </div>
-
-            {/* Benefit 3 */}
-            <div className="bg-white/10 backdrop-blur-lg border border-white/20 rounded-2xl p-8 shadow-2xl">
-              <div className="flex items-start space-x-4">
-                <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center flex-shrink-0 mt-1">
-                  <svg className="w-5 h-5 text-black" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 className="text-white font-semibold text-lg mb-2">
-                    Streamline operations across teams
-                  </h3>
-                </div>
-              </div>
-            </div>
-
-            {/* Benefit 4 */}
-            <div className="bg-white/10 backdrop-blur-lg border border-white/20 rounded-2xl p-8 shadow-2xl">
-              <div className="flex items-start space-x-4">
-                <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center flex-shrink-0 mt-1">
-                  <svg className="w-5 h-5 text-black" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 className="text-white font-semibold text-lg mb-2">
-                    Boost revenue with data insights
-                  </h3>
-                </div>
-              </div>
-            </div>
-
-            {/* Benefit 5 */}
-            <div className="bg-white/10 backdrop-blur-lg border border-white/20 rounded-2xl p-8 shadow-2xl">
-              <div className="flex items-start space-x-4">
-                <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center flex-shrink-0 mt-1">
-                  <svg className="w-5 h-5 text-black" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 className="text-white font-semibold text-lg mb-2">
-                    Digitize paperwork and manual logs
-                  </h3>
-                </div>
-              </div>
-            </div>
-
-            {/* Benefit 6 */}
-            <div className="bg-white/10 backdrop-blur-lg border border-white/20 rounded-2xl p-8 shadow-2xl">
-              <div className="flex items-start space-x-4">
-                <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center flex-shrink-0 mt-1">
-                  <svg className="w-5 h-5 text-black" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 className="text-white font-semibold text-lg mb-2">
-                    Scale across multiple locations
-                  </h3>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works Section */}
-      <section className="bg-black/20 backdrop-blur-md py-20 relative z-10">
-        <div className="container mx-auto px-4">
-          {/* Section Header */}
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">
-              How It Works
-            </h2>
-            <p className="text-xl text-gray-300 max-w-2xl mx-auto">
-              Experience seamless setup and operations in just a few simple steps.
-            </p>
-          </div>
-
-          {/* Steps Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-6xl mx-auto">
-            {/* Step 1 - Create Account */}
-            <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 text-center shadow-2xl border border-white/20 hover:bg-white/15 transition-all duration-300">
-              <div className="w-16 h-16 mx-auto mb-6 flex items-center justify-center">
-                <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9v-9m0-9v9" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-bold text-white mb-4">
-                Create Your Account
-              </h3>
-              <p className="text-gray-300 leading-relaxed">
-                Sign up and personalize your workspace with your business details in minutes.
-              </p>
-            </div>
-
-            {/* Step 2 - Add Products/Services */}
-            <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 text-center shadow-2xl border border-white/20 hover:bg-white/15 transition-all duration-300">
-              <div className="w-16 h-16 mx-auto mb-6 flex items-center justify-center">
-                <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-bold text-white mb-4">
-                Add Products/Services
-              </h3>
-              <p className="text-gray-300 leading-relaxed">
-                Set up your catalog, pricing, taxes, and inventory rules for what you sell.
-              </p>
-            </div>
-
-            {/* Step 3 - Track in Real Time */}
-            <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 text-center shadow-2xl border border-white/20 hover:bg-white/15 transition-all duration-300">
-              <div className="w-16 h-16 mx-auto mb-6 flex items-center justify-center">
-                <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-bold text-white mb-4">
-                Track in Real Time
-              </h3>
-              <p className="text-gray-300 leading-relaxed">
-                Monitor orders, inventory, staff tasks, and performance dashboards as they update live.
-              </p>
-            </div>
-
-            {/* Step 4 - Get Paid & Grow */}
-            <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 text-center shadow-2xl border border-white/20 hover:bg-white/15 transition-all duration-300">
-              <div className="w-16 h-16 mx-auto mb-6 flex items-center justify-center">
-                <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-bold text-white mb-4">
-                Get Paid & Grow
-              </h3>
-              <p className="text-gray-300 leading-relaxed">
-                Accept payments online or offline and turn insights into growth—hassle free!
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="bg-black/20 backdrop-blur-md py-20 relative z-10">
-        <div className="container mx-auto px-4">
-          {/* Section Header */}
-          <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-white mb-6">
-              Ready to Transform Your Restaurant?
-            </h2>
-            <p className="text-lg text-gray-300 max-w-3xl mx-auto leading-relaxed">
-              Join hundreds of restaurants already transforming their operations with ServeNow.
-              <br />
-              Our expert team will guide you through easy onboarding and setup.
-            </p>
-          </div>
-
-          {/* Feature Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto mb-12">
-            {/* Quick Setup */}
-            <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 text-center border border-white/20 shadow-2xl">
-              <div className="w-12 h-12 mx-auto mb-4 flex items-center justify-center">
-                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-bold text-white mb-3">
-                Quick Setup
-              </h3>
-              <p className="text-gray-300">
-                Up and running in under 24 hours
-              </p>
-            </div>
-
-            {/* Expert Support */}
-            <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 text-center border border-white/20 shadow-2xl">
-              <div className="w-12 h-12 mx-auto mb-4 flex items-center justify-center">
-                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-bold text-white mb-3">
-                Expert Support
-              </h3>
-              <p className="text-gray-300">
-                Onboarding specialist assigned
-              </p>
-            </div>
-
-            {/* Enterprise Security */}
-            <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 text-center border border-white/20 shadow-2xl">
-              <div className="w-12 h-12 mx-auto mb-4 flex items-center justify-center">
-                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.031 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-bold text-white mb-3">
-                Enterprise Security
-              </h3>
-              <p className="text-gray-300">
-                Bank-level data security
-              </p>
-            </div>
-          </div>
-
-          {/* CTA Button */}
-          <div className="text-center">
-            <Link
-              href="/contact"
-              className="inline-flex items-center bg-yellow-400 text-black px-8 py-4 rounded-lg font-semibold text-lg hover:bg-yellow-300 transition-colors"
+            {/* ---------------- SECTION 1.1: COMMAND CENTER (LAPTOP REVEAL) ---------------- */}
+            <section
+                ref={laptopSectionRef}
+                className="min-h-[150vh] flex items-center justify-center bg-slate-900 text-white relative py-20"
             >
-              <Mail className="mr-3 h-5 w-5" />
-              Contact Us Now for Easy Onboarding
-              <ArrowRight className="ml-3 h-5 w-5" />
-            </Link>
-          </div>
+                {/* Background Grid */}
+                <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-10" />
+                <div className="absolute top-0 w-full h-32 bg-gradient-to-b from-white to-transparent opacity-10" />
+
+                <div className="container mx-auto px-6 text-center relative z-10 sticky top-20">
+                    <h2 className="text-4xl lg:text-5xl font-bold mb-8">
+                        Your entire business, <br />
+                        <span className="text-blue-400">at your fingertips.</span>
+                    </h2>
+                    <p className="text-slate-400 text-lg mb-16 max-w-2xl mx-auto">
+                        From real-time sales data to detailed inventory tracking, the ServeNow Dashboard gives you the God-mode view of your restaurant operations.
+                    </p>
+
+                    {/* DYNAMIC LAPTOP REVEAL */}
+                    <div className="perspective-1000 max-w-5xl mx-auto relative px-4" style={{ perspective: '1500px' }}>
+
+                        {/* LEFT: TABLET SLIDING IN (BIGGER + FRAMED) */}
+                        <motion.div
+                            style={{
+                                x: useTransform(scrollYProgress, [0, 0.5, 1], [-500, -50, -500]),
+                                opacity: useTransform(scrollYProgress, [0, 0.3, 0.8, 1], [0, 1, 1, 0]),
+                                y: useTransform(scrollYProgress, [0, 0.5, 1], [100, 50, 100]),
+                            }}
+                            className="absolute -left-32 top-1/2 -translate-y-1/2 w-[34rem] z-20 hidden lg:block"
+                        >
+                            <Image
+                                src="/Tab (1).png"
+                                alt="Kitchen Display System"
+                                width={800}
+                                height={600}
+                                className="w-full h-auto drop-shadow-2xl rounded-[1.5rem] border-[10px] border-slate-900 bg-slate-900"
+                            />
+                        </motion.div>
+
+                        {/* CENTER: LAPTOP */}
+                        <motion.div
+                            style={{
+                                rotateX: laptopRotateX,
+                                scale: laptopScale,
+                                opacity: laptopOpacity,
+                                y: laptopY,
+                                transformStyle: 'preserve-3d'
+                            }}
+                            className="relative w-full origin-bottom z-10"
+                        >
+                            <div className="absolute -inset-10 bg-blue-500/20 rounded-full blur-[100px] -z-10" />
+                            <Image
+                                src="/laptop (1).png"
+                                alt="ServeNow Dashboard on Laptop"
+                                width={1200}
+                                height={800}
+                                className="w-full h-auto rounded-xl shadow-2xl border border-white/10"
+                                priority
+                            />
+                        </motion.div>
+
+                        {/* RIGHT: MOBILE SLIDING IN (MOVED LEFT) */}
+                        <motion.div
+                            style={{
+                                x: useTransform(scrollYProgress, [0, 0.5, 1], [400, 50, 400]), // Moved closer (120 -> 50)
+                                opacity: useTransform(scrollYProgress, [0, 0.3, 0.8, 1], [0, 1, 1, 0]),
+                                y: useTransform(scrollYProgress, [0, 0.5, 1], [-100, -180, -100]),
+                            }}
+                            className="absolute -right-24 top-1/4 -translate-y-1/2 w-64 z-20 hidden lg:block"
+                        >
+                            <Image
+                                src="/customer-menu.jpeg"
+                                alt="Mobile Menu"
+                                width={350}
+                                height={700}
+                                className="w-full h-auto drop-shadow-2xl rounded-[2.5rem] border-[8px] border-slate-900 bg-slate-900"
+                            />
+                        </motion.div>
+                    </div>
+                </div>
+            </section>
+
+
+
+
+
+            {/* ---------------- SECTION 1.2: HOW IT WORKS (KINETIC) ---------------- */}
+            <KineticProcess />
+
+
+
+            {/* ---------------- SECTION 1.25: FEATURES MARQUEE ---------------- */}
+            <section className="py-0 bg-white border-y border-slate-100">
+                <Marquee items={[
+                    "Zero Chaos",
+                    "Real-time Sync",
+                    "Role Management",
+                    "Prep Timers",
+                    "Kitchen Hub",
+                    "Instant QR",
+                    "Mobile First Design",
+                    "Blazing Fast",
+                    "Easy Pay",
+                    "Live Menu Updates",
+                    "Data Driven",
+                    "Automated Reports"
+                ]} />
+            </section>
+
+
+            {/* ---------------- SECTION 2: OPERATIONS (KANBAN BOARD) ---------------- */}
+            <section className="py-32 container mx-auto px-6 overflow-hidden bg-white">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+                    <div className="order-2 lg:order-1 relative isolate">
+                        {/* Decor: Lady Image */}
+                        <div className="hidden lg:block absolute -top-64 left-10 w-[200px] h-[260px] z-20 opacity-100 pointer-events-none select-none">
+                            <Image
+                                src="/lady.png"
+                                alt="ServeNow User"
+                                fill
+                                className="object-contain object-bottom"
+                            />
+                        </div>
+
+                        {/* INTERACTIVE KANBAN BOARD MOCKUP */}
+                        <div className="bg-slate-50 p-6 rounded-3xl border border-slate-200 shadow-xl relative z-10">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                {/* Column 1: New Orders */}
+                                <div className="bg-slate-200/50 rounded-xl p-3 border border-slate-200">
+                                    <div className="flex items-center justify-between mb-3">
+                                        <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">New Orders (3)</span>
+                                    </div>
+                                    <div className="space-y-3">
+                                        <motion.div whileHover={{ y: -2 }} className="bg-white p-3 rounded-lg shadow-sm border border-slate-100 border-l-4 border-l-blue-500 cursor-grab">
+                                            <div className="flex justify-between mb-2">
+                                                <span className="font-bold text-slate-800 text-sm">Table 4</span>
+                                                <span className="text-[10px] text-slate-400">2m</span>
+                                            </div>
+                                            <p className="text-xs text-slate-600">2x Spicy Ramen</p>
+                                        </motion.div>
+                                        <motion.div whileHover={{ y: -2 }} className="bg-white p-3 rounded-lg shadow-sm border border-slate-100 border-l-4 border-l-blue-500 cursor-grab">
+                                            <div className="flex justify-between mb-2">
+                                                <span className="font-bold text-slate-800 text-sm">Pickup #24</span>
+                                                <span className="text-[10px] text-slate-400">5m</span>
+                                            </div>
+                                            <p className="text-xs text-slate-600">1x Poke Bowl</p>
+                                        </motion.div>
+                                    </div>
+                                </div>
+                                {/* Column 2: Cooking */}
+                                <div className="bg-slate-200/50 rounded-xl p-3 border border-slate-200">
+                                    <div className="flex items-center justify-between mb-3">
+                                        <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Cooking (2)</span>
+                                    </div>
+                                    <div className="space-y-3">
+                                        <motion.div whileHover={{ y: -2 }} className="bg-white p-3 rounded-lg shadow-sm border border-slate-100 border-l-4 border-l-yellow-500 cursor-grab">
+                                            <div className="flex justify-between mb-2">
+                                                <span className="font-bold text-slate-800 text-sm">Table 12</span>
+                                                <span className="text-[10px] text-slate-400">12m</span>
+                                            </div>
+                                            <p className="text-xs text-slate-600 mb-2">FAMILY FEAST: 4x Burgers...</p>
+                                            <div className="flex gap-1">
+                                                <div className="w-5 h-5 rounded-full bg-slate-200 text-[8px] flex items-center justify-center">MK</div>
+                                                <div className="w-5 h-5 rounded-full bg-slate-200 text-[8px] flex items-center justify-center">JD</div>
+                                            </div>
+                                        </motion.div>
+                                    </div>
+                                </div>
+                            </div>
+                            {/* Floating Cursor Effect */}
+                            <motion.div
+                                animate={{ x: [0, 50, 0], y: [0, 30, 0] }}
+                                transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                                className="absolute bottom-10 right-10 pointer-events-none"
+                            >
+                                <MousePointer className="w-6 h-6 text-slate-900 fill-slate-900 stroke-white" />
+                                <div className="bg-slate-900 text-white text-[10px] px-2 py-1 rounded ml-4">Drag to cook</div>
+                            </motion.div>
+                        </div>
+                    </div>
+
+                    <div className="order-1 lg:order-2">
+                        <div className="inline-block px-3 py-1 bg-blue-50 rounded-full text-blue-600 text-xs font-bold uppercase tracking-wider mb-4 border border-blue-100">
+                            Operations
+                        </div>
+                        <h2 className="text-4xl lg:text-5xl font-bold text-slate-900 mb-6">
+                            Run your kitchen <br />like a <span className="text-blue-600">tech startup</span>.
+                        </h2>
+                        <p className="text-xl text-slate-600 mb-8 leading-relaxed">
+                            Ditch the paper tickets. Move orders through your kitchen with a drag-and-drop KDS (Kitchen Display System) that keeps everyone in sync—whether they're at the pass, on the floor, or in the office.
+                        </p>
+                        <div className="space-y-4">
+                            {[
+                                { t: "Real-time Sync", d: "Changes update instantly on all devices." },
+                                { t: "Role Management", d: "Custom permissions for chefs, waiters, and owners." },
+                                { t: "Prep Timers", d: "Track exactly how long each dish takes." }
+                            ].map((item, i) => (
+                                <div key={i} className="flex gap-4">
+                                    <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center flex-shrink-0">
+                                        <Check className="w-5 h-5 text-blue-600" />
+                                    </div>
+                                    <div>
+                                        <h4 className="font-bold text-slate-900 text-lg">{item.t}</h4>
+                                        <p className="text-slate-500">{item.d}</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+            {/* ---------------- SECTION 2.5: KITCHEN HUB (TABLET REVEAL) ---------------- */}
+            <section className="py-32 bg-slate-50 border-y border-slate-200 overflow-hidden">
+                <div className="container mx-auto px-6">
+                    <div className="flex flex-col lg:flex-row items-center gap-20">
+
+                        <div className="flex-1">
+                            <div className="inline-flex items-center gap-2 px-3 py-1 bg-orange-100 rounded-full text-orange-700 text-xs font-bold uppercase tracking-wider mb-6 border border-orange-200">
+                                <Tablet className="w-4 h-4" />
+                                Kitchen Hub
+                            </div>
+                            <h2 className="text-4xl lg:text-5xl font-bold text-slate-900 mb-6">
+                                Built for the <br /><span className="text-blue-600">heat of the moment</span>.
+                            </h2>
+                            <p className="text-xl text-slate-600 mb-8 leading-relaxed">
+                                Our dedicated Kitchen Tablet Interface is water-resistant, high-contrast, and designed for large fingers moving fast. Chefs love it because it just works.
+                            </p>
+
+                            <div className="flex gap-4 mb-8">
+                                <div className="bg-white px-6 py-4 rounded-xl shadow-sm border border-slate-100 flex-1 text-center">
+                                    <div className="text-3xl font-bold text-slate-900 mb-1">100%</div>
+                                    <div className="text-xs text-slate-500 font-bold uppercase">Uptime</div>
+                                </div>
+                                <div className="bg-white px-6 py-4 rounded-xl shadow-sm border border-slate-100 flex-1 text-center">
+                                    <div className="text-3xl font-bold text-slate-900 mb-1">&lt;0.5s</div>
+                                    <div className="text-xs text-slate-500 font-bold uppercase">Latency</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="flex-1 relative w-full flex justify-center">
+                            <motion.div
+                                initial={{ y: 20, opacity: 0 }}
+                                whileInView={{ y: 0, opacity: 1 }}
+                                transition={{ duration: 1 }}
+                                className="relative z-10"
+                            >
+                                <motion.div
+                                    animate={{ y: [0, -20, 0] }}
+                                    transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+                                >
+                                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-orange-500/20 rounded-full blur-[80px] -z-10" />
+                                    <Image
+                                        src="/Tab (1).png"
+                                        alt="ServeNow Kitchen Tablet Interface"
+                                        width={800}
+                                        height={600}
+                                        className="w-full max-w-lg h-auto drop-shadow-2xl rounded-[2rem] border-8 border-slate-900"
+                                    />
+                                    {/* Notification Badge Badge */}
+                                    <motion.div
+                                        initial={{ scale: 0 }}
+                                        whileInView={{ scale: 1 }}
+                                        transition={{ delay: 1, type: "spring" }}
+                                        className="absolute -top-4 -right-4 bg-red-500 text-white w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg shadow-lg border-4 border-slate-50 z-20"
+                                    >
+                                        3
+                                    </motion.div>
+                                </motion.div>
+                            </motion.div>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+
+
+            {/* ---------------- SECTION 3: EXPERIENCE (BENTO GRID) ---------------- */}
+            <section className="py-32 bg-white relative">
+                <div className="container mx-auto px-6 relative z-10">
+                    <div className="text-center max-w-3xl mx-auto mb-20">
+                        <div className="inline-block px-3 py-1 bg-blue-100 rounded-full text-blue-700 text-xs font-bold uppercase tracking-wider mb-4 border border-blue-200">Experience</div>
+                        <h2 className="text-5xl font-bold text-slate-900 mb-6">Designed for <span className="text-blue-600">delight</span>.</h2>
+                        <p className="text-xl text-slate-600 leading-relaxed">
+                            Every pixel is crafted to ensure your customers have a seamless ordering experience. Fast, intuitive, and visually stunning.
+                        </p>
+                    </div>
+
+                    {/* BENTO GRID */}
+                    <div className="grid grid-cols-1 md:grid-cols-4 md:grid-rows-3 gap-6 h-auto md:h-[800px]">
+                        {/* CELL 1: QR CODE */}
+                        <motion.div
+                            whileHover={{ scale: 0.99 }}
+                            className="md:col-span-1 md:row-span-2 bg-slate-50 rounded-3xl p-8 flex flex-col items-center text-center shadow-lg shadow-slate-200/50 border border-slate-100"
+                        >
+                            <div className="w-20 h-20 bg-blue-600 rounded-2xl flex items-center justify-center mb-8 shadow-blue-500/30 shadow-lg">
+                                <QrCode className="w-10 h-10 text-white" />
+                            </div>
+                            <h3 className="text-2xl font-bold text-slate-900 mb-4">Instant QR</h3>
+                            <p className="text-slate-500 leading-relaxed">
+                                No app download needed. Customers scan the code and land instantly on your beautiful digital menu.
+                            </p>
+                        </motion.div>
+
+                        {/* CELL 2: MOBILE MOCKUP */}
+                        <motion.div
+                            whileHover={{ scale: 0.99 }}
+                            className="md:col-span-2 md:row-span-2 bg-gradient-to-br from-blue-600 to-blue-800 rounded-3xl p-8 relative overflow-hidden shadow-xl shadow-blue-900/20 text-white flex items-center justify-center"
+                        >
+                            <div className="absolute top-8 left-8 z-10 max-w-xs">
+                                <h3 className="text-3xl font-bold mb-3">Mobile First Design</h3>
+                                <p className="text-blue-100 leading-relaxed">
+                                    Optimized for every screen size. Large touch targets, clear typography, and buttery smooth animations.
+                                </p>
+                            </div>
+                            <div className="relative w-56 rotate-12 translate-y-32 translate-x-16 shadow-2xl rounded-[3rem] border-8 border-slate-900 bg-white overflow-hidden">
+                                <Image
+                                    src="/customer-menu.jpeg"
+                                    alt="Mobile UI"
+                                    width={300}
+                                    height={600}
+                                    className="w-full h-full object-cover"
+                                />
+                            </div>
+                        </motion.div>
+
+                        {/* CELL 3: LIGHTNING FAST */}
+                        <motion.div
+                            whileHover={{ scale: 0.99 }}
+                            className="md:col-span-1 md:row-span-1 bg-white rounded-3xl p-8 flex flex-col justify-between border border-slate-100 shadow-sm"
+                        >
+                            <Zap className="w-8 h-8 text-blue-600" />
+                            <div>
+                                <h3 className="text-xl font-bold text-slate-900 mb-1">Blazing Fast</h3>
+                                <p className="text-slate-500 text-sm">Under 100ms load times ensuring no customer waits.</p>
+                            </div>
+                        </motion.div>
+
+                        {/* CELL 4: PAYMENTS */}
+                        <motion.div
+                            whileHover={{ scale: 0.99 }}
+                            className="md:col-span-1 md:row-span-1 bg-white rounded-3xl p-8 flex flex-col justify-between border border-slate-100 shadow-sm"
+                        >
+                            <CreditCard className="w-8 h-8 text-blue-600" />
+                            <div>
+                                <h3 className="text-xl font-bold text-slate-900 mb-1">Easy Pay</h3>
+                                <p className="text-slate-500 text-sm">Integrates with UPI, Cards, and Digital Wallets.</p>
+                            </div>
+                        </motion.div>
+
+                        {/* CELL 5: MENU MANAGEMENT */}
+                        <motion.div
+                            whileHover={{ scale: 0.99 }}
+                            className="md:col-span-2 md:row-span-1 bg-slate-900 text-white rounded-3xl p-8 flex items-center justify-between shadow-xl"
+                        >
+                            <div className="max-w-xs">
+                                <h3 className="text-2xl font-bold mb-3">Live Menu Updates</h3>
+                                <p className="text-slate-400">
+                                    Out of stock? Update items instantly across all connected devices in real-time.
+                                </p>
+                            </div>
+                            <div className="flex gap-2">
+                                <div className="w-12 h-12 bg-white/10 rounded-full flex items-center justify-center text-2xl animate-bounce delay-100">🥑</div>
+                                <div className="w-12 h-12 bg-white/10 rounded-full flex items-center justify-center text-2xl animate-bounce delay-200">🍔</div>
+                            </div>
+                        </motion.div>
+
+                        {/* CELL 6: ANALYTICS PREVIEW */}
+                        <motion.div
+                            whileHover={{ scale: 0.99 }}
+                            className="md:col-span-2 md:row-span-1 bg-slate-50 rounded-3xl p-8 flex items-center justify-between border border-slate-100 shadow-sm"
+                        >
+                            <div>
+                                <div className="flex items-center gap-2 mb-2">
+                                    <TrendingUp className="w-5 h-5 text-green-500" />
+                                    <span className="text-green-600 font-bold bg-green-50 px-2 py-0.5 rounded text-sm">+24% Revenue</span>
+                                </div>
+                                <h3 className="text-2xl font-bold text-slate-900 mb-1">Data Driven</h3>
+                                <p className="text-slate-500 text-sm">Make smarter decisions based on actual sales data.</p>
+                            </div>
+                            <div className="h-16 flex items-end gap-1">
+                                <div className="w-4 bg-slate-200 h-8 rounded-t-sm" />
+                                <div className="w-4 bg-slate-300 h-10 rounded-t-sm" />
+                                <div className="w-4 bg-blue-200 h-14 rounded-t-sm" />
+                                <div className="w-4 bg-blue-400 h-12 rounded-t-sm" />
+                                <div className="w-4 bg-blue-600 h-16 rounded-t-sm shadow-lg shadow-blue-500/30" />
+                            </div>
+                        </motion.div>
+                    </div>
+                </div>
+            </section>
+
+
+            {/* ---------------- SECTION 4: GROWTH (DATABASE VIEW) ---------------- */}
+            <section className="py-32 container mx-auto px-6 overflow-hidden bg-white border-t border-slate-100">
+                <div className="flex flex-col lg:flex-row gap-16 items-center">
+                    <div className="flex-1">
+                        <div className="inline-block px-3 py-1 bg-blue-50 rounded-full text-blue-600 text-xs font-bold uppercase tracking-wider mb-4 border border-blue-100">Analytics</div>
+                        <h2 className="text-4xl lg:text-5xl font-bold text-slate-900 mb-6">
+                            Your business, <br /><span className="text-blue-600">quantified</span>.
+                        </h2>
+                        <p className="text-xl text-slate-600 mb-8 leading-relaxed">
+                            Stop guessing. Track every metric that matters. From daily revenue to top-selling items, get the insights you need to grow—presented in a clean, comprehensive dashboard.
+                        </p>
+                        <ul className="space-y-4">
+                            {[
+                                "Automated daily PDF reports sent to your email.",
+                                "Customer intent and retention tracking.",
+                                "Detailed inventory cost analysis and prediction."
+                            ].map((item, i) => (
+                                <li key={i} className="flex items-start gap-4">
+                                    <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center mt-1">
+                                        <Check className="w-3 h-3 text-blue-600" />
+                                    </div>
+                                    <span className="text-slate-700 font-medium text-lg">{item}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+
+                    {/* MOCKUP: DATABASE TABLE */}
+                    <div className="flex-1 w-full max-w-2xl">
+                        <div className="bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden text-sm ring-1 ring-slate-900/5">
+                            {/* Table Header */}
+                            <div className="bg-slate-50 border-b border-slate-200 grid grid-cols-4 p-4 font-semibold text-slate-500 uppercase text-xs tracking-wider">
+                                <div className="flex items-center gap-2">Date</div>
+                                <div className="flex items-center gap-2">Revenue</div>
+                                <div className="flex items-center gap-2">Guests</div>
+                                <div className="flex items-center gap-2">Status</div>
+                            </div>
+                            {[
+                                { date: "Oct 24, 2024", rev: "$1,240.50", guests: "142", status: "High", color: "bg-green-100 text-green-700 ring-green-600/20" },
+                                { date: "Oct 23, 2024", rev: "$985.20", guests: "98", status: "Average", color: "bg-blue-100 text-blue-700 ring-blue-600/20" },
+                                { date: "Oct 22, 2024", rev: "$1,450.00", guests: "156", status: "Peak", color: "bg-purple-100 text-purple-700 ring-purple-600/20" },
+                                { date: "Oct 21, 2024", rev: "$890.75", guests: "89", status: "Low", color: "bg-slate-100 text-slate-700 ring-slate-600/20" },
+                                { date: "Oct 20, 2024", rev: "$1,120.30", guests: "120", status: "High", color: "bg-green-100 text-green-700 ring-green-600/20" },
+                            ].map((row, index) => (
+                                <motion.div
+                                    key={index}
+                                    initial={{ opacity: 0, x: -20 }}
+                                    whileInView={{ opacity: 1, x: 0 }}
+                                    transition={{ delay: index * 0.1 }}
+                                    className="grid grid-cols-4 p-4 border-b border-slate-100 hover:bg-blue-50/50 transition-colors items-center"
+                                >
+                                    <div className="font-medium text-slate-900">{row.date}</div>
+                                    <div className="font-mono text-slate-600">{row.rev}</div>
+                                    <div className="text-slate-500">{row.guests}</div>
+                                    <div>
+                                        <span className={`px-2.5 py-1 rounded-full text-xs font-bold ring-1 ring-inset ${row.color}`}>{row.status}</span>
+                                    </div>
+                                </motion.div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+
+
+
+            {/* ---------------- SECTION 6: CTA FOOTER ---------------- */}
+            <section className="py-32 w-full text-center relative overflow-hidden bg-white">
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-blue-50 rounded-full blur-[120px] -z-10" />
+
+                {/* Decor: Cook Image Left */}
+                <div className="hidden lg:block absolute bottom-0 left-0 w-[400px] lg:w-[700px] h-[500px] lg:h-[800px] translate-y-12 lg:translate-x-0 opacity-100 pointer-events-none select-none z-0">
+                    <Image
+                        src="/Cook.png"
+                        alt="ServeNow Chef"
+                        fill
+                        className="object-contain object-bottom"
+                    />
+                </div>
+
+                {/* Decor: Cook Image Right */}
+                <div className="hidden lg:block absolute bottom-0 right-0 w-[400px] lg:w-[700px] h-[500px] lg:h-[800px] translate-y-12 lg:translate-x-0 opacity-100 pointer-events-none select-none z-0">
+                    <Image
+                        src="/Cook.png"
+                        alt="ServeNow Chef"
+                        fill
+                        className="object-contain object-bottom -scale-x-100"
+                    />
+                </div>
+
+                <div className="max-w-4xl mx-auto px-6 relative z-10">
+                    <h2 className="text-5xl lg:text-7xl font-bold text-slate-900 mb-8 tracking-tight">
+                        Ready to get <span className="text-blue-600">organized</span>?
+                    </h2>
+                    <div className="flex flex-col sm:flex-row justify-center gap-4">
+                        <Link href="/contact" className="inline-flex justify-center items-center bg-slate-900 text-white px-10 py-5 rounded-2xl font-bold text-xl hover:bg-black transition-all duration-300 shadow-2xl hover:-translate-y-1 ring-offset-2 ring-slate-900">
+                            Start Free Trial
+                            <ArrowRight className="ml-2 h-6 w-6" />
+                        </Link>
+                    </div>
+                    <p className="mt-8 text-slate-400 text-sm">No credit card required • Cancel anytime</p>
+                </div>
+            </section>
+
         </div>
-      </section>
-
-      {/* Why Choose ServeNow Section */}
-      <section className="bg-black/20 backdrop-blur-md py-20 relative z-10">
-        <div className="container mx-auto px-4">
-          {/* Section Header */}
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">
-              Why Choose ServeNow?
-            </h2>
-            <p className="text-xl text-gray-300 max-w-3xl mx-auto leading-relaxed">
-              We're not just another software company. We're restaurant technology specialists.
-            </p>
-          </div>
-
-          {/* Features Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-            {/* Easy Management */}
-            <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 text-center shadow-2xl border border-white/20">
-              <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mx-auto mb-6 border border-white/30">
-                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                </svg>
-              </div>
-              <h3 className="text-2xl font-bold text-white mb-4">
-                Easy Management
-              </h3>
-              <p className="text-gray-300 leading-relaxed">
-                Intuitive interface designed specifically for restaurant owners. No technical expertise required.
-              </p>
-            </div>
-
-            {/* Secure & Reliable */}
-            <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 text-center shadow-2xl border border-white/20">
-              <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mx-auto mb-6 border border-white/30">
-                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.031 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                </svg>
-              </div>
-              <h3 className="text-2xl font-bold text-white mb-4">
-                Secure & Reliable
-              </h3>
-              <p className="text-gray-300 leading-relaxed">
-                Enterprise-grade security with 99.9% uptime guarantee. Your data is always safe and accessible.
-              </p>
-            </div>
-
-            {/* Restaurant Focused */}
-            <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 text-center shadow-2xl border border-white/20">
-              <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center mx-auto mb-6">
-                <svg className="w-8 h-8 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                </svg>
-              </div>
-              <h3 className="text-2xl font-bold text-white mb-4">
-                Restaurant Focused
-              </h3>
-              <p className="text-gray-300 leading-relaxed">
-                Built by restaurant industry experts who understand your unique challenges and requirements.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
-  )
+    )
 }

@@ -1,10 +1,8 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Key, Users, Settings, Lock, CheckCircle, UserCheck, Shield } from 'lucide-react'
-import { Comfortaa } from 'next/font/google'
-
-const comfortaa = Comfortaa({ subsets: ['latin'] })
+import { Key, Users, Settings, Lock, CheckCircle, UserCheck, Shield, ChevronRight } from 'lucide-react'
+import Link from 'next/link'
 
 export default function AccessPage() {
   const accessLevels = [
@@ -38,163 +36,118 @@ export default function AccessPage() {
     }
   ]
 
-  const getColorClasses = (color: string) => {
-    switch (color) {
-      case 'blue':
-        return {
-          iconBg: 'bg-blue-500/20',
-          iconBorder: 'border-blue-500/30',
-          iconColor: 'text-blue-400',
-          dotColor: 'bg-blue-400'
-        }
-      case 'green':
-        return {
-          iconBg: 'bg-green-500/20',
-          iconBorder: 'border-green-500/30',
-          iconColor: 'text-green-400',
-          dotColor: 'bg-green-400'
-        }
-      case 'purple':
-        return {
-          iconBg: 'bg-purple-500/20',
-          iconBorder: 'border-purple-500/30',
-          iconColor: 'text-purple-400',
-          dotColor: 'bg-purple-400'
-        }
-      default:
-        return {
-          iconBg: 'bg-gray-500/20',
-          iconBorder: 'border-gray-500/30',
-          iconColor: 'text-gray-400',
-          dotColor: 'bg-gray-400'
-        }
-    }
-  }
-
   return (
-    <div className={`min-h-screen bg-black ${comfortaa.className}`}>
-      {/* Background Pattern */}
-      <div className="absolute inset-0 opacity-10">
-        <div className="absolute inset-0" style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.1'%3E%3Ccircle cx='30' cy='30' r='1'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
-        }} />
-      </div>
+    <div className="min-h-screen bg-white text-slate-900 font-sans selection:bg-blue-100 selection:text-blue-900 pb-20">
+
+      {/* Background Gradients */}
+      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-blue-50/50 rounded-full blur-3xl -z-10 opacity-60" />
+      <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-slate-50/50 rounded-full blur-3xl -z-10 opacity-60" />
 
       <div className="relative z-10 pt-20">
         {/* Hero Section */}
-        <section className="container mx-auto px-4 py-20">
+        <section className="container mx-auto px-6 py-20">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="text-center mb-16"
+            className="text-center mb-20 max-w-4xl mx-auto"
           >
             {/* Badge */}
-            <div className="inline-flex items-center px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm text-white text-sm font-medium mb-8 border border-white/20">
-              <Key className="w-4 h-4 mr-2" />
+            <div className="inline-flex items-center px-4 py-2 rounded-full bg-blue-50 text-blue-700 text-sm font-medium mb-8 border border-blue-100">
+              <Key className="w-4 h-4 mr-2 text-blue-600" />
               Secure Access Portal
             </div>
 
-            <h1 className="text-6xl font-bold text-white mb-8 leading-tight drop-shadow-lg" style={{ fontSize: '3.75rem' }}>
+            <h1 className="text-5xl lg:text-7xl font-bold text-slate-900 mb-8 leading-tight tracking-tight">
               Access Your Dashboard
             </h1>
-            
-            <p className="text-xl text-gray-200 max-w-3xl mx-auto leading-relaxed drop-shadow-md">
-              Choose your access level to get started with ServeNow. Each role is designed with specific permissions to match your responsibilities and ensure secure operations.
+
+            <p className="text-xl text-slate-600 max-w-3xl mx-auto leading-relaxed">
+              Choose your access level to get started with ServeNow. Each role is designed with specific permissions to match your responsibilities.
             </p>
           </motion.div>
-        </section>
 
-        {/* Access Level Cards */}
-        <section className="bg-black/20 backdrop-blur-md py-20">
-          <div className="container mx-auto px-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto mb-16">
-              {accessLevels.map((level, index) => {
-                const colorClasses = getColorClasses(level.color)
-                return (
-                  <motion.div
-                    key={level.title}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, delay: 0.1 * index }}
-                    className="bg-black/80 backdrop-blur-lg p-8 rounded-3xl shadow-2xl border border-white/10 hover:border-white/30 hover:shadow-[0_0_30px_rgba(255,255,255,0.1)] transition-all duration-500 group flex flex-col h-full"
+          {/* Access Level Cards */}
+          <div className="max-w-5xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-20">
+              {accessLevels.map((level, index) => (
+                <motion.div
+                  key={level.title}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: 0.1 * index }}
+                  className="bg-white p-8 lg:p-10 rounded-[2.5rem] shadow-xl shadow-slate-200/50 border border-slate-100 hover:shadow-2xl hover:border-blue-100 hover:-translate-y-1 transition-all duration-300 group flex flex-col h-full relative overflow-hidden"
+                >
+                  <div className={`absolute top-0 right-0 w-64 h-64 ${level.color === 'blue' ? 'bg-blue-50' : 'bg-green-50'} rounded-full blur-3xl -z-10 -mr-32 -mt-32 opacity-50 transition-opacity group-hover:opacity-100`} />
+
+                  <div className={`w-16 h-16 ${level.color === 'blue' ? 'bg-blue-50 text-blue-600 border-blue-100' : 'bg-green-50 text-green-600 border-green-100'} rounded-2xl flex items-center justify-center mb-8 border transition-colors`}>
+                    <level.icon className="w-8 h-8" />
+                  </div>
+
+                  <h3 className="text-2xl font-bold text-slate-900 mb-4">{level.title}</h3>
+                  <p className="text-slate-500 mb-8 leading-relaxed">{level.description}</p>
+
+                  <ul className="space-y-4 mb-10 flex-grow">
+                    {level.features.map((feature) => (
+                      <li key={feature} className="flex items-start text-slate-600">
+                        <div className={`w-5 h-5 rounded-full ${level.color === 'blue' ? 'bg-blue-100 text-blue-600' : 'bg-green-100 text-green-600'} flex items-center justify-center mr-3 flex-shrink-0 mt-0.5`}>
+                          <CheckCircle className="w-3 h-3" />
+                        </div>
+                        <span className="text-sm font-medium">{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <a
+                    href={level.link}
+                    className={`w-full ${level.color === 'blue' ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-500/30' : 'bg-green-600 hover:bg-green-700 shadow-green-500/30'} text-white px-6 py-4 rounded-xl font-bold text-lg shadow-lg transition-all duration-300 flex items-center justify-center group/btn`}
                   >
-                    <div className={`w-16 h-16 ${colorClasses.iconBg} backdrop-blur-sm rounded-2xl flex items-center justify-center mb-6 border ${colorClasses.iconBorder} group-hover:${colorClasses.iconBg.replace('/20', '/30')} transition-all duration-300`}>
-                      <level.icon className={`w-8 h-8 ${colorClasses.iconColor}`} />
-                    </div>
-                    
-                    <h3 className="text-2xl font-bold text-white mb-4">{level.title}</h3>
-                    <p className="text-gray-300 mb-6 leading-relaxed">{level.description}</p>
-                    
-                    <ul className="space-y-3 mb-8 flex-grow">
-                      {level.features.map((feature) => (
-                        <li key={feature} className="flex items-center text-sm text-gray-300">
-                          <div className={`w-2 h-2 ${colorClasses.dotColor} rounded-full mr-3 flex-shrink-0`} />
-                          {feature}
-                        </li>
-                      ))}
-                    </ul>
-
-                    <a 
-                      href={level.link}
-                      className="group/btn w-full bg-white/10 backdrop-blur-sm text-white px-6 py-4 rounded-2xl font-semibold text-lg border border-white/20 hover:bg-white/20 hover:shadow-[0_0_20px_rgba(255,255,255,0.1)] transition-all duration-300 flex items-center justify-center mt-auto"
-                    >
-                      Access {level.title.split(' ')[0]} Dashboard
-                    </a>
-                  </motion.div>
-                )
-              })}
+                    Access Dashboard
+                    <ChevronRight className="w-5 h-5 ml-2 group-hover/btn:translate-x-1 transition-transform" />
+                  </a>
+                </motion.div>
+              ))}
             </div>
           </div>
-        </section>
 
-        {/* Security Notice */}
-        <section className="bg-black/20 backdrop-blur-md py-20">
-          <div className="container mx-auto px-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.6, delay: 0.4 }}
-              className="bg-black/80 backdrop-blur-lg p-12 rounded-3xl shadow-2xl border border-white/10 hover:border-white/30 hover:shadow-[0_0_30px_rgba(255,255,255,0.1)] transition-all duration-500 text-center max-w-4xl mx-auto"
-            >
-              <div className="w-16 h-16 bg-green-500/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mx-auto mb-6 border border-green-500/30">
-                <Shield className="w-8 h-8 text-green-400" />
-              </div>
-              
-              <h2 className="text-3xl font-bold text-white mb-6">Enterprise-Grade Security</h2>
-              <p className="text-gray-300 mb-8 max-w-2xl mx-auto leading-relaxed">
-                All access levels are protected with bank-level security including two-factor authentication, role-based permissions, and comprehensive audit logging.
-              </p>
+          {/* Security Notice */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.6, delay: 0.4 }}
+            className="bg-slate-50 rounded-[2.5rem] p-10 lg:p-14 border border-slate-100 text-center max-w-5xl mx-auto relative overflow-hidden"
+          >
+            <div className="absolute top-0 left-0 w-full h-full bg-[url('/noise.png')] opacity-[0.03] pointer-events-none" />
 
-              {/* Security Features */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                <div className="bg-white/5 p-4 rounded-2xl border border-white/10">
-                  <Lock className="w-6 h-6 text-blue-400 mx-auto mb-3" />
-                  <h3 className="text-white font-semibold mb-2">2FA Protection</h3>
-                  <p className="text-gray-400 text-sm">Multi-factor authentication</p>
-                </div>
-                <div className="bg-white/5 p-4 rounded-2xl border border-white/10">
-                  <Users className="w-6 h-6 text-purple-400 mx-auto mb-3" />
-                  <h3 className="text-white font-semibold mb-2">Role-Based Access</h3>
-                  <p className="text-gray-400 text-sm">Granular permissions</p>
-                </div>
-                <div className="bg-white/5 p-4 rounded-2xl border border-white/10">
-                  <CheckCircle className="w-6 h-6 text-green-400 mx-auto mb-3" />
-                  <h3 className="text-white font-semibold mb-2">Audit Logging</h3>
-                  <p className="text-gray-400 text-sm">Complete activity tracking</p>
-                </div>
-              </div>
+            <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center mx-auto mb-6 border border-slate-200 shadow-sm">
+              <Shield className="w-8 h-8 text-slate-900" />
+            </div>
 
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <button className="bg-transparent text-white px-8 py-4 rounded-2xl font-semibold text-lg border-2 border-white/30 hover:bg-white/10 hover:shadow-[0_0_20px_rgba(255,255,255,0.1)] transition-all duration-300">
-                  Learn About Security
-                </button>
-                <button className="bg-white/10 backdrop-blur-sm text-white px-8 py-4 rounded-2xl font-semibold text-lg border border-white/20 hover:bg-white/20 hover:shadow-[0_0_20px_rgba(255,255,255,0.1)] transition-all duration-300">
-                  Need Help? Contact Support
-                </button>
+            <h2 className="text-3xl font-bold text-slate-900 mb-6">Enterprise-Grade Security</h2>
+            <p className="text-slate-500 mb-10 max-w-2xl mx-auto leading-relaxed">
+              All access levels are protected with bank-level security including two-factor authentication, role-based permissions, and comprehensive audit logging.
+            </p>
+
+            {/* Security Features */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-3xl mx-auto">
+              <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                <Lock className="w-6 h-6 text-blue-600 mx-auto mb-4" />
+                <h3 className="text-slate-900 font-bold mb-2">2FA Protection</h3>
+                <p className="text-slate-500 text-sm">Multi-factor authentication enabled</p>
               </div>
-            </motion.div>
-          </div>
+              <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                <Users className="w-6 h-6 text-purple-600 mx-auto mb-4" />
+                <h3 className="text-slate-900 font-bold mb-2">Role-Based Access</h3>
+                <p className="text-slate-500 text-sm">Strict granular permissions</p>
+              </div>
+              <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                <CheckCircle className="w-6 h-6 text-green-600 mx-auto mb-4" />
+                <h3 className="text-slate-900 font-bold mb-2">Audit Logging</h3>
+                <p className="text-slate-500 text-sm">Complete activity tracking</p>
+              </div>
+            </div>
+          </motion.div>
+
         </section>
       </div>
     </div>

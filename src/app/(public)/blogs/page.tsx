@@ -3,11 +3,7 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Calendar, Clock, User, ArrowRight, ExternalLink, Search, Filter } from 'lucide-react'
-import { Comfortaa } from 'next/font/google'
-import HyperspeedEffect from '@/components/HyperspeedEffect'
-import { hyperspeedPresets } from '@/components/hyperspeedPresets'
-
-const comfortaa = Comfortaa({ subsets: ['latin'] })
+import Link from 'next/link'
 
 interface BlogPost {
   id: number
@@ -59,28 +55,24 @@ export default function BlogsPage() {
         params.set('per_page', '10')
         if (searchTerm) params.set('search', searchTerm)
         const response = await fetch(`/api/wordpress-posts?${params.toString()}`)
-        
+
         if (!response.ok) {
           const errorData = await response.json()
           throw new Error(errorData.message || 'Failed to fetch blog posts')
         }
-        
+
         const data = await response.json()
         setPosts(data)
         setFilteredPosts(data)
-        
-        // Check if we're using fallback data (real blog posts only)
+
         if (data.length > 0 && data[0].title.rendered.includes("The ServeNow Standard")) {
           setUsingFallback(true)
         }
-        
-        // Pagination headers
+
         const totalPagesHeader = response.headers.get('x-total-pages') || response.headers.get('X-Total-Pages')
-        const totalHeader = response.headers.get('x-total') || response.headers.get('X-Total')
         const parsedTotalPages = totalPagesHeader ? parseInt(totalPagesHeader, 10) : null
         setTotalPages(parsedTotalPages)
         setCurrentPage(1)
-        // Check if there are more posts available
         setHasMorePosts(parsedTotalPages ? 1 < parsedTotalPages : data.length >= 10)
       } catch (err) {
         setError(err instanceof Error ? err.message : 'An error occurred')
@@ -93,7 +85,6 @@ export default function BlogsPage() {
   }, [])
 
   useEffect(() => {
-    // When search term changes, refetch from API to leverage WordPress search
     const debounce = setTimeout(async () => {
       try {
         if (searchTerm.trim() === '') {
@@ -133,13 +124,14 @@ export default function BlogsPage() {
   }
 
   const stripHtml = (html: string) => {
+    if (typeof window === 'undefined') return html
     const doc = new DOMParser().parseFromString(html, 'text/html')
     return doc.body.textContent || ''
   }
 
   const loadMorePosts = async () => {
     if (loadingMore || !hasMorePosts) return
-    
+
     try {
       setLoadingMore(true)
       const nextPage = currentPage + 1
@@ -148,7 +140,7 @@ export default function BlogsPage() {
       params.set('page', String(nextPage))
       if (searchTerm) params.set('search', searchTerm)
       const response = await fetch(`/api/wordpress-posts?${params.toString()}`)
-      
+
       if (response.ok) {
         const newPosts = await response.json()
         if (newPosts.length > 0) {
@@ -178,12 +170,12 @@ export default function BlogsPage() {
       params.set('page', '1')
       if (searchTerm) params.set('search', searchTerm)
       const response = await fetch(`/api/wordpress-posts?${params.toString()}`)
-      
+
       if (response.ok) {
         const data = await response.json()
         setPosts(data)
         setFilteredPosts(data)
-        setUsingFallback(data.length > 0 && data[0].title.rendered.includes("The Servenow Standard"))
+        setUsingFallback(data.length > 0 && data[0].title.rendered.includes("The SERVENOW Standard"))
         const totalPagesHeader = response.headers.get('x-total-pages') || response.headers.get('X-Total-Pages')
         const parsedTotalPages = totalPagesHeader ? parseInt(totalPagesHeader, 10) : null
         setTotalPages(parsedTotalPages)
@@ -207,17 +199,11 @@ export default function BlogsPage() {
 
   if (loading) {
     return (
-      <div className={`min-h-screen bg-black ${comfortaa.className}`}>
-        <div className="fixed inset-0 -top-20 z-0 h-screen w-screen">
-          <HyperspeedEffect
-            effectOptions={hyperspeedPresets.one}
-            className="opacity-90"
-          />
-        </div>
+      <div className="min-h-screen bg-white font-sans">
         <div className="relative min-h-screen flex items-center justify-center pt-20">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
-            <p className="text-white text-lg">Loading blog posts...</p>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p className="text-slate-600 text-lg">Loading blog posts...</p>
           </div>
         </div>
       </div>
@@ -226,25 +212,19 @@ export default function BlogsPage() {
 
   if (error) {
     return (
-      <div className={`min-h-screen bg-black ${comfortaa.className}`}>
-        <div className="fixed inset-0 -top-20 z-0 h-screen w-screen">
-          <HyperspeedEffect
-            effectOptions={hyperspeedPresets.one}
-            className="opacity-90"
-          />
-        </div>
+      <div className="min-h-screen bg-white font-sans">
         <div className="relative min-h-screen flex items-center justify-center pt-20">
           <div className="text-center max-w-2xl mx-auto px-4">
-            <h1 className="text-4xl md:text-5xl font-bold text-white mb-8 leading-tight drop-shadow-lg">
+            <h1 className="text-4xl md:text-5xl font-bold text-slate-900 mb-8 leading-tight">
               ServeNow Blog
             </h1>
-            <p className="text-red-400 text-lg mb-4">Unable to load blog posts</p>
-            <p className="text-gray-300 mb-8">{error}</p>
+            <p className="text-red-500 text-lg mb-4">Unable to load blog posts</p>
+            <p className="text-slate-500 mb-8">{error}</p>
             <a
               href="https://servenowblogs.wordpress.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center bg-yellow-400 text-black px-8 py-4 rounded-lg font-semibold text-lg hover:bg-yellow-300 transition-colors"
+              className="inline-flex items-center bg-blue-600 text-white px-8 py-4 rounded-xl font-semibold text-lg hover:bg-blue-700 transition-colors shadow-lg"
             >
               Visit Our WordPress Blog Directly
               <ExternalLink className="ml-3 h-5 w-5" />
@@ -256,35 +236,32 @@ export default function BlogsPage() {
   }
 
   return (
-    <div className={`min-h-screen bg-black ${comfortaa.className}`}>
-      {/* Fixed Hyperspeed Background */}
-      <div className="fixed inset-0 -top-20 z-0 h-screen w-screen">
-        <HyperspeedEffect
-          effectOptions={hyperspeedPresets.one}
-          className="opacity-90"
-        />
-      </div>
+    <div className="min-h-screen bg-white text-slate-900 font-sans selection:bg-blue-100 selection:text-blue-900 pb-20">
+
+      {/* Background Gradients */}
+      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-blue-50/50 rounded-full blur-3xl -z-10 opacity-60" />
+      <div className="absolute top-1/2 left-0 w-[500px] h-[500px] bg-slate-50/50 rounded-full blur-3xl -z-10 opacity-60" />
 
       {/* Hero Section */}
-      <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-20">
-        <div className="container mx-auto px-4 py-20 relative z-20">
+      <section className="relative flex items-center justify-center overflow-hidden pt-32 pb-20">
+        <div className="container mx-auto px-6 relative z-20">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
             className="text-center mb-12"
           >
-            <h1 className="text-5xl md:text-6xl font-bold text-white mb-8 leading-tight drop-shadow-lg">
+            <h1 className="text-5xl md:text-6xl font-bold text-slate-900 mb-8 leading-tight">
               ServeNow Blog
             </h1>
-            <p className="text-xl md:text-2xl text-gray-200 mb-12 leading-relaxed max-w-3xl mx-auto drop-shadow-md">
-              Insights, tips, and updates from the restaurant technology world. 
+            <p className="text-xl md:text-2xl text-slate-500 mb-12 leading-relaxed max-w-3xl mx-auto">
+              Insights, tips, and updates from the restaurant technology world.
               Stay ahead with the latest trends and best practices.
             </p>
             {usingFallback && (
-              <div className="bg-yellow-400/20 backdrop-blur-lg border border-yellow-400/30 rounded-2xl p-4 max-w-2xl mx-auto mb-8">
-                <p className="text-yellow-200 text-sm">
-                  <strong>Note:</strong> Currently showing available blog posts. More posts will appear as they are published on our WordPress blog.
+              <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 max-w-2xl mx-auto mb-8">
+                <p className="text-blue-800 text-sm">
+                  <strong>Note:</strong> We are currently migrating our blog content. You may see a limited number of posts.
                 </p>
               </div>
             )}
@@ -293,8 +270,8 @@ export default function BlogsPage() {
       </section>
 
       {/* Search and Filter Section */}
-      <section className="bg-black/20 backdrop-blur-md py-12 relative z-10">
-        <div className="container mx-auto px-4">
+      <section className="py-12 relative z-10 bg-slate-50/50 border-y border-slate-100">
+        <div className="container mx-auto px-6">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -303,22 +280,22 @@ export default function BlogsPage() {
           >
             <div className="flex gap-4">
               <div className="relative flex-1">
-                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400 w-5 h-5" />
                 <input
                   type="text"
                   placeholder="Search blog posts..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full bg-white/10 backdrop-blur-lg border border-white/20 rounded-2xl px-12 py-4 text-white placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-white/30 focus:border-transparent"
+                  className="w-full bg-white border border-slate-200 rounded-xl px-12 py-4 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-300 shadow-sm transition-all"
                 />
               </div>
               <button
                 onClick={refreshPosts}
                 disabled={refreshing}
-                className="bg-white/10 backdrop-blur-lg border border-white/20 text-white px-6 py-4 rounded-2xl font-semibold hover:bg-white/15 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
+                className="bg-white border border-slate-200 text-slate-700 px-6 py-4 rounded-xl font-semibold hover:bg-slate-50 hover:border-slate-300 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center shadow-sm"
               >
                 {refreshing ? (
-                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-slate-900"></div>
                 ) : (
                   <>
                     <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -334,26 +311,29 @@ export default function BlogsPage() {
       </section>
 
       {/* Blog Posts Section */}
-      <section className="bg-black/20 backdrop-blur-md py-20 relative z-10">
-        <div className="container mx-auto px-4">
+      <section className="py-20 relative z-10">
+        <div className="container mx-auto px-6">
           {filteredPosts.length === 0 ? (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6 }}
-              className="text-center"
+              className="text-center py-20"
             >
-              <p className="text-gray-300 text-lg mb-4">
+              <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-6">
+                <Search className="w-8 h-8 text-slate-400" />
+              </div>
+              <p className="text-slate-500 text-lg mb-4">
                 {searchTerm ? 'No posts found matching your search.' : 'No blog posts available at the moment.'}
               </p>
               {!searchTerm && (
-                <p className="text-gray-400 text-sm">
+                <p className="text-slate-400 text-sm">
                   Check back soon for new content, or visit our{' '}
-                  <a 
-                    href="https://servenowblogs.wordpress.com" 
-                    target="_blank" 
+                  <a
+                    href="https://servenowblogs.wordpress.com"
+                    target="_blank"
                     rel="noopener noreferrer"
-                    className="text-yellow-400 hover:text-yellow-300 underline"
+                    className="text-blue-600 hover:text-blue-500 underline"
                   >
                     WordPress blog directly
                   </a>
@@ -374,78 +354,83 @@ export default function BlogsPage() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: index * 0.1 }}
-                  className="bg-white/10 backdrop-blur-lg rounded-2xl overflow-hidden shadow-2xl border border-white/20 hover:bg-white/15 transition-all duration-300 group"
+                  className="bg-white rounded-3xl overflow-hidden shadow-lg border border-slate-100 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group flex flex-col h-full"
                 >
                   {/* Featured Image */}
-                  <div className="relative h-48 overflow-hidden">
-                    <img
-                      src={getFeaturedImage(post)}
-                      alt={post.title.rendered}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+                  <div className="relative h-56 overflow-hidden bg-slate-100">
+                    {getFeaturedImage(post) ? (
+                      <img
+                        src={getFeaturedImage(post)}
+                        alt={stripHtml(post.title.rendered)}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-slate-400">
+                        <span className="text-4xl font-bold opacity-20">ServeNow</span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Content */}
-                  <div className="p-6">
+                  <div className="p-8 flex flex-col flex-grow">
                     {/* Meta Info */}
-                    <div className="flex items-center text-sm text-gray-300 mb-4 space-x-4">
+                    <div className="flex items-center text-xs font-medium text-slate-500 mb-4 space-x-4 uppercase tracking-wider">
                       <div className="flex items-center">
-                        <Calendar className="w-4 h-4 mr-1" />
+                        <Calendar className="w-3.5 h-3.5 mr-1.5 text-blue-500" />
                         {formatDate(post.date)}
                       </div>
                       <div className="flex items-center">
-                        <User className="w-4 h-4 mr-1" />
+                        <User className="w-3.5 h-3.5 mr-1.5 text-blue-500" />
                         {getAuthorName(post)}
                       </div>
                     </div>
 
                     {/* Title */}
-                    <h2 className="text-xl font-bold text-white mb-3 line-clamp-2 group-hover:text-yellow-400 transition-colors">
-                      {stripHtml(post.title.rendered)}
+                    <h2 className="text-xl font-bold text-slate-900 mb-3 line-clamp-2 group-hover:text-blue-600 transition-colors">
+                      <span dangerouslySetInnerHTML={{ __html: post.title.rendered }} />
                     </h2>
 
                     {/* Excerpt */}
-                    <p className="text-gray-300 text-sm leading-relaxed mb-4 line-clamp-3">
-                      {stripHtml(post.excerpt.rendered)}
-                    </p>
+                    <div
+                      className="text-slate-600 text-sm leading-relaxed mb-6 line-clamp-3 flex-grow"
+                      dangerouslySetInnerHTML={{ __html: post.excerpt.rendered }}
+                    />
 
                     {/* Read More Button */}
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between pt-6 border-t border-slate-100 mt-auto">
                       <a
                         href={post.link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center text-yellow-400 hover:text-yellow-300 font-medium text-sm group-hover:translate-x-1 transition-all duration-200"
+                        className="inline-flex items-center text-blue-600 hover:text-blue-700 font-semibold text-sm group-hover:translate-x-1 transition-all duration-200"
                       >
-                        Read More
+                        Read Full Article
                         <ArrowRight className="w-4 h-4 ml-1" />
                       </a>
-                      <ExternalLink className="w-4 h-4 text-gray-400" />
                     </div>
                   </div>
                 </motion.article>
               ))}
             </motion.div>
           )}
-          
+
           {/* Load More Button */}
           {!searchTerm && hasMorePosts && (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.4 }}
-              className="text-center mt-12"
+              className="text-center mt-16"
             >
               <button
                 onClick={loadMorePosts}
                 disabled={loadingMore}
-                className="bg-white/10 backdrop-blur-lg border border-white/20 text-white px-8 py-4 rounded-2xl font-semibold text-lg hover:bg-white/15 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="bg-white border text-slate-900 border-slate-200 px-8 py-4 rounded-xl font-bold text-lg hover:bg-slate-50 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm hover:shadow-md"
               >
                 {loadingMore ? (
                   <div className="flex items-center">
-                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-3"></div>
-                    Loading more posts...
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-slate-900 mr-3"></div>
+                    Loading more...
                   </div>
                 ) : (
                   'Load More Posts'
@@ -457,25 +442,25 @@ export default function BlogsPage() {
       </section>
 
       {/* CTA Section */}
-      <section className="bg-black/20 backdrop-blur-md py-20 relative z-10">
-        <div className="container mx-auto px-4">
+      <section className="bg-slate-50 py-20 relative z-10 border-t border-slate-100">
+        <div className="container mx-auto px-6">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
             className="text-center"
           >
-            <h2 className="text-3xl md:text-4xl font-bold text-white mb-6">
+            <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-6">
               Stay Updated with ServeNow
             </h2>
-            <p className="text-xl text-gray-300 mb-8 max-w-2xl mx-auto">
+            <p className="text-xl text-slate-500 mb-10 max-w-2xl mx-auto">
               Get the latest insights, tips, and updates delivered directly to your inbox.
             </p>
             <a
               href="https://servenowblogs.wordpress.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center bg-yellow-400 text-black px-8 py-4 rounded-lg font-semibold text-lg hover:bg-yellow-300 transition-colors"
+              className="inline-flex items-center bg-blue-600 text-white px-8 py-4 rounded-xl font-bold text-lg hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/30 hover:-translate-y-1 duration-300"
             >
               Visit Our WordPress Blog
               <ExternalLink className="ml-3 h-5 w-5" />
