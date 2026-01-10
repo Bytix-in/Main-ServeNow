@@ -369,7 +369,7 @@ export async function GET(
       .from('order_edit_logs')
       .select('*')
       .eq('order_id', orderId)
-      .order('timestamp', { ascending: false })
+      .order('timestamp', { ascending: true })
 
     if (error) {
       return NextResponse.json(

@@ -203,7 +203,8 @@ export async function POST(request: NextRequest) {
             customer_name: body.customer_name,
             total_amount: body.total_amount,
             order_type: 'dine_in'
-          }
+          },
+          timestamp: new Date().toISOString()
         })
       
       if (logError) {
