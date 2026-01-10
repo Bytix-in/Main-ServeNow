@@ -106,7 +106,8 @@ export async function POST(request: NextRequest) {
       discount_code: discount_code || null,
       offer_id: offer_id || null,
       status: 'pending',
-      payment_status: 'pending' // Payment will be collected when order is completed
+      payment_status: 'pending', // Payment will be collected when order is completed
+      seats_reserved: order_type === 'dine_in' && seat_number ? seat_number.toString().split(',').length : null
     })
 
     if (!orderResult.success) {
@@ -121,7 +122,7 @@ export async function POST(request: NextRequest) {
     // Skip inventory deduction for ALL orders at creation time
     // Inventory will be deducted when order is accepted/locked/completed by restaurant
 
-    // Reserve seat if seat_number is provided (for dine-in orders)
+    // Reserve seats if seat_number is provided (for dine-in orders)
     if (order_type === 'dine_in' && table_number && seat_number) {
       try {
         // First, get the table ID from table_number
@@ -136,50 +137,56 @@ export async function POST(request: NextRequest) {
           // Table not found, skip seat reservation
         } else {
           const tableId = tableData.id
+          
+          // Parse seat numbers (could be comma-separated for multiple seats)
+          const seatNumbers = seat_number.toString().split(',').map((s: string) => parseInt(s.trim())).filter((n: number) => !isNaN(n))
 
-          // Check if seat already exists
-          const { data: existingSeat, error: seatCheckError } = await supabaseAdmin
-            .from('table_seats')
-            .select('id, status')
-            .eq('table_id', tableId)
-            .eq('seat_number', parseInt(seat_number))
-            .maybeSingle()
-
-          if (seatCheckError) {
-            // Error checking seat
-          } else if (existingSeat) {
-            // Update existing seat
-            const { error: updateError } = await supabaseAdmin
+          for (const seatNum of seatNumbers) {
+            // Check if seat already exists
+            const { data: existingSeat, error: seatCheckError } = await supabaseAdmin
               .from('table_seats')
-              .update({
-                status: 'RESERVED',
-                current_order_id: order.id,
-                reserved_at: new Date().toISOString(),
-                updated_at: new Date().toISOString()
-              })
-              .eq('id', existingSeat.id)
+              .select('id, status')
+              .eq('table_id', tableId)
+              .eq('seat_number', seatNum)
+              .maybeSingle()
 
-            if (updateError) {
-              // Error updating seat
-            } else {
-              // Seat reserved successfully
-            }
-          } else {
-            // Create new seat reservation
-            const { error: insertError } = await supabaseAdmin
-              .from('table_seats')
-              .insert({
-                table_id: tableId,
-                seat_number: parseInt(seat_number),
-                status: 'RESERVED',
-                current_order_id: order.id,
-                reserved_at: new Date().toISOString()
-              })
+            if (seatCheckError) {
+              // Error checking seat
+              continue
+            } else if (existingSeat) {
+              // Update existing seat
+              const { error: updateError } = await supabaseAdmin
+                .from('table_seats')
+                .update({
+                  status: 'RESERVED',
+                  current_order_id: order.id,
+                  reserved_at: new Date().toISOString(),
+                  updated_at: new Date().toISOString()
+                })
+                .eq('id', existingSeat.id)
 
-            if (insertError) {
-              // Error creating seat reservation
+              if (updateError) {
+                // Error updating seat
+              } else {
+                // Seat reserved successfully
+              }
             } else {
-              // Seat reservation created successfully
+              // Create new seat reservation
+              const { error: insertError } = await supabaseAdmin
+                .from('table_seats')
+                .insert({
+                  table_id: tableId,
+                  seat_number: seatNum,
+                  status: 'RESERVED',
+                  current_order_id: order.id,
+                  reserved_at: new Date().toISOString()
+                })
+
+              if (insertError) {
+                // Error creating seat reservation
+              } else {
+                // Seat reservation created successfully
+              }
             }
           }
 

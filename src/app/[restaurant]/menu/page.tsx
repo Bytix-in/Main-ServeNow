@@ -94,7 +94,7 @@ type CustomerInfo = {
 
   tableNumber: string
 
-  seatNumber: string
+  seatNumbers: string[]
 
   address: string
 
@@ -166,7 +166,7 @@ export default function PublicMenuPage() {
 
     tableNumber: '',
 
-    seatNumber: '',
+    seatNumbers: [],
 
     address: '',
 
@@ -857,7 +857,7 @@ export default function PublicMenuPage() {
 
   const handleTableSelection = async (tableNumber: string) => {
 
-    setCustomerInfo(prev => ({ ...prev, tableNumber, seatNumber: '' }))
+    setCustomerInfo(prev => ({ ...prev, tableNumber, seatNumbers: [] }))
 
     
 
@@ -1933,7 +1933,17 @@ export default function PublicMenuPage() {
 
     if (!restaurant || cart.length === 0) return
 
-
+    // Validate required fields for dine-in orders
+    if (orderType === 'dine_in') {
+      if (!customerInfo.tableNumber) {
+        alert('Please select a table number')
+        return
+      }
+      if (customerInfo.seatNumbers.length === 0) {
+        alert('Please select at least one seat')
+        return
+      }
+    }
 
     try {
 
@@ -1963,7 +1973,7 @@ export default function PublicMenuPage() {
 
           table_number: orderType === 'dine_in' ? customerInfo.tableNumber : null,
 
-          seat_number: orderType === 'dine_in' ? customerInfo.seatNumber : null,
+          seat_number: orderType === 'dine_in' ? customerInfo.seatNumbers.join(',') : null,
 
           customer_address: orderType === 'online' ? customerInfo.address : null,
 
@@ -2029,7 +2039,7 @@ export default function PublicMenuPage() {
 
       clearCart()
 
-      setCustomerInfo({ name: '', phone: '', tableNumber: '', seatNumber: '', address: '', note: '' })
+      setCustomerInfo({ name: '', phone: '', tableNumber: '', seatNumbers: [], address: '', note: '' })
 
       setAppliedCoupon(null)
 
@@ -3879,7 +3889,7 @@ export default function PublicMenuPage() {
 
                         <Label htmlFor="seatNumber" className="text-base font-medium text-gray-900">
 
-                          Select Your Seat <span className="text-red-500">*</span>
+                          Select Your Seat(s) <span className="text-red-500">*</span>
 
                         </Label>
 
@@ -3897,39 +3907,47 @@ export default function PublicMenuPage() {
 
                             <div className="mt-2 grid grid-cols-4 gap-2">
 
-                              {availableSeats.map((seatNum) => (
+                              {availableSeats.map((seatNum) => {
+                                const seatStr = seatNum.toString()
+                                const isSelected = customerInfo.seatNumbers.includes(seatStr)
+                                
+                                return (
+                                  <button
 
-                                <button
+                                    key={seatNum}
 
-                                  key={seatNum}
+                                    type="button"
 
-                                  type="button"
+                                    onClick={() => setCustomerInfo(prev => ({
+                                      ...prev,
+                                      seatNumbers: isSelected
+                                        ? prev.seatNumbers.filter(s => s !== seatStr)
+                                        : [...prev.seatNumbers, seatStr]
+                                    }))}
 
-                                  onClick={() => setCustomerInfo(prev => ({ ...prev, seatNumber: seatNum.toString() }))}
+                                    className={`py-3 px-4 rounded-xl border-2 font-medium transition-all ${
 
-                                  className={`py-3 px-4 rounded-xl border-2 font-medium transition-all ${
+                                      isSelected
 
-                                    customerInfo.seatNumber === seatNum.toString()
+                                        ? 'border-purple-600 bg-purple-50 text-purple-700'
 
-                                      ? 'border-purple-600 bg-purple-50 text-purple-700'
+                                        : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
 
-                                      : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
+                                    }`}
 
-                                  }`}
+                                  >
 
-                                >
+                                    Seat {seatNum}
 
-                                  Seat {seatNum}
-
-                                </button>
-
-                              ))}
+                                  </button>
+                                )
+                              })}
 
                             </div>
 
                             <p className="text-sm text-gray-500 mt-2">
 
-                              Choose your preferred seat at the table
+                              Choose your preferred seat(s) at the table. You can select multiple seats.
 
                             </p>
 

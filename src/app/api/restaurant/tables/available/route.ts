@@ -22,8 +22,8 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // Get tables with seat availability (includes AVAILABLE and PARTIALLY_OCCUPIED)
-    const { data: tables, error } = await supabaseAdmin
+    // First, try to get tables with seat information (left join)
+    const { data: tablesWithSeats, error: seatsError } = await supabaseAdmin
       .from('restaurant_tables')
       .select(`
         id,
@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
         seating_capacity,
         status,
         is_active,
-        table_seats!inner (
+        table_seats (
           id,
           status
         )
@@ -41,17 +41,56 @@ export async function GET(request: NextRequest) {
       .in('status', ['AVAILABLE', 'PARTIALLY_OCCUPIED'])
       .order('table_number', { ascending: true })
 
-    if (error) {
-      console.error('Error fetching available tables:', error)
-      return NextResponse.json(
-        { success: false, error: 'Failed to fetch available tables' },
-        { status: 500 }
-      )
+    // If seat system is not set up, fall back to basic table query
+    if (seatsError || !tablesWithSeats || tablesWithSeats.length === 0) {
+      const { data: basicTables, error: basicError } = await supabaseAdmin
+        .from('restaurant_tables')
+        .select(`
+          id,
+          table_number,
+          seating_capacity,
+          status,
+          is_active
+        `)
+        .eq('restaurant_id', restaurantId)
+        .eq('is_active', true)
+        .in('status', ['AVAILABLE', 'PARTIALLY_OCCUPIED'])
+        .order('table_number', { ascending: true })
+
+      if (basicError) {
+        console.error('Error fetching basic tables:', basicError)
+        return NextResponse.json(
+          { success: false, error: 'Failed to fetch available tables' },
+          { status: 500 }
+        )
+      }
+
+      // Return basic tables without seat information
+      const basicTablesFormatted = (basicTables || []).map(table => ({
+        id: table.id,
+        table_number: table.table_number,
+        seating_capacity: table.seating_capacity,
+        status: table.status,
+        is_active: table.is_active,
+        available_seats: table.seating_capacity, // Assume all seats are available
+        reserved_seats: 0
+      }))
+
+      return NextResponse.json({
+        success: true,
+        tables: basicTablesFormatted
+      })
     }
 
-    // Filter tables that have at least one available seat
-    const tablesWithSeats = (tables || []).filter(table => {
-      const availableSeats = table.table_seats?.filter((seat: any) => seat.status === 'AVAILABLE').length || 0
+    // Filter tables that have at least one available seat OR no seat system configured
+    const filteredTables = (tablesWithSeats || []).filter(table => {
+      // If no seat records exist, assume all seats are available (basic table system)
+      if (!table.table_seats || table.table_seats.length === 0) {
+        return true
+      }
+      
+      // If seat records exist, check for available seats
+      const availableSeats = table.table_seats.filter((seat: any) => seat.status === 'AVAILABLE').length
       return availableSeats > 0
     }).map(table => ({
       id: table.id,
@@ -59,13 +98,17 @@ export async function GET(request: NextRequest) {
       seating_capacity: table.seating_capacity,
       status: table.status,
       is_active: table.is_active,
-      available_seats: table.table_seats?.filter((seat: any) => seat.status === 'AVAILABLE').length || 0,
-      reserved_seats: table.table_seats?.filter((seat: any) => seat.status === 'RESERVED').length || 0
+      available_seats: table.table_seats && table.table_seats.length > 0 
+        ? table.table_seats.filter((seat: any) => seat.status === 'AVAILABLE').length 
+        : table.seating_capacity, // Use full capacity if no seat records
+      reserved_seats: table.table_seats && table.table_seats.length > 0
+        ? table.table_seats.filter((seat: any) => seat.status === 'RESERVED').length 
+        : 0
     }))
 
     return NextResponse.json({
       success: true,
-      tables: tablesWithSeats
+      tables: filteredTables
     })
   } catch (error) {
     console.error('Get available tables API error:', error)

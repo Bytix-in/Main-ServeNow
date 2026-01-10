@@ -30,6 +30,7 @@ export async function POST(request: NextRequest) {
 
     // Validate seat availability
     const validation = await validateSeatAvailability(table_id, seats_required, seat_ids)
+    
     if (!validation.valid) {
       return NextResponse.json(
         { success: false, error: validation.error },
@@ -184,7 +185,8 @@ export async function POST(request: NextRequest) {
             customer_name: customer_name,
             total_amount: totalAmount,
             order_type: 'dine_in'
-          }
+          },
+          timestamp: new Date().toISOString()
         })
       
       if (logError) {

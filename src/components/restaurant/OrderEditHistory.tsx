@@ -66,9 +66,13 @@ export default function OrderEditHistory({ orderId, orderNumber }: OrderEditHist
           filter: `order_id=eq.${orderId}`
         },
         (payload) => {
-          // Add new edit log to the list
+          // Add new edit log to the list and maintain chronological order
           const newLog = payload.new as EditLog
-          setEditHistory((prev) => [...prev, newLog])
+          setEditHistory((prev) => {
+            const updated = [...prev, newLog]
+            // Sort by timestamp to maintain chronological order
+            return updated.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
+          })
         }
       )
       .subscribe()
