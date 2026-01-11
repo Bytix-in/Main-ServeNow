@@ -30,24 +30,23 @@ export class KOTService {
 
     while (attempts < maxAttempts) {
       try {
-        const { data: kotNumberData, error: kotNumberError } = await supabase
-          .rpc('generate_kot_number');
-
-        if (kotNumberError) {
-          throw new Error(`Failed to generate KOT number: ${kotNumberError.message}`);
-        }
-
-        kotNumber = kotNumberData as string;
+        // Generate KOT number using timestamp + random
+        const timestamp = Date.now().toString().slice(-6) // Last 6 digits of timestamp
+        const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0') // 3 digit random
+        kotNumber = `KOT${timestamp}${random}`
         
         // Check if this number already exists
-        const { data: existing } = await supabase
+        const { data: existing, error: checkError } = await supabase
           .from('kot_tickets')
           .select('id')
           .eq('kot_number', kotNumber)
           .single();
 
         // If no existing KOT with this number, we're good
-        if (!existing) {
+        if (checkError && checkError.code === 'PGRST116') {
+          // PGRST116 means no rows found, which is what we want
+          break;
+        } else if (!existing) {
           break;
         }
 

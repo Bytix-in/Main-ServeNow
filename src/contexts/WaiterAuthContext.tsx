@@ -19,16 +19,28 @@ export function WaiterAuthProvider({ children }: { children: React.ReactNode }) 
         const storedWaiter = localStorage.getItem('waiter_data')
 
         if (storedToken && storedWaiter) {
+          // Set the stored data first
+          setSessionToken(storedToken)
+          setWaiter(JSON.parse(storedWaiter))
+          
           // Verify session is still valid
           const isValid = await verifySession()
+          
           if (!isValid) {
             // Clear invalid session
+            setSessionToken(null)
+            setWaiter(null)
             localStorage.removeItem('waiter_session_token')
             localStorage.removeItem('waiter_data')
           }
         }
       } catch (error) {
         console.error('Session load error:', error)
+        // Clear corrupted session data
+        setSessionToken(null)
+        setWaiter(null)
+        localStorage.removeItem('waiter_session_token')
+        localStorage.removeItem('waiter_data')
       } finally {
         setIsLoading(false)
       }

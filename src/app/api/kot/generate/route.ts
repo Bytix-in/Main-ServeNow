@@ -22,23 +22,27 @@ export async function POST(request: NextRequest) {
     const kot = await KOTService.generateKOT(body);
 
     // Log KOT creation (for audit trail)
-    // Note: Actual printing happens on the client side using the existing thermal printer connection
-    // The restaurant dashboard will need to handle printing when connected to the thermal printer
-    await supabase
+    const { data: printLog, error: printLogError } = await supabase
       .from('kot_print_logs')
       .insert([{
         kot_id: kot.id,
-        printer_name: 'Thermal Printer (Client-side)',
-        print_status: 'PENDING',
+        printer_name: 'Thermal Printer (Auto-print)',
+        print_status: 'QUEUED',
         attempt_number: 1,
-        error_message: 'Awaiting client-side print via thermal printer service'
-      }]);
+        error_message: null
+      }])
+      .select()
+      .single();
+
+    if (printLogError) {
+      console.error('Failed to create print log:', printLogError)
+    }
 
     return NextResponse.json({
       success: true,
       kot,
-      print_status: 'PENDING',
-      message: 'KOT generated successfully. Print via connected thermal printer.'
+      print_status: 'QUEUED',
+      message: 'KOT generated successfully. Queued for auto-print.'
     } as GenerateKOTResponse);
 
   } catch (error) {
