@@ -43,6 +43,7 @@ export async function POST(request: NextRequest) {
     }
 
     const sessionResult = await verifySession(sessionToken)
+    
     if (!sessionResult.success) {
       return NextResponse.json(
         {
@@ -219,9 +220,9 @@ export async function POST(request: NextRequest) {
     try {
       const { KOTService } = await import('@/lib/kot-service')
       
-      const kot = await KOTService.generateKOT({
+      const kotRequest = {
         order_id: order.id,
-        kot_type: 'NEW',
+        kot_type: 'NEW' as const,
         items: body.items.map((item: any) => ({
           dish_id: item.dish_id,
           dish_name: item.dish_name,
@@ -234,7 +235,9 @@ export async function POST(request: NextRequest) {
         waiter_id: waiter.id,
         waiter_name: waiter.waiter_name,
         table_number: body.table_number
-      })
+      }
+
+      const kot = await KOTService.generateKOT(kotRequest)
 
       // Create print log
       const { error: printLogError } = await supabaseAdmin
@@ -247,10 +250,11 @@ export async function POST(request: NextRequest) {
         }])
 
       if (printLogError) {
-        // Failed to create print log, continue
+        console.error('Failed to create KOT print log:', printLogError)
       }
 
     } catch (kotError) {
+      console.error('KOT generation failed for waiter order:', kotError)
       // KOT generation failed - this is non-critical, order is still created successfully
       // Don't fail the order creation if KOT fails
     }

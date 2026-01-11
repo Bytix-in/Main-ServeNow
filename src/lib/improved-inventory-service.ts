@@ -194,27 +194,33 @@ export class ImprovedInventoryService {
       return []
     }
     
-    // Extract base menu item ID if it contains composite ID (e.g., "uuid_uuid" -> "uuid")
-    const baseMenuItemId = menuItemId.includes('_') ? menuItemId.split('_')[0] : menuItemId
-    
-    const { data, error } = await supabaseAdmin
-      .from('recipes')
-      .select(`
-        recipe_id,
-        restaurant_id,
-        dish_id,
-        ingredient_id,
-        quantity_required,
-        inventory_items!inner(item_name, unit, status)
-      `)
-      .eq('dish_id', baseMenuItemId)
-      .eq('inventory_items.status', 'active')
+    try {
+      // Extract base menu item ID if it contains composite ID (e.g., "uuid_uuid" -> "uuid")
+      const baseMenuItemId = menuItemId.includes('_') ? menuItemId.split('_')[0] : menuItemId
+      
+      const { data, error } = await supabaseAdmin
+        .from('recipes')
+        .select(`
+          recipe_id,
+          restaurant_id,
+          dish_id,
+          ingredient_id,
+          quantity_required,
+          inventory_items!inner(item_name, unit, status)
+        `)
+        .eq('dish_id', baseMenuItemId)
 
-    if (error) {
-      throw new Error(`Failed to fetch recipes: ${error.message}`)
+      if (error) {
+        console.error('Database error fetching recipes:', error)
+        return []
+      }
+
+      return (data || []) as Recipe[]
+    } catch (error) {
+      console.error('Network/connection error fetching recipes:', error)
+      // Return empty array to allow order to proceed without inventory check
+      return []
     }
-
-    return data || []
   }
 
   /**
@@ -234,14 +240,15 @@ export class ImprovedInventoryService {
       unit: string
     }>
   }> {
-    const unavailableItems: string[] = []
-    const shortages: Array<{
-      menuItemId: string
-      ingredientName: string
-      required: number
-      available: number
-      unit: string
-    }> = []
+    try {
+      const unavailableItems: string[] = []
+      const shortages: Array<{
+        menuItemId: string
+        ingredientName: string
+        required: number
+        available: number
+        unit: string
+      }> = []
 
     for (const orderItem of orderItems) {
       // Support both menu_item_id and dish_id formats
@@ -286,6 +293,15 @@ export class ImprovedInventoryService {
       available: unavailableItems.length === 0,
       unavailableItems: [...new Set(unavailableItems)],
       shortages
+    }
+    } catch (error) {
+      console.error('Error checking menu items availability:', error)
+      // Return available=true to allow order to proceed when availability check fails
+      return {
+        available: true,
+        unavailableItems: [],
+        shortages: []
+      }
     }
   }
 

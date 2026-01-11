@@ -15,6 +15,26 @@ const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
 
 export async function POST(request: NextRequest) {
   try {
+    // Session validation for customer orders
+    const sessionType = request.cookies.get('session_type')?.value
+    if (sessionType && sessionType !== 'customer') {
+      console.warn('🚫 Invalid session type for customer order:', sessionType)
+      
+      // Clear incompatible session and allow order to proceed
+      const response = NextResponse.json({
+        success: false,
+        error: 'Session conflict detected. Please refresh the page and try again.',
+        code: 'SESSION_CONFLICT'
+      }, { status: 409 })
+      
+      // Clear the incompatible session
+      response.cookies.delete('session_type')
+      response.cookies.delete('supabase-auth-token')
+      response.cookies.delete('sb-access-token')
+      response.cookies.delete('sb-refresh-token')
+      
+      return response
+    }
     const body = await request.json()
     const {
       restaurant_id,
@@ -82,7 +102,7 @@ export async function POST(request: NextRequest) {
         }
       }
     } catch (e) {
-      console.warn('Availability check failed, proceeding:', e)
+      console.warn('Inventory availability check failed, proceeding with order:', e instanceof Error ? e.message : e)
     }
 
     // No handling charge
@@ -118,6 +138,49 @@ export async function POST(request: NextRequest) {
     }
 
     const order = orderResult.order
+
+    // Generate KOT automatically for customer orders
+    try {
+      const { KOTService } = await import('@/lib/kot-service')
+      
+      const kotRequest = {
+        order_id: order.id,
+        kot_type: 'NEW' as const,
+        items: items.map((item: any) => ({
+          dish_id: item.menu_item_id || item.menuItemId || item.id,
+          dish_name: item.dish_name || item.name,
+          quantity: item.quantity || 1,
+          price: item.price || 0,
+          quantity_option_id: item.selected_option?.id || item.quantity_option_id,
+          quantity_option_label: item.selected_option?.label || item.quantity_option_label,
+          notes: item.notes
+        })),
+        table_number: order.table_number || undefined,
+        waiter_id: undefined,
+        waiter_name: undefined,
+        special_instructions: customer_note || undefined
+      }
+
+      const kot = await KOTService.generateKOT(kotRequest)
+
+      // Create print log for auto-printing
+      const { error: printLogError } = await supabaseAdmin
+        .from('kot_print_logs')
+        .insert([{
+          kot_id: kot.id,
+          printer_name: 'Thermal Printer (Auto-print)',
+          print_status: 'QUEUED',
+          attempt_number: 1
+        }])
+
+      if (printLogError) {
+        console.error('Failed to create KOT print log:', printLogError)
+      }
+
+    } catch (kotError) {
+      console.error('KOT generation failed (order still created):', kotError)
+      // Don't fail the order creation if KOT fails
+    }
 
     // Skip inventory deduction for ALL orders at creation time
     // Inventory will be deducted when order is accepted/locked/completed by restaurant

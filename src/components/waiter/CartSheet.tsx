@@ -83,32 +83,28 @@ export default function CartSheet({
         throw new Error('Not authenticated')
       }
 
-      // Use the new seat-aware order creation endpoint
-      const response = await fetch('/api/orders/with-seats', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          restaurant_id: waiter.restaurant_id,
-          table_id: selectedTable.id,
-          seats_required: selectedSeatIds.length,
-          seat_ids: selectedSeatIds,
-          waiter_id: waiter.id,
-          items: cart.map(item => ({
-            menu_item_id: item.dish_id,
-            quantity: item.quantity,
-            quantity_option_id: item.quantity_option_id
-          })),
-          customer_name: customerName,
-          customer_phone: customerPhone,
-          special_instructions: notes
-        })
-      })
-
-      const data = await response.json()
-
-      if (!data.success) {
-        throw new Error(data.error || 'Failed to create order')
+      // Use the waiter orders API which includes KOT generation
+      const orderData = {
+        waiter_id: waiter.id,
+        restaurant_id: waiter.restaurant_id,
+        customer_name: customerName,
+        customer_phone: customerPhone,
+        table_number: selectedTable.table_number,
+        table_id: selectedTable.id,
+        customer_note: notes,
+        items: cart.map(item => ({
+          dish_id: item.dish_id,
+          dish_name: item.dish_name,
+          quantity: item.quantity,
+          price: item.price,
+          total: item.price * item.quantity,
+          quantity_option_id: item.quantity_option_id,
+          quantity_option_label: item.quantity_option_label
+        })),
+        total_amount: cart.reduce((sum, item) => sum + (item.price * item.quantity), 0)
       }
+
+      await createOrder(orderData)
 
       // Success - clear cart and close
       onClearCart()

@@ -12,6 +12,12 @@ import WelcomeScreen from '@/components/customer/WelcomeScreen'
 
 import UserDashboardModal from '@/components/user/UserDashboardModal'
 
+import SessionGuard from '@/components/common/SessionGuard'
+
+import { useSessionCleanup } from '@/hooks/useSessionCleanup'
+
+import { createCustomerOrder, handleApiError } from '@/lib/api-error-handler'
+
 import {
 
   Clock,
@@ -111,6 +117,9 @@ export default function PublicMenuPage() {
   const router = useRouter()
 
   const restaurantSlug = params.restaurant as string
+
+  // Initialize session cleanup for customer interface
+  const { clearSessions } = useSessionCleanup('customer')
 
 
 
@@ -1935,6 +1944,10 @@ export default function PublicMenuPage() {
 
     // Validate required fields for dine-in orders
     if (orderType === 'dine_in') {
+      if (availableTables.length === 0) {
+        alert('Dine-in ordering is not available - no tables are currently available. Please try online ordering.')
+        return
+      }
       if (!customerInfo.tableNumber) {
         alert('Please select a table number')
         return
@@ -3627,7 +3640,7 @@ export default function PublicMenuPage() {
 
                     <motion.button
 
-                      onClick={() => setOrderType('dine_in')}
+                      onClick={() => availableTables.length > 0 && setOrderType('dine_in')}
 
                       className={`py-4 px-4 rounded-xl border-2 transition-all ${orderType === 'dine_in'
 
@@ -3655,7 +3668,9 @@ export default function PublicMenuPage() {
 
                           <span className="text-sm font-semibold block">Dine In</span>
 
-                          <span className="text-xs text-gray-500">Eat at restaurant</span>
+                          <span className="text-xs text-gray-500">
+                            {availableTables.length > 0 ? 'Eat at restaurant' : 'Not available'}
+                          </span>
 
                         </div>
 
@@ -3857,13 +3872,13 @@ export default function PublicMenuPage() {
 
                         type="text"
 
-                        placeholder="e.g., Table 5, A1, etc."
+                        placeholder="NO TABLES AVAILABLE"
 
                         value={customerInfo.tableNumber}
 
                         onChange={(e) => setCustomerInfo(prev => ({ ...prev, tableNumber: e.target.value }))}
 
-                        className="mt-2 py-3 px-4 border-2 border-gray-200 rounded-xl focus:border-purple-500 focus:ring-0"
+                        className="mt-2 py-3 px-4 border-2 border-red-200 rounded-xl bg-red-50 text-red-700 cursor-not-allowed"
 
                       />
 
@@ -3875,7 +3890,7 @@ export default function PublicMenuPage() {
 
                         ? 'Select your table from the available options' 
 
-                        : 'Please enter your table number as shown on your table'}
+                        : 'Dine-in ordering is temporarily unavailable - no tables available'}
 
                     </p>
 
@@ -4522,7 +4537,7 @@ export default function PublicMenuPage() {
 
                     !customerInfo.phone ||
 
-                    (orderType === 'dine_in' && !customerInfo.tableNumber) ||
+                    (orderType === 'dine_in' && (!customerInfo.tableNumber || availableTables.length === 0)) ||
 
                     (orderType === 'online' && !customerInfo.address) ||
 
