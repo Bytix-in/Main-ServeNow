@@ -2,11 +2,6 @@
 
 A modern, full-stack restaurant management platform built with Next.js 14, TypeScript, and Supabase.
 
-## 🌐 Live URLs
-
-- **Main Website:** https://www.servenow.in
-- **Restaurant Dashboard:** https://restaurants.servenow.in
-- **Customer Menu:** https://www.servenow.in/[restaurant-slug]/menu
 
 ## ✨ Features
 
